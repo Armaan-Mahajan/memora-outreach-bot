@@ -96,11 +96,17 @@ AUTH_ERR='Authentication failed|could not read Username|returned error: 40[13]|I
 drop() { echo "$2" > "$WORK/dropped-$1.txt"; echo "  DROPPED $1: $2" | tee -a "$LOG"; note "reel $1 dropped: $2"; }
 
 slugs() { for d in "$PLANS"/*/; do [ -f "$d/plan.json" ] && basename "$d"; done | sort; }
-# numpy + Pillow (contact sheets, sound effects): install them for the python3 this script uses if the image lacks them
-py_deps() { python3 -c "import numpy, PIL" 2>/dev/null && return 0
-  echo "  installing numpy + Pillow for $(python3 --version 2>&1)" | tee -a "$LOG"
-  python3 -m pip install -q --break-system-packages numpy Pillow >>"$LOG" 2>&1 || python3 -m pip install -q --user numpy Pillow >>"$LOG" 2>&1
-  python3 -c "import numpy, PIL" 2>/dev/null; }
+# numpy + Pillow (contact sheets, sound effects): make sure they actually work for the python3 this script uses.
+# The test imports what the checks import (PIL.Image, which loads Pillow's compiled core), not just the PIL package: a
+# Pillow built for another Python version imports as a package but fails on Image with "cannot import name '_imaging'"
+# (2026-10-22: the check passed, recording ran, then `check` crashed). Missing or broken -> reinstall for this python3;
+# --ignore-installed puts a working copy ahead of a broken system one instead of trying to remove it.
+py_ok() { python3 -c "import numpy; from PIL import Image, ImageDraw, ImageFont" >/dev/null 2>&1; }
+py_deps() { py_ok && return 0
+  echo "  numpy/Pillow missing or broken for $(python3 --version 2>&1): $(python3 -c 'import numpy; from PIL import Image' 2>&1 | tail -1); reinstalling" | tee -a "$LOG"
+  python3 -m pip install -q --break-system-packages --ignore-installed numpy Pillow >>"$LOG" 2>&1 \
+    || python3 -m pip install -q --user --ignore-installed numpy Pillow >>"$LOG" 2>&1
+  py_ok || { echo "  still broken: $(python3 -c 'import numpy; from PIL import Image' 2>&1 | tail -1)" | tee -a "$LOG"; return 1; }; }
 npm_ci() { (cd "$1" && npm ci --no-audit --no-fund >>"$LOG" 2>&1); }
 CORES=$(nproc 2>/dev/null || echo 1); RENDER_CONC=$(( CORES >= 2 ? 2 : 1 ))
 CHROME_SHELL=$(ls -d /opt/pw-browsers/chromium_headless_shell-*/chrome-linux/headless_shell 2>/dev/null | head -1 || true)
