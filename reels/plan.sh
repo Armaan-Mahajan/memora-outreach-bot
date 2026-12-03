@@ -109,7 +109,7 @@ py_deps() { py_ok && return 0
   py_ok || { echo "  still broken: $(python3 -c 'import numpy; from PIL import Image' 2>&1 | tail -1)" | tee -a "$LOG"; return 1; }; }
 npm_ci() { (cd "$1" && npm ci --no-audit --no-fund >>"$LOG" 2>&1); }
 CORES=$(nproc 2>/dev/null || echo 1); RENDER_CONC=$(( CORES >= 2 ? 2 : 1 ))
-CHROME_SHELL=$(ls -d /opt/pw-browsers/chromium_headless_shell-*/chrome-linux/headless_shell 2>/dev/null | head -1 || true)
+source "$(dirname "${BASH_SOURCE[0]}")/find_chrome.sh"   # sets CHROME_SHELL (any image layout; env override)
 
 # ── validate <slug>: everything checkable before recording (offline, seconds) ───────────────────────────────────────
 validate_plan() { local s=$1 d="$PLANS/$1"
@@ -281,7 +281,7 @@ for c in node npm npx git ffmpeg ffprobe python3 curl; do command -v "$c" >/dev/
 retry 2 10 "pip install numpy/Pillow" py_deps || fail "python3 numpy/Pillow missing and could not be installed"
 [ -n "${DEMO_PASSWORD:-}" ] || fail "DEMO_PASSWORD not set (the reels environment's variables)"
 eleven_check
-[ -n "$CHROME_SHELL" ] || fail "no Chromium headless shell under /opt/pw-browsers"
+[ -n "$CHROME_SHELL" ] || fail "no Chromium headless shell under /opt/pw-browsers (looked in every known layout; set CHROME_SHELL to override)"
 CPU_MODEL=$(lscpu 2>/dev/null | sed -n 's/^Model name:[[:space:]]*//p' | head -1); MEM_GB=$(awk '/MemTotal/ {printf "%.1f", $2/1048576}' /proc/meminfo 2>/dev/null)
 export HW="${CORES} core(s), ${CPU_MODEL:-unknown CPU}, ${MEM_GB:-?} GB RAM"; echo "$HW" > "$WORK/hardware.txt"
 echo "hardware: $HW → render concurrency $RENDER_CONC" | tee -a "$LOG"
