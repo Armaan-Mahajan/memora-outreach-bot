@@ -1,5 +1,6 @@
 // stills.mjs <slug> <outDir> [chromeExecutable] [all|thumbnail] — bundle once, then render stills of a resolved reel.
-//   all (default)  one still per timeline segment (at 60% into each), for the planner's visual check, plus the thumbnails
+//   all (default)  one still per timeline segment (at 60% into each) and one per voiceover line (line-<n>.jpg, 60% into it,
+//                  to compare with the line's "shows"), for the planner's visual check, plus the thumbnails
 //   thumbnail      only the thumbnails
 // Thumbnails: resolved.json "thumbs" (resolve_plan.py, from the plan's "thumbnail" / "thumbnail_alt"), rendered at full
 // 1080×1920 with inputProps.thumb = true, which hides the captions → <out>/thumbnail.jpg (and thumbnail-alt.jpg). They are the
@@ -23,6 +24,11 @@ if (mode === 'all') {
     const frame = frameAt(s.t);
     await renderStill({ composition: comp, serveUrl, frame, output: path.join(outDir, `${s.name}.jpg`), imageFormat: 'jpeg', jpegQuality: 85, inputProps: { R }, browserExecutable });
     console.log(`  still ${s.name} @ ${(frame / 30).toFixed(2)}s`);
+  }
+  for (const [i, l] of R.vo.lines.entries()) {
+    const frame = frameAt(l.at + 0.6 * l.dur);
+    await renderStill({ composition: comp, serveUrl, frame, output: path.join(outDir, `line-${i + 1}.jpg`), imageFormat: 'jpeg', jpegQuality: 85, inputProps: { R }, browserExecutable });
+    console.log(`  still line-${i + 1} @ ${(frame / 30).toFixed(2)}s`);
   }
 }
 for (const th of R.thumbs) {

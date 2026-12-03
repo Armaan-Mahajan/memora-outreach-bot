@@ -167,20 +167,29 @@ $(echo "$o" | head -40)"
   o=$(cd "$RM" && timeout 900 node tools/stills.mjs "$s" "$C" "$CHROME_SHELL" 2>&1) || chk "PREVIEW RENDER FAILED:
 $(echo "$o" | grep -vE '^\s+at ' | tail -25)"
   echo "$o" >> "$LOG"
-  python3 - "$C" <<'EOF'
-import glob, os, sys
+  python3 - "$C" "$RM/src/reels/$s/resolved.json" <<'EOF'
+import glob, json, os, re, sys
 from PIL import Image
-d = sys.argv[1]; ims = sorted(glob.glob(os.path.join(d, 'seg-*.jpg')), key=os.path.getmtime)
-th = [Image.open(p).resize((270, 480)) for p in ims]; cols = min(5, len(th)); rows = (len(th) + cols - 1) // cols
-S = Image.new('RGB', (270 * cols, 480 * rows))
-for i, im in enumerate(th): S.paste(im, ((i % cols) * 270, (i // cols) * 480))
-S.save(os.path.join(d, 'sheet.jpg'), quality=85)
+d = sys.argv[1]
+def sheet(pattern, out):
+    ims = sorted(glob.glob(os.path.join(d, pattern)), key=lambda p: int(re.findall(r'\d+', os.path.basename(p))[-1]) if pattern.startswith('line') else os.path.getmtime(p))
+    if not ims: return
+    th = [Image.open(p).resize((270, 480)) for p in ims]; cols = min(5, len(th)); rows = (len(th) + cols - 1) // cols
+    S = Image.new('RGB', (270 * cols, 480 * rows))
+    for i, im in enumerate(th): S.paste(im, ((i % cols) * 270, (i // cols) * 480))
+    S.save(os.path.join(d, out), quality=85)
+sheet('seg-*.jpg', 'sheet.jpg'); sheet('line-*.jpg', 'lines.jpg')
+# lines.txt: each voice line beside what the plan says is on screen then; compare with line-<n>.jpg / lines.jpg
+R = json.load(open(sys.argv[2]))
+with open(os.path.join(d, 'lines.txt'), 'w') as f:
+    for i, l in enumerate(R['vo']['lines'], 1):
+        f.write(f'line {i} @ {l["at"] + 0.6 * l["dur"]:.2f}s  "{l["text"]}"\n         shows: {l.get("shows") or "(none)"}\n')
 EOF
   # thumbnail(s): the cover and Shorts thumbnail must keep its text inside Instagram's 3:4 grid crop
   o=$(python3 "$HERE/plan/thumb_check.py" "$C"/thumbnail.jpg $( [ -f "$C/thumbnail-alt.jpg" ] && echo "$C/thumbnail-alt.jpg") 2>&1) || chk "THUMBNAIL TEXT OUTSIDE THE 3:4 GRID CROP — move the hook text (y 260-1660 on that frame) or pick another frame (plan \"thumbnail\"):
 $o"
   echo "$o" | tee -a "$LOG" > "$C/thumbnail.txt"
-  touch "$C/ok"; status done "check $s passed — look at $C/sheet.jpg, seg-*.jpg and thumbnail*.jpg before finishing"; echo "CHECK OK $s" | tee -a "$LOG"; exit 0
+  touch "$C/ok"; status done "check $s passed — look at $C/sheet.jpg, lines.jpg against lines.txt, and thumbnail*.jpg before finishing"; echo "CHECK OK $s" | tee -a "$LOG"; exit 0
 fi
 
 # ── finish: render every checked reel, loudness, verify ──────────────────────────────────────────────────────────────

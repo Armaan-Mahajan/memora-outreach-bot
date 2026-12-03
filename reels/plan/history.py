@@ -25,6 +25,8 @@ Rules (why each exists):
     last 90 days, never one sent for review in the last 14 days (approved or not); least recently used first, never-used
     first of all, then topics.json order; levels alternate (upper / younger, "both" fits either); no two reels today share a
     subject, and subjects used in the last 3 days go last.
+  - Shapes (KIT.md "Shapes"): each reel gets the least recently used shape (read from the "[shape]" prefix reel_sql.py
+    writes on format_summary) and a fallback; none repeats today. check-plan holds the plan to them.
   - Angles: a plan fails if its hook matches an earlier reel's hook (normalized) or its voiceover shares too many words with
     an earlier reel of the same type (Jaccard ≥ 0.6 on word sets). Posted reels count for a year, unposted ones for 30 days.
 """
@@ -41,6 +43,9 @@ POSTED_TOPIC_DAYS, SENT_TOPIC_DAYS, RECENT_SUBJECT_DAYS = 90, 14, 3
 POSTED_ANGLE_DAYS, SENT_ANGLE_DAYS = 365, 30
 VO_SIMILARITY, HOOK_SIMILARITY, CAPTION_SIMILARITY = 0.6, 0.7, 0.6
 RECENT_PER_TYPE = 15
+# shapes (KIT.md "Shapes"): the arc a reel takes. Recorded as a "[shape] " prefix on format_summary (reel_sql.py sent).
+SHAPES = ['cold-open', 'question', 'walkthrough', 'reaction', 'mistake', 'challenge']
+SHAPE_RE = re.compile(r'^\[([a-z-]+)\]')
 
 STOP = set('a an the and or but of to in on at for with from by is are was be it its this that these those you your i my we our '
            'just so then than as into up out about how what why when it\'s'.split())
@@ -109,9 +114,17 @@ def assign(args):
                        if r.get('reel_type') in TOPIC_LED and r.get('topic_level') in ('upper', 'younger')), None)
     want = 'younger' if last_level == 'upper' else 'upper'
 
+    # shapes: least recently used first (ties in SHAPES order); each reel a shape and a fallback, all distinct today
+    last_shape = {sh: dt.date.min for sh in SHAPES}
+    for r in reels:
+        m = SHAPE_RE.match(r.get('format_summary') or ''); d = day(r.get('run_date'))
+        if m and m.group(1) in last_shape and d and d > last_shape[m.group(1)]: last_shape[m.group(1)] = d
+    shape_order = sorted(SHAPES, key=lambda sh: (last_shape[sh], SHAPES.index(sh)))
+
     out, used_subjects, problems = [], set(), []
     for i, ty in enumerate(types, 1):
-        entry = {'reel_no': i, 'type': ty, 'slug_prefix': f'r{i}-', 'topic': None}
+        entry = {'reel_no': i, 'type': ty, 'slug_prefix': f'r{i}-', 'topic': None,
+                 'shape': shape_order[(i - 1) % len(SHAPES)], 'shape_alt': shape_order[(i - 1 + len(types)) % len(SHAPES)]}
         if ty in TOPIC_LED:
             pick = (next((t for t in pool if t['subject'] not in used_subjects and t.get('level') in (want, 'both')), None)
                     or next((t for t in pool if t['subject'] not in used_subjects), None))
@@ -136,7 +149,7 @@ def assign(args):
     json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str)
     print(file=sys.stderr)
     for e in out:
-        print(f"  reel {e['reel_no']}: {e['type']}" + (f" — {e['topic']['topic']} ({e['topic']['subject']}, {e['topic']['level']})" if e['topic'] else ''), file=sys.stderr)
+        print(f"  reel {e['reel_no']}: {e['type']}, shape {e['shape']}" + (f" — {e['topic']['topic']} ({e['topic']['subject']}, {e['topic']['level']})" if e['topic'] else ''), file=sys.stderr)
     for p in problems: print('  PROBLEM: ' + p, file=sys.stderr)
     return 1 if problems else 0
 
@@ -153,6 +166,9 @@ def check_plan(args):
     if not entry: problems.append(f'slug "{slug}" must start with r<n>- for one of today\'s reels ({", ".join(e["slug_prefix"] for e in A["reels"])})')
     else:
         if plan.get('feature') != entry['type']: problems.append(f'reel {entry["reel_no"]} is assigned type "{entry["type"]}", the plan says "{plan.get("feature")}"')
+        if entry.get('shape') and plan.get('shape') not in (entry['shape'], entry.get('shape_alt')):
+            problems.append(f'reel {entry["reel_no"]} is assigned shape "{entry["shape"]}" (or, only if the reel truly can\'t take it, '
+                            f'"{entry.get("shape_alt")}"); the plan says "{plan.get("shape")}"')
         if entry['topic'] and (plan.get('topic') or {}).get('slug') != entry['topic']['slug']:
             problems.append(f'reel {entry["reel_no"]} is assigned topic "{entry["topic"]["slug"]}": set plan.topic.slug to it (and teach that topic)')
     hook = plan.get('hook') or ''
@@ -169,7 +185,7 @@ def check_plan(args):
             s = jaccard(vo, r['vo_text'])
             if s >= VO_SIMILARITY: problems.append(f'voiceover is {s:.0%} the same words as the {label} — take a different angle, not a rewording')
     if problems:
-        print('REPEATS AN EARLIER REEL'); [print('  - ' + p) for p in problems]; return 1
+        print('OFF-ASSIGNMENT OR REPEATS AN EARLIER REEL'); [print('  - ' + p) for p in problems]; return 1
     print('history ok (no repeat of an earlier reel)')
     return 0
 

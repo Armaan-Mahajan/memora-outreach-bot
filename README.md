@@ -22,7 +22,9 @@ The scheduled session plans every reel itself. It picks the reel types and topic
 
 `reels/plan.sh` does the mechanical work in phases (`validate`, `prepare`, `check`, `finish`) and rejects any plan that breaks the rules. It checks content safety, curriculum-free generated content, selectors on the demo app only, and deterministic scene code. `reels/REELS-RUNBOOK.md` is the planner's brief, with `APP-MAP.md` (what the demo app shows and how to drive it) and `KIT.md` (the plan format and the Remotion kit) beside it.
 
-Each reel goes out twice, as an Instagram Reel and a YouTube Short (the same MP4). `check` renders a thumbnail from the plan's chosen frame and fails it if the hook would be cut by Instagram's 3:4 profile-grid crop (`plan/thumb_check.py`). After review, `plan/yt_meta.py` checks the YouTube title, description and tags against Shorts' limits, and `plan/reel_sql.py verdict` records both platforms' text (`reels/supabase/outreach_reels_platforms.sql` is the proposed column for it, not yet applied).
+Each reel goes out twice, as an Instagram Reel and a YouTube Short (the same MP4). `check` renders a thumbnail from the plan's chosen frame and fails it if the hook would be cut by Instagram's 3:4 profile-grid crop (`plan/thumb_check.py`). After review, `plan/yt_meta.py` checks the YouTube title, description and tags against Shorts' limits, and `plan/reel_sql.py verdict` records both platforms' text (in `outreach_reels.platforms`, `reels/supabase/outreach_reels_platforms.sql`).
+
+Scripts are written to be said, not read: every voice line names what's on screen while it plays (`check` renders a frame per line to compare), `plan/voice_lint.py` refuses the habits that make a script sound LLM-written (contrast framing, set-up reveals, buzzwords, benefit claims, slogan lines, even rhythm), and each reel is assigned a shape (cold open, question, walkthrough, reaction, mistake, challenge), least recently used first, so the feed doesn't fall into one arc.
 
 Voices rotate across four ElevenLabs voices on `eleven_v4`. The old fixed four-reel pipeline, `reels/run.sh`, stays as the fallback if planning or recording fails outright.
 

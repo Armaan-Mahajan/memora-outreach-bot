@@ -124,15 +124,18 @@ node ~/ob/reels/voice/check.mjs
    python3 ~/ob/reels/plan/history.py assign --reels ~/reels-run/history/reels.json --drafts ~/reels-run/history/drafts.json \
      --topics ~/ob/topics.json --date $(TZ=Asia/Kolkata date +%F) > ~/reels-run/assignment.json
    ```
-   It prints today's reels. If it reports a PROBLEM (no eligible topic left), stop and report it.
-2. Read `recent_by_type` in `assignment.json`. Within the assigned type and topic, the angle, structure and look are yours:
-   plan it fresh, different from those reels and from any example. Set `plan.topic.slug` to the assigned topic's slug.
+   It prints today's reels, each with a shape. If it reports a PROBLEM (no eligible topic left), stop and report it.
+2. Read `recent_by_type` in `assignment.json`. Within the assigned type, topic and **shape** (KIT.md "Shapes"), the angle and
+   look are yours: plan it fresh, different from those reels and from any example. Set `plan.topic.slug` to the assigned
+   topic's slug and `plan.shape` to the assigned shape (`shape_alt` only if the reel truly can't take it; say why in the report).
+   Before writing any voice line, read KIT.md "Narrate the screen" and "How it should sound".
 3. Write each plan in `~/reels-run/plans/<slug>/` following KIT.md. Read the working scripts in `reels/capture/reels/*.json` and
    APP-MAP.md before writing any `capture.json`; use only selectors APP-MAP.md lists or a working script uses.
 4. For content you wrote (`content/*.json`, voice lines, on-screen copy), get a fact-check: spawn one subagent per run with the
    plans' text and ask it to flag anything factually wrong for the stated level. Fix what it flags.
-5. `bash ~/ob/reels/plan.sh validate <slug>` for each (it includes the no-repeat check against `assignment.json`). Fix until
-   every plan passes; a repeat means a new angle, not a light rewording.
+5. `bash ~/ob/reels/plan.sh validate <slug>` for each (it includes the shape, the voice lint and the no-repeat check against
+   `assignment.json`). Fix until every plan passes; a repeat means a new angle, not a light rewording, and a voice-lint flag
+   means rewriting the line the way you'd say it, not a synonym.
 
 ### 4. Record (background)
 ```bash
@@ -149,7 +152,9 @@ For each slug that wasn't dropped (`ls ~/reels-run/dropped-*.txt` lists dropped 
 crop (`thumbnail.txt`; `thumbnail-grid.jpg` is the crop as the grid shows it). On failure read `error.txt`.
 
 ### 6. Look
-Read `check/<slug>/sheet.jpg` (and individual `seg-*.jpg` where needed). Flag: an error page, login screen, blank or white window,
+Read `check/<slug>/sheet.jpg` (and individual `seg-*.jpg` where needed). Then `lines.jpg` against `lines.txt`: every line's
+frame must show what the line and its `shows` say (KIT.md "Narrate the screen"). If it doesn't, retime the line (`at`) or
+rewrite it to what is on screen → `check` (a new script means `plan.sh voice <slug>` first). Flag: an error page, login screen, blank or white window,
 404, a stuck spinner, wrong content, text outside the safe area or overlapping, captions missing where the voice speaks, a scene
 that says something the footage doesn't show.
 Then `thumbnail.jpg` and `thumbnail-grid.jpg` (and the alt): the hook readable at phone-grid size, nothing half-animated (a
@@ -225,7 +230,9 @@ content stage), `claude-knowledge/brand-voice.md`, and the real examples' `capti
 Before replying, check every reel's text:
 - Instagram: write the caption to `~/reels-run/history/caption-<n>.txt` and run
   `python3 ~/ob/reels/plan/history.py check-caption ~/reels-run/history/caption-<n>.txt ~/reels-run/assignment.json`. If it's
-  flagged, rewrite it until it isn't (a different opening line and angle, not synonyms).
+  flagged, rewrite it until it isn't (a different opening line and angle, not synonyms). Then
+  `python3 ~/ob/reels/plan/voice_lint.py caption ~/reels-run/history/caption-<n>.txt` (the same written-not-said habits as the
+  scripts, KIT.md "How it should sound"); rewrite until it passes.
 - YouTube: write `~/reels-run/history/yt-<n>.json` (`{"title": "…", "description": "…", "tags": "a, b, …, memora"}`, exactly
   what will be pasted) and run `python3 ~/ob/reels/plan/yt_meta.py ~/reels-run/history/yt-<n>.json`. Fix whatever it flags and
   run it again until it passes.
@@ -307,11 +314,11 @@ If he asks for changes, revise and reply again.
   (and its `captions.md`), and only when no file-sending tool exists. Your own files live in `~/reels-run/`.
 - Database: only stage 0's `get_project`, stage 3's two history `select`s, and the SQL that
   `reel_sql.py` prints (stage 9's insert, the verdict's updates). No other SQL, ever: no DDL, no DELETE, nothing on any other table.
-  Never apply `reels/supabase/*.sql` (e.g. the proposed `platforms` column): Armaan runs schema changes himself.
+  Never apply `reels/supabase/*.sql`: Armaan runs schema changes himself.
 - Secrets: never read the Vault, never write a secret to disk, never print the environment (stage 2).
 - No posting anywhere: not Instagram, not YouTube, the outreach dashboard (`outreach_drafts` is read-only to you), or Supabase storage.
 - Shell: stage 1's lookup and links; `bash ~/ob/reels/plan.sh <phase> …`; `python3 ~/ob/reels/plan/history.py …` and
-  `python3 ~/ob/reels/plan/reel_sql.py …` and `python3 ~/ob/reels/plan/yt_meta.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `sleep`,
+  `python3 ~/ob/reels/plan/reel_sql.py …`, `python3 ~/ob/reels/plan/yt_meta.py …` and `python3 ~/ob/reels/plan/voice_lint.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `sleep`,
   `cat`, `tail`, `ls`, `mkdir`, `readlink`. No curl, wget, package installs, or
   running the pipeline's inner scripts directly. Write plan files with the file tools.
 - The recording drives only the local demo app (`validate_capture.py` enforces it). Never point anything at the live site.

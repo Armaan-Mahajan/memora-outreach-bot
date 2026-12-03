@@ -16,10 +16,13 @@ Fails (exit 1) if:
     the description's, so they must differ);
   - the tags, counted the way YouTube counts them (each tag's length, +2 for the quotes it adds around a tag with a
     space, plus the commas between tags), are over 480 of YouTube's 500; or "memora" isn't the last tag; or a tag repeats;
+  - the title or description has a voice_lint.py habit (buzzwords, "not just X", benefit claims, slogan triplets, …);
   - any text breaks the content rules (urgency, user counts, reading the address in the title).
 Prints every count either way.
 """
-import json, re, sys
+import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from voice_lint import lint   # the written-not-said habits (contrast framing, buzzwords, benefit claims, …)
 
 SITE_LINE = "Learn it, then actually remember it: the-memora.com"
 HASHTAG = re.compile(r"(?<!\w)#[\w]+", re.UNICODE)
@@ -70,6 +73,8 @@ def main(path):
                      (r"\b\d[\d,]*\+?\s+(users|students|learners)\b|\bthousands of (students|users)\b", "user/scale counts are never mentioned"),
                      (r"\bsmash\b|\bsubscribe\b", "no begging for subscribes/likes")]:
         for x in re.finditer(pat, copy, re.I): p.append(f'"{x.group(0)}": {why}')
+    p += lint([title], spoken=False, label=lambda i: "title")
+    p += lint([desc.replace(SITE_LINE, "")], spoken=False, label=lambda i: "description")
     print(f"title: {len(title)}/100 characters, {len(trailing)} trailing hashtags ({' '.join(trailing)})")
     print(f"description: {len(desc)} characters, {len(d_tags)} hashtags ({' '.join(d_tags)})")
     print(f"tags: {len(tags)} tags, {n}/500 as YouTube counts (limit here 480)")

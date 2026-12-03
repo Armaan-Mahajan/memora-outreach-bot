@@ -14,7 +14,7 @@ apostrophes, and the quoting here is what keeps them intact.
                                      "tags": ["...", ..., "memora"]}}],
          "rejected": [2, 3]}
       The Instagram caption and hashtags go in their usual columns; the whole set goes in outreach_reels.platforms once that
-      column exists (supabase/outreach_reels_platforms.sql, proposed). The SQL checks for the column itself, so it runs
+      column exists (supabase/outreach_reels_platforms.sql, applied 2026-12-03). The SQL checks for the column itself, so it runs
       the same before and after the column is added; the final select's platforms_column says which.
 """
 import json
@@ -61,7 +61,7 @@ def sent(plans_dir, summary_path):
         vo = ' '.join(l.get('text', '') for l in (p.get('vo') or {}).get('lines', []))
         rows.append('(' + ', '.join([q(date), str(no), q(name), q(p['slug']), q(p['feature']),
                                      q(t.get('slug')), q(t.get('subject')), q(t.get('level')), q((p.get('vo') or {}).get('voice')),
-                                     q(p.get('hook')), q(p.get('format')), q(vo), q(r.get('seconds'))]) + ')')
+                                     q(p.get('hook')), q((f"[{p['shape']}] " if p.get('shape') else '') + (p.get('format') or '')), q(vo), q(r.get('seconds'))]) + ')')
     if not rows: sys.exit('no delivered reels in summary.json')
     print('insert into public.outreach_reels (run_date, reel_no, file_name, slug, reel_type, topic, topic_subject, topic_level, '
           'voice, hook, format_summary, vo_text, seconds)\nvalues\n  ' + ',\n  '.join(rows) +

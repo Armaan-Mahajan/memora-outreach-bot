@@ -17,7 +17,8 @@ A planned reel is a folder `~/reels-run/plans/<slug>/`:
  "slug": "r2-adaptive-forces-run",         // = folder name; starts with the assigned reel number r<n>-
  "feature": "adaptive",                    // agent | quiz | flashcards | autopilot | overview | adaptive
  "topic": {"slug": "<assigned topic slug>", "subject": "Physics", "topic": "Forces and motion", "level": "younger"},  // slug: agent/quiz/flashcards
- "format": "one line: the shape you chose and why it suits this reel",
+ "shape": "walkthrough",                   // today's assigned shape (see Shapes); "shape_alt" only if the reel truly can't take it
+ "format": "one line: how this reel plays its shape, and why it suits it",
  "hook": "the first words / on-screen line",
  "seconds": [25, 45],                      // the final length must land inside (15-60)
  "timeline": [
@@ -29,9 +30,10 @@ A planned reel is a folder `~/reels-run/plans/<slug>/`:
  "thumbnail_alt": {"seg": "run", "at": 0.5}, // optional second choice
  "beats": [{"ev": "results_open", "region": "box"}],   // optional camera framing (see Beats)
  "vo": {"voice": "Belle B", "lines": [
-   {"text": "…", "at": "seg:hook+0.2"},       // seconds after a segment starts
-   {"text": "…", "at": "ev:results_open+0.3"},// when a recording moment is on screen
-   {"text": "…", "end": "end-1.2"}           // ends 1.2 s before the reel does
+   {"text": "…", "at": "seg:hook+0.2", "shows": "the hook title"},       // seconds after a segment starts
+   {"text": "…", "at": "ev:results_open+0.3", "shows": "results: 7 of 10, two cards marked to review"},  // a recording moment
+   {"text": "…", "end": "end-1.2", "shows": "the outro with the-memora.com"}  // ends 1.2 s before the reel does
+   // "shows" (required): what is on screen while the line is spoken, specifically (see Narrate the screen)
  ]}
 }
 ```
@@ -40,6 +42,38 @@ then optional `#n` (n-th occurrence) and `+s`/`-s`. `resolve_plan.py` lists the 
 **`max`** caps a footage segment's length: a longer slice plays faster to fit (frames dropped, up to 6×; beyond that `check` fails —
 record that stretch faster with `speed` instead). Use it for fast-forwards; combine with `speed: fast` (x 8-12) in the capture so
 little needs dropping.
+**Narrate the screen.** Every voice line is about what the viewer sees **while it's spoken**: the thing just typed, the
+number that just appeared, the card that just flipped, said specifically ("it split photosynthesis into nine lessons", not
+"it builds a whole course"). Never a line about how useful the app is, how the viewer will feel, or what it "helps you" do.
+Each line's `"shows"` says what's on screen then; `check` renders a frame 60% through every line (`line-<n>.jpg`, `lines.jpg`)
+and lists them beside the `shows` (`lines.txt`). In stage 6 each frame must show what its line and `shows` say.
+
+**How it should sound.** Said, not written: one student showing another something on their laptop. Mostly short sentences,
+some very short ("Wait.", "Nine lessons."), the odd longer one; contractions; first person where it fits; plain words.
+Read every line out loud. `validate` runs `plan/voice_lint.py` on the lines (and the hook) and refuses what makes a script read as
+LLM-made:
+- contrast framing: "not just X", "it's not X, it's Y";
+- set-ups and reveals: "here's the thing", "the best part?", "the result? …", "honestly?", "but wait", "get this";
+- stock openers and presenter filler: "ever wondered", "did you know", "let's dive in", "let's break it down";
+- buzzwords and ad copy: unlock, game-changer, level up, seamless, effortless, "study smarter", "whether you're…", "no more…";
+- benefit claims instead of the screen: "saves you hours", "makes studying easier", "helps you remember", "so you can", "in seconds", "instantly";
+- slogan triplets ("Fast, simple, free.") and slogan fragments ("One prompt. A whole course.");
+- dashes and colons in spoken lines (two sentences instead), more than one "!";
+- even rhythm: six or more sentences all about the same length, or none of 4 words or fewer.
+When it flags a line, rewrite the line the way you'd say it; a synonym for the flagged word is the same habit.
+
+**Shapes.** `history.py assign` gives each reel a shape (least recently used first, none repeated on a day) and a fallback
+`shape_alt`; `check-plan` holds the plan to them. The shape is the arc; type, angle, look and words are still yours.
+
+| shape | the arc | `validate` checks |
+|---|---|---|
+| `cold-open` | No intro. The reel opens on the app mid-action and the first line drops you into it ("okay, it's writing lesson three"); what it is comes after. | the timeline starts on footage |
+| `question` | Opens on a question a student actually asks ("how do I revise a whole topic tonight?"); the footage answers it. | line 1 ends with "?" |
+| `walkthrough` | First person, as it happens: "I type this, I hit generate, it gives me…". One line per action. | ≥ 2 lines in the first person |
+| `reaction` | The narrator reacts to what appears as it appears: short, specific, surprised ("wait, nine lessons?"). | ≥ 2 lines of ≤ 6 words |
+| `mistake` | Starts from getting something wrong (a missed card, a wrong answer) and shows what the app does with it. | — |
+| `challenge` | Gives the viewer something to try against the reel ("get this before I flip it") and pays it off on screen. | line 1 or 2 says "you" |
+
 **Voice**: 2-10 lines, ≤ 600 characters. **Budget 2.4 words per second** (the roster voices on eleven_v4 measure 2.4-2.6;
 estimating faster is how lines end up ~25% too long). `validate` prints each line's estimate. Overlapping lines are pushed later;
 if the words outrun the picture the last segment is held up to 3 s, beyond that `check` fails: cut words or lengthen a segment.

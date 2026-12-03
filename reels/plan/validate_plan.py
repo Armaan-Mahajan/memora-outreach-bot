@@ -1,5 +1,8 @@
 # validate_plan.py <plan_dir> <config.json> — the plan.json shape every reel needs (REELS-RUNBOOK.md, "Reel types").
 import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from voice_lint import lint          # written-not-said habits (KIT.md "How it should sound")
+from history import SHAPES           # KIT.md "Shapes"
 d, cfg = sys.argv[1], json.load(open(sys.argv[2])); problems = []
 try: p = json.load(open(os.path.join(d, 'plan.json')))
 except Exception as e: sys.exit(f'PLAN INVALID\n  - plan.json: {e}')
@@ -23,6 +26,9 @@ if not 2 <= len(lines) <= 10: problems.append(f'vo.lines: {len(lines)} lines (2-
 for i, l in enumerate(lines):
     if not (isinstance(l, dict) and isinstance(l.get('text'), str) and l['text'].strip()): problems.append(f'vo.lines[{i}]: text required'); continue
     if sum(k in l for k in ('at', 'end')) != 1: problems.append(f'vo.lines[{i}]: exactly one of "at" / "end"')
+    sh = l.get('shows')
+    if not (isinstance(sh, str) and 3 <= len(sh.strip()) <= 120):
+        problems.append(f'vo.lines[{i}]: "shows": what is on screen while this line is spoken, specifically (3-120 chars) — KIT.md "Narrate the screen"')
 total = sum(len(l.get('text', '')) for l in lines if isinstance(l, dict))
 if total > 600: problems.append(f'voiceover is {total} characters (max 600: it must fit the reel)')
 WPS = 2.4     # measured pace of the roster voices on eleven_v4 (2.4-2.6 words/s): estimate with this, not faster
@@ -42,5 +48,18 @@ for key in ('thumbnail', 'thumbnail_alt'):     # optional; resolve_plan.py defau
     if not (isinstance(th, dict) and th.get('seg') in seg_ids and isinstance(th.get('at', 0.85), (int, float)) and 0 <= th.get('at', 0.85) <= 1):
         problems.append(f'{key}: {{"seg": "<a timeline segment id>", "at": 0..1}} (how far through that segment)')
 if p.get('thumbnail_alt') is not None and p.get('thumbnail') is None: problems.append('thumbnail_alt needs a "thumbnail" too')
+# shape: one of SHAPES (history.py check-plan holds it to today's assignment); the ones with a visible signature are checked here
+shape = p.get('shape'); L = [l.get('text', '') for l in lines if isinstance(l, dict)]
+if shape not in SHAPES: problems.append(f'shape must be one of {SHAPES} (today\'s assignment names it)')
+elif L:
+    first_person = sum(1 for t in L if re.search(r"\b(I|I'm|I've|I'll|I'd|my|me)\b", t))
+    if shape == 'cold-open' and not (isinstance(tl, list) and tl and isinstance(tl[0], dict) and tl[0].get('kind') == 'footage'):
+        problems.append('shape cold-open: the timeline starts on footage (the app mid-action), not a designed intro scene')
+    if shape == 'question' and not L[0].rstrip().endswith('?'): problems.append('shape question: line 1 is the question (ends with "?")')
+    if shape == 'walkthrough' and first_person < 2: problems.append('shape walkthrough: narrated in the first person as it happens (≥ 2 lines with I / my)')
+    if shape == 'reaction' and sum(1 for t in L if len(t.split()) <= 6) < 2: problems.append('shape reaction: at least 2 short reaction lines (≤ 6 words)')
+    if shape == 'challenge' and not re.search(r"\byou\b", ' '.join(L[:2]), re.I): problems.append('shape challenge: line 1 or 2 sets the viewer the challenge (says "you")')
+problems += lint(L, spoken=True, label=lambda i: f'vo.lines[{i}]')
+if isinstance(p.get('hook'), str): problems += lint([p['hook']], spoken=False, label=lambda i: 'hook')
 if problems: print('PLAN INVALID'); [print('  - ' + x) for x in problems]; sys.exit(1)
 print(f'plan ok ({p["feature"]}, voice {vo["voice"]}, {len(lines)} lines, {total} chars, ~{est:.1f} s of speech at {WPS} words/s: ' + ', '.join(f'{w / WPS:.1f}' for w in words) + ')')

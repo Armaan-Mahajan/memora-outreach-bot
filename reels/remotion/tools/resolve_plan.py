@@ -168,7 +168,7 @@ for L, S in zip(man['lines'], script_lines):
         cur += c; pe = ce
     if cur: words.append({'w': cur, 's': round(at + s0, 3), 'e': round(at + pe, 3)})
     shutil.copy(os.path.join(tts_dir, L['file']), os.path.join(pub, 'vo', L['file']))
-    lines.append({'at': round(at, 3), 'dur': round(dur, 3), 'file': L['file'], 'text': j['text'], 'words': words}); prev_end = at + dur
+    lines.append({'at': round(at, 3), 'dur': round(dur, 3), 'file': L['file'], 'text': j['text'], 'words': words, 'shows': S.get('shows')}); prev_end = at + dur
 
 hold = round(max(0.0, (prev_end or 0) + TAIL - total), 3)
 if hold > MAX_HOLD: die(f'voiceover ends {prev_end:.2f}s but the timeline is {total:.2f}s — would need a {hold:.1f}s hold (max {MAX_HOLD}); shorten the script or lengthen the timeline')
