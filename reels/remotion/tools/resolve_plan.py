@@ -12,11 +12,16 @@
 #   "at": "seg:<id>+<s>"        seconds after segment <id> starts
 #   "at": "ev:<anchor>"         when that recording moment is on screen (must fall inside a footage segment)
 #   "end": "end-<s>"            the line ENDS <s> seconds before the timeline's end
+# Thumbnail (the Instagram cover and the YouTube Shorts thumbnail): plan "thumbnail": {"seg": "<id>", "at": 0..1} = how far
+# through that segment (default: the "hook" segment, or the first scene, at 0.85), optional "thumbnail_alt" the same way.
+# The frame must sit >= THUMB_IN s after its segment starts and >= THUMB_OUT s before it ends (scene entrances and the
+# cut to the next segment would catch two states at once).
 # Overlapping lines are pushed later (0.15 s gap). Every reel keeps >= TAIL s of picture after the last word:
 # if the voice runs long, the last segment is held (footage freezes on its last frame) by up to MAX_HOLD s, else this fails.
 import json, os, re, shutil, subprocess, sys
 
 TAIL, MAX_HOLD, GAP = 1.0, 3.0, 0.15
+THUMB_IN, THUMB_OUT = 0.5, 0.4
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 def die(msg): sys.exit(f'resolve_plan: {msg}')
@@ -171,6 +176,26 @@ if hold:
     segs[-1]['end'] = round(segs[-1]['end'] + hold, 3)
     if segs[-1]['kind'] == 'footage': segs[-1]['clipOut'] = round(segs[-1]['clipOut'] + hold * segs[-1].get('rate', 1), 3)
 
+# ── thumbnails ──
+thumbs = []
+for key, name in (('thumbnail', 'thumbnail'), ('thumbnail_alt', 'thumbnail-alt')):
+    spec = plan.get(key)
+    if spec is None:
+        if key == 'thumbnail_alt': continue
+        first = next((s for s in segs if s['id'] == 'hook'), None) or next((s for s in segs if s['kind'] == 'scene'), segs[0])
+        spec = {'seg': first['id'], 'at': 0.85}
+    sg = next((s for s in segs if s['id'] == spec.get('seg')), None)
+    if not sg: die(f'{key}: unknown segment "{spec.get("seg")}" (one of: {", ".join(s["id"] for s in segs)})')
+    f = float(spec.get('at', 0.85))
+    if not 0 <= f <= 1: die(f'{key}: "at" {f} must be 0..1 (how far through segment "{sg["id"]}")')
+    tt = sg['start'] + f * (sg['end'] - sg['start'])
+    lo, hi = sg['start'] + THUMB_IN, sg['end'] - THUMB_OUT
+    if lo > hi: die(f'{key}: segment "{sg["id"]}" is {sg["end"] - sg["start"]:.2f}s, too short for a still (needs > {THUMB_IN + THUMB_OUT}s)')
+    if not lo <= tt <= hi:
+        die(f'{key}: frame at {tt:.2f}s lands in a transition of segment "{sg["id"]}" ({sg["start"]:.2f}–{sg["end"]:.2f}s): '
+            f'"at" must put it between {lo:.2f} and {hi:.2f}s, i.e. at {(lo - sg["start"]) / (sg["end"] - sg["start"]):.2f}–{(hi - sg["start"]) / (sg["end"] - sg["start"]):.2f}')
+    thumbs.append({'name': name, 't': round(tt, 3), 'seg': sg['id']})
+
 # ── write ──
 shutil.copy(os.path.join(cap_dir, 'clip.mp4'), os.path.join(pub, 'clip.mp4'))
 src = os.path.join(ROOT, 'src', 'reels', slug)
@@ -181,8 +206,9 @@ for f in os.listdir(plan_dir):
 if os.path.isdir(os.path.join(plan_dir, 'content')): shutil.copytree(os.path.join(plan_dir, 'content'), os.path.join(src, 'content'))
 resolved = {'slug': slug, 'dur': round(total + hold, 3), 'hold': hold, 'segments': segs,
             'footage': {'clip': f'reels/{slug}/clip.mp4', 'events': ev_doc, 'regions': {**DEFAULT_REGIONS.get(plan.get('feature'), {}), **plan.get('regions', {})}, 'beats': plan.get('beats', []), 'clipDur': round(clip_dur, 3)},
-            'marks': marks, 'vo': {'lines': lines}, 'voDir': f'reels/{slug}/vo/'}
+            'marks': marks, 'vo': {'lines': lines}, 'voDir': f'reels/{slug}/vo/', 'thumbs': thumbs}
 json.dump(resolved, open(os.path.join(src, 'resolved.json'), 'w'), indent=1)
 print(f'  {slug}: {len(segs)} segments, {total:.2f}s + {hold:.2f}s hold = {total + hold:.2f}s')
 for s in segs: print(f'    {s["start"]:6.2f}–{s["end"]:6.2f}  {s["kind"]:7s} {s["id"]}' + (f'  (clip {s["clipIn"]:.2f}–{s["clipOut"]:.2f}' + (f', {s["rate"]:.2f}x' if s.get('rate') else '') + ')' if s['kind'] == 'footage' else ''))
 for l in lines: print(f'    {l["at"]:6.2f}→{l["at"] + l["dur"]:6.2f}  "{l["text"]}"')
+for th in thumbs: print(f'    {th["name"]}: {th["t"]:.2f}s (segment {th["seg"]})')

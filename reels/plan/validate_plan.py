@@ -35,5 +35,12 @@ if p.get('feature') == 'adaptive' and isinstance(tl, list) and not any(x.get('ki
 for x in (tl or []):
     if isinstance(x, dict) and 'max' in x and not (x.get('kind') == 'footage' and isinstance(x['max'], (int, float)) and 1 <= x['max'] <= 30):
         problems.append(f'segment "{x.get("id")}": "max" (1-30 s) is only for footage segments')
+seg_ids = [x.get('id') for x in (tl or []) if isinstance(x, dict)]
+for key in ('thumbnail', 'thumbnail_alt'):     # optional; resolve_plan.py defaults "thumbnail" to the hook segment at 0.85
+    th = p.get(key)
+    if th is None: continue
+    if not (isinstance(th, dict) and th.get('seg') in seg_ids and isinstance(th.get('at', 0.85), (int, float)) and 0 <= th.get('at', 0.85) <= 1):
+        problems.append(f'{key}: {{"seg": "<a timeline segment id>", "at": 0..1}} (how far through that segment)')
+if p.get('thumbnail_alt') is not None and p.get('thumbnail') is None: problems.append('thumbnail_alt needs a "thumbnail" too')
 if problems: print('PLAN INVALID'); [print('  - ' + x) for x in problems]; sys.exit(1)
 print(f'plan ok ({p["feature"]}, voice {vo["voice"]}, {len(lines)} lines, {total} chars, ~{est:.1f} s of speech at {WPS} words/s: ' + ', '.join(f'{w / WPS:.1f}' for w in words) + ')')

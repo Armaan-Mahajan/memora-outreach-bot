@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useCurrentFrame, useVideoConfig } from 'remotion';
+import { getInputProps, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Resolved, Word } from './types';
 import { C } from './tokens';
 type Phrase = { words: Word[]; s: number; e: number };
@@ -11,6 +11,7 @@ const phrasesOf = (R: Resolved): Phrase[] => { const out: Phrase[] = [];
 /** Word-timed captions from the voiceover (≤4 words per phrase, current word highlighted). Place at the top level, not inside a <Seg>. */
 export const Captions: React.FC<{ R: Resolved; y?: number; variant?: 'pill' | 'lower' }> = ({ R, y = 1580, variant = 'pill' }) => {
   const phrases = useMemo(() => phrasesOf(R), [R.slug]); const t = useCurrentFrame() / useVideoConfig().fps;
+  if (getInputProps().thumb) return null;   // thumbnails (stills.mjs): no caption on the cover
   const p = phrases.find(p => t >= p.s && t < p.e); if (!p) return null; const k = Math.min(1, (t - p.s) / 0.12);
   if (variant === 'lower') return <div style={{ position: 'absolute', top: y, left: 70, right: 70, opacity: k, transform: `translateY(${(1 - k) * 12}px)`,
     fontSize: 54, fontWeight: 600, letterSpacing: -0.8, lineHeight: 1.2, color: C.textSoft, borderLeft: `4px solid ${C.violetL}`, paddingLeft: 26 }}>

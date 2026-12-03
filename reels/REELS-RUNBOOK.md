@@ -1,6 +1,7 @@
 # Reels RUNBOOK — the daily reels routine
 
-This is the complete brief for the daily Claude Code routine (claude.ai/code/routines) that produces Memora's Instagram Reels. Read it in full, then read
+This is the complete brief for the daily Claude Code routine (claude.ai/code/routines) that produces Memora's short videos:
+each reel is posted as an Instagram Reel **and** a YouTube Short (the same 1080×1920 MP4, with a thumbnail for both). Read it in full, then read
 `reels/APP-MAP.md` and `reels/KIT.md`, before doing anything.
 
 **You are the planner.** Each reel is planned by you, at run time: what to show, in what order, what the voice says, how the edit
@@ -12,9 +13,10 @@ wrong that this runbook doesn't cover, stop and report. Posting nothing is bette
 
 ## What a run produces
 **3 reels** (unless the routine's prompt says otherwise), delivered as `<ISO date>-reel 1.mp4` …
-`<ISO date>-reel 3.mp4` (date in IST) in this session's chat for Armaan to review (stage 9). Nothing goes to the outreach dashboard, Supabase storage or
-Instagram: Armaan posts reels himself. Later in the same session he says which reels are approved, and you write their
-captions (see "After review").
+`<ISO date>-reel 3.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
+if the plan has one), in this session's chat for Armaan to review (stage 9). Nothing goes to the outreach dashboard, Supabase
+storage, Instagram or YouTube: Armaan posts reels himself. Later in the same session he says which reels are approved, and you
+write their Instagram and YouTube text (see "After review").
 
 ## Which reels today — and never repeating a posted one
 Every reel sent for review is recorded in the `outreach_reels` table (memora-outreach Supabase) with its type, topic, hook and
@@ -143,12 +145,15 @@ No change for 40 minutes → treat as failed ("stalled at <stage>").
 ### 5. Check each reel
 For each slug that wasn't dropped (`ls ~/reels-run/dropped-*.txt` lists dropped ones with reasons):
 `bash ~/ob/reels/plan.sh check <slug>`. It fits the voice to the real recording, type-checks, and renders stills to
-`~/reels-run/check/<slug>/`. On failure read `error.txt`.
+`~/reels-run/check/<slug>/`, including `thumbnail.jpg` (KIT.md "Thumbnail"), which it checks against Instagram's 3:4 grid
+crop (`thumbnail.txt`; `thumbnail-grid.jpg` is the crop as the grid shows it). On failure read `error.txt`.
 
 ### 6. Look
 Read `check/<slug>/sheet.jpg` (and individual `seg-*.jpg` where needed). Flag: an error page, login screen, blank or white window,
 404, a stuck spinner, wrong content, text outside the safe area or overlapping, captions missing where the voice speaks, a scene
 that says something the footage doesn't show.
+Then `thumbnail.jpg` and `thumbnail-grid.jpg` (and the alt): the hook readable at phone-grid size, nothing half-animated (a
+word mid-fade, two scenes at once), no empty frame. If not, move `"thumbnail"` in `plan.json` or adjust the scene → `check`.
 
 ### 7. Repair (≤ 3 attempts per reel)
 | Problem | Fix, then |
@@ -163,17 +168,18 @@ After 3 failed attempts, drop the reel: write the reason to `~/reels-run/dropped
 stage 4 if more than 3 reels). Then read each `~/reels-run/out/<slug>-sheet.jpg` once more and `out/summary.json`.
 
 ### 9. Deliver
-`finish` copies every passing reel to `~/reels-run/out/deliver/` as `<ISO date>-reel <n>.mp4`.
+`finish` copies every passing reel to `~/reels-run/out/deliver/` as `<ISO date>-reel <n>.mp4`, with
+`<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`) beside it.
 Put them **in this chat**, where Armaan reviews them:
 1. Look for a tool that sends files to the user (`SendUserFile`; if your tool list only names it as deferred, load it with
-   ToolSearch first). It only sends files from folders the chat can open (`~` is `/root`, which it can't): first copy the three
-   files, names unchanged, into your scratchpad directory (the one your system prompt names), then send those copies in **one**
+   ToolSearch first). It only sends files from folders the chat can open (`~` is `/root`, which it can't): first copy every
+   file in `deliver/` (reels and thumbnails), names unchanged, into your scratchpad directory (the one your system prompt names), then send those copies in **one**
    call (`status: proactive`, `display: render`). They appear in this session's chat and on Armaan's phone. That's the delivery;
    skip step 2.
 2. Only if no such tool exists in this session: push them to the private `memora-reels` repository instead and put the branch link
    (`https://github.com/Armaan-Mahajan/memora-reels/tree/claude/reels-<date>/<date>`) at the top of your report:
    ```bash
-   D=$(TZ=Asia/Kolkata date +%F); cd ~/reels-out && git checkout -b "claude/reels-$D" && mkdir -p "$D" && cp ~/reels-run/out/deliver/*.mp4 "$D"/ \
+   D=$(TZ=Asia/Kolkata date +%F); cd ~/reels-out && git checkout -b "claude/reels-$D" && mkdir -p "$D" && cp ~/reels-run/out/deliver/*.mp4 ~/reels-run/out/deliver/*.jpg "$D"/ \
      && git add "$D" && git commit -m "Reels for $D" && git push -u origin "claude/reels-$D"
    ```
 Then record what you sent (this is what keeps tomorrow from repeating today):
@@ -181,51 +187,119 @@ Then record what you sent (this is what keeps tomorrow from repeating today):
 python3 ~/ob/reels/plan/reel_sql.py sent ~/reels-run/plans ~/reels-run/out/summary.json > ~/reels-run/history/sent.sql
 ```
 Run that SQL exactly as printed with `execute_sql` (never hand-write it). It returns one row per reel with status `sent`.
-Report: one line per reel — `reel <n>`: type, topic, voice, length, OK or FLAGGED (what you saw); dropped reels with reasons;
+Report: one line per reel — `reel <n>`: type, topic, voice, length, OK or FLAGGED (what you saw), and its thumbnail's grid-crop
+line from `check/<slug>/thumbnail.txt` (e.g. "thumbnail: hook inside the 3:4 crop, y 727–920"); dropped reels with reasons;
 total run time; the `hardware` line from summary.json; every retry (yours + summary.json `retries`, with `run_attempt` if 2), or
-"no retries". End with: "Tell me which reels are approved and I'll write their captions."
+"no retries". End with: "Tell me which reels are approved and I'll write their Instagram and YouTube text."
 
 **No fallback reels.** If `prepare` fails outright, report the failure and stop. (`run.sh`, the old fixed pipeline, would only
 re-send the same four reels every day, so it is not a daily fallback.)
 
-## After review: captions
-Armaan replies in this session with the approved reels (e.g. "1 and 3"). For each approved reel, write its Instagram caption
-in the **same style as the single-image posts** — read the caption rules in the repo's root `RUNBOOK.md` (the hashtag rule under
-"Hard rules" and the caption paragraph under the content stage), `claude-knowledge/brand-voice.md`, and the real examples'
-`caption` / `hashtags` in `post-templates/single-image-card/layouts/*/content-*.json`:
-- 2-4 short paragraphs; a sharp peer talking to another student, not marketing copy; a couple of emoji where a real study
-  account would use them; end with "Link in bio."
-- Exactly 5 hashtags: 4 tied to the reel's content and audience (a mix: one subject-specific, one study-culture, one broader)
-  plus `#memora`.
-- About what this reel actually shows (its plan.json, voiceover and on-screen copy) — never a feature, number or claim the reel
-  doesn't support. Same content rules as the reels: no user counts, no urgency, minor-safe.
-Before replying, check each caption against earlier ones: write it to `~/reels-run/history/caption-<n>.txt` and run
-`python3 ~/ob/reels/plan/history.py check-caption ~/reels-run/history/caption-<n>.txt ~/reels-run/assignment.json`. If it's
-flagged, rewrite it until it isn't (a different opening line and angle, not synonyms).
-Reply in the chat itself, never as an attached file (no `SendUserFile`, no `.txt` attachments): for each approved reel, a
-one-line heading with its file name, then the whole caption inside its own fenced code block marked `txt`, so the chat shows a
-copy button and Armaan can paste it into Instagram as is. The block holds exactly what gets pasted: the caption, a blank line,
-then the 5 hashtags on one line, with no heading, quotes or notes inside it. For example:
+## After review: Instagram and YouTube text
+Armaan replies in this session with the approved reels (e.g. "1 and 3"). Every approved reel goes out twice: as an Instagram
+Reel and as a YouTube Short. Every word on both follows the content rules: only what the reel itself shows (its plan.json,
+voiceover and on-screen copy), never a feature, number or claim it doesn't support; no user counts, no urgency, minor-safe.
+Read the caption rules in the repo's root `RUNBOOK.md` (the hashtag rule under "Hard rules" and the caption paragraph under the
+content stage), `claude-knowledge/brand-voice.md`, and the real examples' `caption` / `hashtags` in
+`post-templates/single-image-card/layouts/*/content-*.json`.
+
+**Instagram**
+- *Cover title:* the hook exactly as the thumbnail shows it. The cover image is `-thumbnail.jpg` (or the alt, if Armaan prefers).
+- *Caption:* the **same style as the single-image posts**: 2-4 short paragraphs; a sharp peer talking to another student, not
+  marketing copy; a couple of emoji where a real study account would use them; end with "Link in bio."
+- *Hashtags:* exactly 5. Four are tied to the reel's content and audience (a mix: one subject-specific, one study-culture,
+  one broader), plus `#memora` last.
+
+**YouTube Shorts**
+- *Title:* ≤ 100 characters including hashtags; specific and true, the reel's hook in a viewer's words. It ends with 2-3
+  hashtags: `#shorts` plus 1-2 tied to the content (e.g. `#studytok`, `#biology`). Hashtags go after the text, never in the middle.
+- *Description:*
+  - two short paragraphs on what the reel shows;
+  - a blank line, then `Learn it, then actually remember it: the-memora.com` ("link in bio" means nothing on YouTube);
+  - a blank line, then exactly 3 hashtags on the last line, none repeating the title's, the last `#memora`.
+
+  YouTube shows the title's hashtags above the title instead of the description's, so the two sets must differ.
+- *Tags:* one comma-separated line, specific tags first, broader ones after, `memora` last. At most 480 as YouTube counts them
+  (YouTube's limit is 500).
+
+Before replying, check every reel's text:
+- Instagram: write the caption to `~/reels-run/history/caption-<n>.txt` and run
+  `python3 ~/ob/reels/plan/history.py check-caption ~/reels-run/history/caption-<n>.txt ~/reels-run/assignment.json`. If it's
+  flagged, rewrite it until it isn't (a different opening line and angle, not synonyms).
+- YouTube: write `~/reels-run/history/yt-<n>.json` (`{"title": "…", "description": "…", "tags": "a, b, …, memora"}`, exactly
+  what will be pasted) and run `python3 ~/ob/reels/plan/yt_meta.py ~/reels-run/history/yt-<n>.json`. Fix whatever it flags and
+  run it again until it passes.
+
+Reply in the chat itself, never as an attached file (no `SendUserFile`, no `.txt` attachments). For each approved reel, a
+one-line heading with its file name, then:
+
+**Instagram**
+- the cover title, in its own fenced `txt` block;
+- the caption, a blank line, then the 5 hashtags on one line, all in one fenced `txt` block;
+- *AI label: turn on "AI info" when posting* (the voice is AI).
+
+**YouTube Shorts**
+- the title, in a fenced `txt` block, with its character count after the block;
+- the description, in a fenced `txt` block;
+- the tags, in a fenced `txt` block, with yt_meta's count after the block;
+- *AI label: answer "yes" to "altered or synthetic content".*
+
+Each block holds exactly what gets pasted (the chat shows a copy button on each): no headings, quotes or notes inside it. For
+example:
 
 `2026-10-14-reel 1.mp4`
 ````
+**Instagram**
+```txt
+One prompt. A whole course.
+```
 ```txt
 <caption paragraphs>
 
 #tag1 #tag2 #tag3 #tag4 #memora
 ```
+*AI label: turn on "AI info" when posting.*
+
+**YouTube Shorts**
+```txt
+<title> #shorts #studytok
+```
+(54/100 characters)
+```txt
+<paragraph 1>
+
+<paragraph 2>
+
+Learn it, then actually remember it: the-memora.com
+
+#studytips #revision #memora
+```
+```txt
+ai study tool, ai course generator, revision, memora
+```
+(52/500 as YouTube counts)
+*AI label: answer "yes" to "altered or synthetic content".*
 ````
 Anything else you want to say (what you changed after a check-caption flag, say) goes outside the blocks.
-Then record the verdict: write `~/reels-run/history/verdict.json` —
-`{"approved": [{"reel_no": 1, "caption": "…", "hashtags": ["#…", "#…", "#…", "#…", "#memora"]}], "rejected": [2, 3]}` (every reel
-sent today is either approved or rejected) — run `python3 ~/ob/reels/plan/reel_sql.py verdict <date> ~/reels-run/history/verdict.json`
-and run its SQL with `execute_sql`. If Armaan later changes a caption or his mind, write the new verdict and run it again.
+
+Then record the verdict: write `~/reels-run/history/verdict.json` (every reel sent today is either approved or rejected):
+```json
+{"approved": [{"reel_no": 1,
+   "instagram": {"cover_title": "…", "caption": "…", "hashtags": ["#…", "#…", "#…", "#…", "#memora"]},
+   "youtube":   {"title": "…", "description": "…", "hashtags": ["#…", "#…", "#memora"], "tags": ["…", "memora"]}}],
+ "rejected": [2, 3]}
+```
+Run `python3 ~/ob/reels/plan/reel_sql.py verdict <date> ~/reels-run/history/verdict.json` and run its SQL with `execute_sql`
+exactly as printed. It stores the Instagram caption and hashtags in their usual columns, and the whole set in `platforms` once
+that column exists (`platforms_column` in its result says whether it does; either way is fine). If Armaan later changes the text
+or his mind, write the new verdict and run it again.
 (If the session was restored after being idle and `~/reels-run` is gone, redo stage 1's lookup, re-run stage 3's two queries and
 `assign` with today's date to rebuild `assignment.json`, and write the files again.)
-If the reels went out by branch (stage 9 step 2), also commit the same captions as `<date>/captions.md` on that branch and push
+If the reels went out by branch (stage 9 step 2), also commit the same text as `<date>/captions.md` on that branch and push
 it (if the session was restored after being idle and `~/reels-out` is gone, redo stage 1's lookup and
 `git checkout claude/reels-<date>` first).
-Nothing gets posted: Armaan uploads the reels and captions himself; the only thing stored is the `outreach_reels` record. If he asks for changes, revise and reply again.
+Nothing gets posted: Armaan uploads the reels, thumbnails and text himself; the only thing stored is the `outreach_reels` record.
+If he asks for changes, revise and reply again.
 
 ## Hard limits
 - Never edit, commit or push `memora-outreach-bot` or `memora-web` (`plan.sh` changes memora-web's working copy for recording;
@@ -233,10 +307,11 @@ Nothing gets posted: Armaan uploads the reels and captions himself; the only thi
   (and its `captions.md`), and only when no file-sending tool exists. Your own files live in `~/reels-run/`.
 - Database: only stage 0's `get_project`, stage 3's two history `select`s, and the SQL that
   `reel_sql.py` prints (stage 9's insert, the verdict's updates). No other SQL, ever: no DDL, no DELETE, nothing on any other table.
+  Never apply `reels/supabase/*.sql` (e.g. the proposed `platforms` column): Armaan runs schema changes himself.
 - Secrets: never read the Vault, never write a secret to disk, never print the environment (stage 2).
-- No posting anywhere: not Instagram, the outreach dashboard (`outreach_drafts` is read-only to you), or Supabase storage.
+- No posting anywhere: not Instagram, not YouTube, the outreach dashboard (`outreach_drafts` is read-only to you), or Supabase storage.
 - Shell: stage 1's lookup and links; `bash ~/ob/reels/plan.sh <phase> …`; `python3 ~/ob/reels/plan/history.py …` and
-  `python3 ~/ob/reels/plan/reel_sql.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `sleep`,
+  `python3 ~/ob/reels/plan/reel_sql.py …` and `python3 ~/ob/reels/plan/yt_meta.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `sleep`,
   `cat`, `tail`, `ls`, `mkdir`, `readlink`. No curl, wget, package installs, or
   running the pipeline's inner scripts directly. Write plan files with the file tools.
 - The recording drives only the local demo app (`validate_capture.py` enforces it). Never point anything at the live site.

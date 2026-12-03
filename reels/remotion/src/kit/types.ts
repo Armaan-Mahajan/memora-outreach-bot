@@ -11,4 +11,6 @@ export type Resolved = {
   /** recording events mapped onto the reel clock: "click:generate", "results_open", … → reel seconds (only events inside footage segments) */
   marks: Record<string, number>;
   vo: { lines: VoLine[] }; voDir: string;
+  /** thumbnail frames (reel seconds), rendered by tools/stills.mjs with inputProps.thumb (captions and run progress hidden) */
+  thumbs?: { name: string; t: number; seg: string }[];
 };

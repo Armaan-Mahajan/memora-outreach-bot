@@ -176,7 +176,11 @@ S = Image.new('RGB', (270 * cols, 480 * rows))
 for i, im in enumerate(th): S.paste(im, ((i % cols) * 270, (i // cols) * 480))
 S.save(os.path.join(d, 'sheet.jpg'), quality=85)
 EOF
-  touch "$C/ok"; status done "check $s passed — look at $C/sheet.jpg and seg-*.jpg before finishing"; echo "CHECK OK $s" | tee -a "$LOG"; exit 0
+  # thumbnail(s): the cover and Shorts thumbnail must keep its text inside Instagram's 3:4 grid crop
+  o=$(python3 "$HERE/plan/thumb_check.py" "$C"/thumbnail.jpg $( [ -f "$C/thumbnail-alt.jpg" ] && echo "$C/thumbnail-alt.jpg") 2>&1) || chk "THUMBNAIL TEXT OUTSIDE THE 3:4 GRID CROP — move the hook text (y 260-1660 on that frame) or pick another frame (plan \"thumbnail\"):
+$o"
+  echo "$o" | tee -a "$LOG" > "$C/thumbnail.txt"
+  touch "$C/ok"; status done "check $s passed — look at $C/sheet.jpg, seg-*.jpg and thumbnail*.jpg before finishing"; echo "CHECK OK $s" | tee -a "$LOG"; exit 0
 fi
 
 # ── finish: render every checked reel, loudness, verify ──────────────────────────────────────────────────────────────
@@ -195,6 +199,10 @@ if [ "$PHASE" = finish ]; then
     ffmpeg -y -loglevel error -i "$WORK/render-$s.mp4" -c:v copy -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k "$WORK/out/$s.mp4" \
       || { drop "$s" "loudness pass failed"; continue; }
     rm -f "$WORK/render-$s.mp4"
+    if [ ! -f "$WORK/check/$s/thumbnail.jpg" ]; then   # normally rendered by check; re-render if that folder is gone
+      (cd "$RM" && timeout 600 node tools/stills.mjs "$s" "$WORK/check/$s" "$CHROME_SHELL" thumbnail >>"$LOG" 2>&1) \
+        && python3 "$HERE/plan/thumb_check.py" "$WORK/check/$s/thumbnail.jpg" | tee -a "$LOG" || echo "thumbnail for $s failed — see $LOG" | tee -a "$LOG"
+    fi
   done
   stage verify
   if ! python3 - "$PLANS" "$WORK" <<'EOF' | tee -a "$LOG"; then fail "output check failed — see summary.json"; fi
@@ -229,6 +237,12 @@ for k, r in enumerate([r for r in rows if r['ok']], 1):
     m = re.match(r'r(\d+)-', r['reel']); k = int(m.group(1)) if m else k      # reel number = the plan's r<n>- (the assignment's)
     name = f"{date}-reel {k}.mp4"; shutil.copy(os.path.join(work, 'out', r['file']), os.path.join(dl, name)); r['delivered_as'] = name
     print(f"  → out/deliver/{name}  ({r['reel']})")
+    for src, suffix in (('thumbnail.jpg', 'thumbnail'), ('thumbnail-alt.jpg', 'thumbnail-alt')):   # cover + Shorts thumbnail (check phase)
+        f = os.path.join(work, 'check', r['reel'], src)
+        if os.path.exists(f):
+            tn = f"{date}-reel {k}-{suffix}.jpg"; shutil.copy(f, os.path.join(dl, tn)); r.setdefault('thumbnails', []).append(tn)
+            print(f"  → out/deliver/{tn}")
+    if not r.get('thumbnails'): r['ok'] = False; print(f"  BAD {r['reel']}: no thumbnail (plan.sh check {r['reel']} renders it)")
 rl = os.environ.get("RETRY_LOG"); retries = [l.strip() for l in open(rl)] if rl and os.path.exists(rl) else []
 json.dump({"date": date, "hardware": os.environ.get("HW", ""), "run_attempt": int(os.environ.get("RUN_ATTEMPT", "1")), "retries": retries,
            "reels": rows, "dropped": dropped}, open(os.path.join(work, 'out', 'summary.json'), 'w'), indent=1)
