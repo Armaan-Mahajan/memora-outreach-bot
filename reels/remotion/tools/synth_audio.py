@@ -1,5 +1,5 @@
-# Placeholder music bed + UI sound effects, synthesised (no licensing question).
-# The real bed will come from a free library later; SFX may stay synthesised.
+# UI sound effects, synthesised (no licensing question). The music is the Memora backing track, public/music/derivative.mp3
+# (src/kit/Music.tsx), committed to the repo.
 import numpy as np, wave, os
 SR = 48000; rng = np.random.default_rng(7); OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'audio'); os.makedirs(OUT, exist_ok=True)
 def save(name, x, peak=0.89):
@@ -12,23 +12,6 @@ def lpf(x, fc, o=2):
 def hpf(x, fc, o=2):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR) + 1e-9; X /= np.sqrt(1 + (fc / f) ** (2 * o)); return np.fft.irfft(X, len(x))
 n2f = lambda n: 440 * 2 ** ((n - 69) / 12)
-# bed: soft pad + gentle pluck arpeggio, 40 s, lowpassed so it never fights the voice
-dur = 40; t = np.arange(SR * dur) / SR; L = np.zeros_like(t); R = np.zeros_like(t)
-chords = [[48, 55, 59, 62, 64], [45, 52, 55, 60, 64], [41, 48, 52, 57, 60], [43, 50, 55, 59, 62]]
-beat = 60 / 88; clen = 8 * beat
-for k in range(int(dur / clen) + 1):
-    ch = chords[k % 4]; s0 = k * clen; m = (t >= s0) & (t < s0 + clen + 2); tt = t[m] - s0
-    env = np.minimum(1, tt / 1.5) * np.clip((clen + 2 - tt) / 2, 0, 1)
-    for j, n in enumerate(ch):
-        f = n2f(n); ph = rng.random() * 6.28
-        v = (np.sin(2 * np.pi * f * tt + ph) + 0.3 * np.sin(4 * np.pi * f * tt + ph)) * env * 0.16
-        w = np.sin(2 * np.pi * f * 1.004 * tt + ph + 1) * env * 0.10
-        L[m] += v + (w if j % 2 else 0); R[m] += v + (0 if j % 2 else w)
-    for i in range(16):
-        n = ch[[0, 2, 4, 3, 1, 4, 2, 3][i % 8]] + 12; st = s0 + i * beat / 2; mm = (t >= st) & (t < st + 1.4); tt = t[mm] - st
-        p = np.sin(2 * np.pi * n2f(n) * tt) * np.exp(-tt * 4) * 0.08; pan = 0.5 + 0.3 * np.sin(i * 1.3); L[mm] += p * (1 - pan); R[mm] += p * pan
-L = hpf(lpf(L, 2200), 90); R = hpf(lpf(R, 2200), 90); fade = np.minimum(1, t / 2) * np.minimum(1, (dur - t) / 3)
-save('bed.wav', np.vstack([L * fade, R * fade]), 0.7)
 ex = lambda n, tau: np.exp(-np.arange(n) / SR / tau)
 n = int(SR * .06); tt = np.arange(n) / SR
 save('click.wav', hpf(lpf(rng.standard_normal(n), 5000), 800) * ex(n, .004) + .5 * np.sin(2 * np.pi * 1500 * tt) * ex(n, .008))

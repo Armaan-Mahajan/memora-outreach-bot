@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AbsoluteFill, OffthreadVideo, Freeze, Img, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, interpolate } from 'remotion';
 import { direct, PAGE, Ev, Regions, Beat, cardH } from './director';
+import { MusicBed } from './kit/Music';
 import agentEv from './footage/agent/events.json'; import agentVo from './footage/agent/vo.json';
 import quizEv from './footage/quiz/events.json'; import quizVo from './footage/quiz/vo.json';
 import flashEv from './footage/flash/events.json'; import flashVo from './footage/flash/vo.json';
@@ -152,9 +153,6 @@ export const Reel: React.FC<{ variant?: string; footage?: string }> = ({ variant
   // step-tracker mark spec: "event", "click:<target>", optional "+0.3" / "-0.7" offset
   const at = (spec: string) => { const m = spec.match(/^([a-z_]+)(?::([a-z_]+))?([+-][\d.]+)?$/)!; const e = m[2] ? evs.find(e => e.type === 'click' && e.target === m[2]) : evs.find(e => e.type === m[1]);
     return e ? e.t - t0 + (m[3] ? parseFloat(m[3]) : 0) : 999; };
-  // music bed: very subtle, ducks further under the voice (0.25 s ramps)
-  const bedVol = (tt: number) => { const speaking = vo.lines.some((l: any) => tt > l.at - 0.25 && tt < l.at + l.dur + 0.25);
-    const end = durationInFrames / fps; return (speaking ? 0.045 : 0.09) * Math.min(1, tt / 1.5) * Math.min(1, Math.max(0, (end - tt) / 1.5)); };
 
   return (
     <AbsoluteFill style={{ background: '#000', fontFamily: 'Geist, sans-serif' }}>
@@ -266,7 +264,7 @@ export const Reel: React.FC<{ variant?: string; footage?: string }> = ({ variant
       <Captions t={t} y={V.capY} phrases={phrases} lower={V.kind === 'cinematic'} />
       {/* audio */}
       {vo.lines.map((l: any, i: number) => <Sequence key={'vo' + i} from={Math.round(l.at * fps)}><Audio src={staticFile(F.voDir + l.file)} /></Sequence>)}
-      <Audio src={staticFile('audio/bed.wav')} volume={f => bedVol(f / fps)} />
+      <MusicBed lines={vo.lines} anchor={durationInFrames / fps - 2.5} />   {/* the backing track; its last chord lands 2.5 s before the end */}
       {allKeys.map((k, i) => <Sequence key={'k' + i} from={Math.round(k * fps)} durationInFrames={5}><Audio src={staticFile(`audio/softkey${1 + (i * 7) % 4}.wav`)} volume={0.045 + 0.01 * ((i * 5) % 3) / 2} playbackRate={0.96 + ((i * 37) % 9) / 100} /></Sequence>)}
       {D.ripples.map((r, i) => <Sequence key={'c' + i} from={Math.round(r.t * fps)} durationInFrames={8}><Audio src={staticFile('audio/click.wav')} volume={0.28} /></Sequence>)}
       {genDone != null && <Sequence from={Math.round(genDone * fps)} durationInFrames={55}><Audio src={staticFile('audio/done.wav')} volume={0.16} /></Sequence>}

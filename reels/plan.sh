@@ -146,7 +146,7 @@ fi
 # ── check <slug>: resolve against the real recording, type-check, preview stills ────────────────────────────────────
 remotion_ready() {
   [ -d "$RM/node_modules" ] || retry 3 20 "npm ci (remotion)" npm_ci "$RM" || return 1
-  [ -f "$RM/public/audio/bed.wav" ] || (cd "$RM" && python3 tools/synth_audio.py >>"$LOG" 2>&1); }
+  [ -f "$RM/public/audio/click.wav" ] || (cd "$RM" && python3 tools/synth_audio.py >>"$LOG" 2>&1); }
 register_ok() { local list=() x; for x in $(slugs); do [ -f "$RM/src/reels/$x/resolved.json" ] && list+=("$x"); done
   python3 "$RM/tools/register_reels.py" "${list[@]}" >>"$LOG"; }
 if [ "$PHASE" = check ]; then
