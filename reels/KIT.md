@@ -130,6 +130,8 @@ export default function Reel({ R }: { R: Resolved }) {
   `<RunProgress R={R} count={['correct','incorrect']} total={10} label="…" tally={{ correct: '✓', incorrect: '✗' }} />` (top level,
   not inside a `<Seg>`; it shows while those clicks are on screen). Don't put another label at the top while it shows.
 - Click and typing sounds are automatically silent while the recording ran sped up.
+- Music is automatic: `ReelShell` plays the Memora backing track (kit/Music.tsx), ducked under the voice, with its
+  last chord landing as the last segment (the outro) starts. Don't add other music or change the track or its levels.
 - `mark(R, 'results_open')` = reel time of a recording event (to sync scene graphics with the footage).
 - `ReelShell` props: `captions={{ y, variant: 'pill' | 'lower' }}` or `false` (only if the words are shown another way);
   `sfx=[{ at, kind: 'click'|'key'|'done'|'whoosh' }]` in reel seconds (clicks and typing in footage already have sound).
