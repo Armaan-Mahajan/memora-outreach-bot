@@ -1,4 +1,4 @@
-# UI sound effects, synthesised (no licensing question). The music is the Memora backing track, public/music/derivative.mp3
+# UI sound effects, synthesised (no licensing question). The music is the Memora backing track, public/music/second-derivative.mp3
 # (src/kit/Music.tsx), committed to the repo.
 import numpy as np, wave, os
 SR = 48000; rng = np.random.default_rng(7); OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'audio'); os.makedirs(OUT, exist_ok=True)

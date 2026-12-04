@@ -24,7 +24,7 @@ The scheduled session plans every reel itself. It picks the reel types and topic
 
 Each reel goes out twice, as an Instagram Reel and a YouTube Short (the same MP4). `check` renders a thumbnail from the plan's chosen frame and fails it if the hook would be cut by Instagram's 3:4 profile-grid crop (`plan/thumb_check.py`). After review, `plan/yt_meta.py` checks the YouTube title, description and tags against Shorts' limits, and `plan/reel_sql.py verdict` records both platforms' text (in `outreach_reels.platforms`, `reels/supabase/outreach_reels_platforms.sql`).
 
-Every reel has the Memora backing track under it ("Derivative", ElevenLabs Music, `reels/remotion/public/music/derivative.mp3`, placed by `src/kit/Music.tsx`): it ducks under the voice, and its last chord lands on the outro. memora-teaching-bot uses the same track.
+Every reel has the Memora backing track under it ("Second Derivative", ElevenLabs Music, `reels/remotion/public/music/second-derivative.mp3`, placed by `src/kit/Music.tsx`): it ducks under the voice, and its last chord lands on the outro. memora-teaching-bot uses the same track.
 
 Scripts are written to be said, not read: every voice line names what's on screen while it plays (`check` renders a frame per line to compare), `plan/voice_lint.py` refuses the habits that make a script sound LLM-written (contrast framing, set-up reveals, buzzwords, benefit claims, slogan lines, even rhythm), and each reel is assigned a shape (cold open, question, walkthrough, reaction, mistake, challenge), least recently used first, so the feed doesn't fall into one arc.
 
