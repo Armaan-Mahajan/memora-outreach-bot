@@ -20,7 +20,15 @@ const enc = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', '
 const encDone = new Promise((res, rej) => enc.on('close', c => c === 0 ? res() : rej(new Error(`ffmpeg exited ${c}`))));
 const put = buf => new Promise((res, rej) => enc.stdin.write(buf, e => e ? rej(e) : res()));
 
-const b = await chromium.launch();
+// Browser: Playwright's own build for this pinned version (package.json pins the version the cloud image ships, 1.63.0 →
+// /opt/pw-browsers/chromium_headless_shell-1243). If the image moves on and that build is gone, the launch throws; then
+// fall back to the headless shell find_chrome.sh found (CHROME_SHELL, exported by plan.sh / run.sh) rather than
+// failing every reel.
+const b = await chromium.launch().catch(async e => {
+  const alt = process.env.CHROME_SHELL;
+  if (!alt || !fs.existsSync(alt)) throw new Error(`no browser: Playwright's own build failed to launch and CHROME_SHELL (${alt || 'unset'}) isn't usable\n${e.message}`);
+  console.log(`browser: Playwright's own build failed to launch (${e.message.split('\n')[0]}); using CHROME_SHELL ${alt}`);
+  return chromium.launch({ executablePath: alt }); });
 const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, colorScheme: 'dark' });
 // optional "hide": [css selectors] — removed from every page (e.g. the floating navbar on quiz/flashcard reels)
 if (reel.hide?.length) await ctx.addInitScript(css => {

@@ -1,4 +1,5 @@
-# Sourced by plan.sh and run.sh: sets CHROME_SHELL to the Chromium headless shell Remotion renders with.
+# Sourced by plan.sh and run.sh: sets CHROME_SHELL to the Chromium headless shell Remotion renders with (and the
+# recorder's fallback browser, capture/runner.mjs).
 # The cloud image's browser layout changes between Playwright builds, so try each known spot, newest layout first.
 # An existing CHROME_SHELL (exported by the environment or the caller) wins if it is executable.
 find_chrome_shell() {
@@ -11,4 +12,4 @@ find_chrome_shell() {
   done
   return 1
 }
-CHROME_SHELL=$(find_chrome_shell || true)
+CHROME_SHELL=$(find_chrome_shell || true); export CHROME_SHELL   # exported: capture/runner.mjs falls back to it

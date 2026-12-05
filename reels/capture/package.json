@@ -11,6 +11,6 @@
   "license": "ISC",
   "dependencies": {
     "http-proxy": "^1.18.1",
-    "playwright": "^1.56.0"
+    "playwright": "1.63.0"
   }
 }
