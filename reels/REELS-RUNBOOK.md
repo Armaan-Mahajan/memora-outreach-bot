@@ -12,8 +12,8 @@ Creative freedom stops at facts and safety. Every claim must be true of the prod
 wrong that this runbook doesn't cover, stop and report. Posting nothing is better than posting something wrong.
 
 ## What a run produces
-**3 reels** (unless the routine's prompt says otherwise), delivered as `<ISO date>-reel 1.mp4` …
-`<ISO date>-reel 3.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
+**2 reels** (unless the routine's prompt says otherwise), delivered as `<ISO date>-reel 1.mp4` and
+`<ISO date>-reel 2.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
 if the plan has one), in this session's chat for Armaan to review (stage 9). Nothing goes to the outreach dashboard, Supabase
 storage, Instagram or YouTube: Armaan posts reels himself. Later in the same session he says which reels are approved, and you
 write their Instagram and YouTube text (see "After review").
@@ -21,8 +21,8 @@ write their Instagram and YouTube text (see "After review").
 ## Which reels today — and never repeating a posted one
 Every reel sent for review is recorded in the `outreach_reels` table (memora-outreach Supabase) with its type, topic, hook and
 voiceover, and Armaan's verdict (approved = posted, or rejected). Today's reels come from that history, not from guesswork:
-- **`reels/plan/history.py assign`** picks today's 3 types (the ones sent least recently, so all six come round every two
-  days) and, for agent / quiz / flashcards reels, the topic: never one posted in the last 90 days (as a reel or as a single-image
+- **`reels/plan/history.py assign`** picks today's 2 types (the ones sent least recently, so all six come round every three
+  runs) and, for agent / quiz / flashcards reels, the topic: never one posted in the last 90 days (as a reel or as a single-image
   or slideshow post), never one sent for review in the last 14 days, least recently used first, levels alternating, no two
   reels on the same subject. **Use its assignment as given** — it's the cheapest, most reliable layer against repeats.
 - Its `recent_by_type` lists the last reels of each of today's types (hook, format, topic, verdict). Read them before planning:
@@ -31,7 +31,7 @@ voiceover, and Armaan's verdict (approved = posted, or rejected). Today's reels 
 - **`plan.sh validate`** then refuses a plan whose hook matches an earlier reel's, or whose voiceover shares most of its words
   with an earlier reel of the same type (posted reels count for a year, unposted ones for 30 days), or that doesn't match the
   assignment (type, topic slug, reel number).
-- **Slugs** start with the assigned reel number: `r1-…`, `r2-…`, `r3-…` (that's also the delivered file's number).
+- **Slugs** start with the assigned reel number: `r1-…`, `r2-…` (that's also the delivered file's number).
 
 ## Reel types
 Each has requirements; everything else is yours to decide. Vary format, pacing, scene design, hook and angle between reels and
@@ -52,10 +52,11 @@ Topics: `agent`, `quiz` and `flashcards` reels take their topic from `topics.jso
 ## Voices
 ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`. One voice per reel, rotating: reel *i* (in slug order)
 gets roster entry `(day_of_year + i) mod 4`. Write lines that suit the voice: Justin Case is calm and explanatory; Belle B and
-Lucan Rock are excited; Lyan is somewhere between.
+Lucan Rock are excited; Lyan is somewhere between. The attitude (KIT.md "Attitude") stays dry whichever voice reads it:
+with an excited voice, put the dryness in the words and keep those lines short.
 
 ## Content rules (non-negotiable)
-Audience is 13–18. Sharp peer talking to another student, not SaaS copy. No user or scale counts, no manufactured urgency or
+Audience is 13–18. Sharp, slightly cynical peer talking to another student (KIT.md "Attitude"), not SaaS copy. No user or scale counts, no manufactured urgency or
 streak guilt, no claims that aren't visible in the reel or true of the product, no curriculum names inside generated content.
 Memora is in beta: confident, never implying more scale or polish than exists.
 **Ending:** the voiceover never reads out the web address ("the-memora.com", "memora dot com"). It closes on a sign-up line
@@ -210,8 +211,8 @@ content stage), `claude-knowledge/brand-voice.md`, and the real examples' `capti
 
 **Instagram**
 - *Cover title:* the hook exactly as the thumbnail shows it. The cover image is `-thumbnail.jpg` (or the alt, if Armaan prefers).
-- *Caption:* the **same style as the single-image posts**: 2-4 short paragraphs; a sharp peer talking to another student, not
-  marketing copy; a couple of emoji where a real study account would use them; end with "Link in bio."
+- *Caption:* the **same style as the single-image posts**, with the reel's dry edge (KIT.md "Attitude"): 2-4 short
+  paragraphs; a sharp, slightly cynical peer talking to another student, not marketing copy; a couple of emoji where a real study account would use them; end with "Link in bio."
 - *Hashtags:* exactly 5. Four are tied to the reel's content and audience (a mix: one subject-specific, one study-culture,
   one broader), plus `#memora` last.
 

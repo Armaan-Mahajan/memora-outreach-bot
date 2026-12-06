@@ -237,7 +237,7 @@ for d in sorted(glob.glob(os.path.join(plans, '*', 'plan.json'))):
     ims = [Image.open(f"{tmp}/{i}.jpg") for i in range(8)]; W, H = ims[0].size; S = Image.new("RGB", (W * 4, H * 2))
     for i, im in enumerate(ims): S.paste(im, ((i % 4) * W, (i // 4) * H))
     S.save(os.path.join(work, 'out', f'{s}-sheet.jpg'), quality=85)
-# the files Armaan gets: "<ISO date>-reel <n>.mp4", numbered in slug order (plan slugs r1-…, r2-…, r3-… set that order)
+# the files Armaan gets: "<ISO date>-reel <n>.mp4", numbered in slug order (plan slugs r1-…, r2-… set that order)
 import shutil
 date = os.environ.get("REEL_DATE") or subprocess.run(["date", "+%F"], capture_output=True, text=True, env={**os.environ, "TZ": "Asia/Kolkata"}).stdout.strip()
 dl = os.path.join(work, 'out', 'deliver'); shutil.rmtree(dl, ignore_errors=True); os.makedirs(dl)

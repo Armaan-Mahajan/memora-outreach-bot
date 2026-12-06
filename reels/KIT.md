@@ -62,6 +62,24 @@ LLM-made:
 - even rhythm: six or more sentences all about the same length, or none of 4 words or fewer.
 When it flags a line, rewrite the line the way you'd say it; a synonym for the flagged word is the same habit.
 
+**Attitude.** A bit cynical: the friend who has seen every study hack, sat through every revision lecture and is tired of
+both, and is mildly impressed despite themselves. Dry and deadpan, never gushing. Aim it at the situation: exam season,
+cramming, the textbook, the syllabus, making flashcards by hand, rereading the same page, study-hack hype. A few lines it fits:
+- "Nine lessons on photosynthesis. My textbook gave it two pages and a diagram."
+- "Twelve cards. That's twelve more than I was going to make."
+- "It marked me wrong. Fair enough."
+- "I could write these out by hand. I could also not."
+- "It's free. Sign up, or keep rereading the same page."
+Limits, because the audience is 13–18 and every word goes out on Memora's account:
+- **One or two dry lines a reel**, not every line. The rest still narrates the screen, and the dry lines must too (the
+  thing on screen is what they're dry about).
+- **Never at the viewer**, a person, a teacher, a school, an exam board or another product (no names, no brands).
+  Never mean, no swearing, no slurs, nothing about bodies, money worries or mental health.
+- **Cynical about the grind, never about learning**: no "school is pointless", no "you'll fail anyway", no hopelessness.
+- **Jokes don't make claims.** Nothing about what Memora does beyond what's on screen, and no invented facts or numbers
+  (the textbook line is a shrug, not a statistic). The content rules below still apply word for word.
+- The ending stays a plain sign-up line; a dry one is fine ("It's free. Sign up, or keep rereading the same page.").
+
 **Shapes.** `history.py assign` gives each reel a shape (least recently used first, none repeated on a day) and a fallback
 `shape_alt`; `check-plan` holds the plan to them. The shape is the arc; type, angle, look and words are still yours.
 

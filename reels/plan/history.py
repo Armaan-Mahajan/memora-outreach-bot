@@ -13,7 +13,7 @@ each result as a JSON array of row objects, and passes the files in:
 
 Subcommands:
   assign        today's reel types and topics (deterministic; don't override it)
-                  history.py assign --reels reels.json --drafts drafts.json --topics topics.json --date 2026-10-14 [--n 3]
+                  history.py assign --reels reels.json --drafts drafts.json --topics topics.json --date 2026-10-14 [--n 2]
   check-plan    a plan's hook and voiceover against earlier reels of its type; exit 1 if it repeats one
                   history.py check-plan <plan_dir> <assignment.json>
   check-caption a caption against recent reel and single-image captions; prints flags (exit 0), rewrite if flagged
@@ -209,7 +209,7 @@ def check_caption(args):
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('assign'); a.add_argument('--reels'); a.add_argument('--drafts'); a.add_argument('--topics', required=True)
-    a.add_argument('--date', required=True); a.add_argument('--n', type=int, default=3)
+    a.add_argument('--date', required=True); a.add_argument('--n', type=int, default=2)
     c = sub.add_parser('check-plan'); c.add_argument('plan_dir'); c.add_argument('assignment')
     k = sub.add_parser('check-caption'); k.add_argument('caption_file'); k.add_argument('assignment')
     args = ap.parse_args()
