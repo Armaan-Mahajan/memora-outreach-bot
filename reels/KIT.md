@@ -29,7 +29,7 @@ A planned reel is a folder `~/reels-run/plans/<slug>/`:
  "thumbnail": {"seg": "hook", "at": 0.85},  // the cover + Shorts thumbnail: how far through which segment (see Thumbnail)
  "thumbnail_alt": {"seg": "run", "at": 0.5}, // optional second choice
  "beats": [{"ev": "results_open", "region": "box"}],   // optional camera framing (see Beats)
- "vo": {"voice": "Belle B", "lines": [
+ "vo": {"voice": "Lucan Rock", "lines": [
    {"text": "…", "at": "seg:hook+0.2", "shows": "the hook title"},       // seconds after a segment starts
    {"text": "…", "at": "ev:results_open+0.3", "shows": "results: 7 of 10, two cards marked to review"},  // a recording moment
    {"text": "…", "end": "end-1.2", "shows": "the outro with the-memora.com"}  // ends 1.2 s before the reel does
@@ -62,18 +62,22 @@ LLM-made:
 - even rhythm: six or more sentences all about the same length, or none of 4 words or fewer.
 When it flags a line, rewrite the line the way you'd say it; a synonym for the flagged word is the same habit.
 
-**Attitude.** A bit cynical: the friend who has seen every study hack, sat through every revision lecture and is tired of
-both, and is mildly impressed despite themselves. Dry and deadpan, never gushing. Aim it at the situation: exam season,
+**Attitude.** Properly cynical: the friend who has seen every study hack, sat through every revision lecture and is done
+with both, and is grudgingly impressed despite themselves. Dry, deadpan and a little sarcastic, never gushing. Aim it at the situation: exam season,
 cramming, the textbook, the syllabus, making flashcards by hand, rereading the same page, study-hack hype. A few lines it fits:
 - "Nine lessons on photosynthesis. My textbook gave it two pages and a diagram."
 - "Twelve cards. That's twelve more than I was going to make."
 - "It marked me wrong. Fair enough."
 - "I could write these out by hand. I could also not."
 - "It's free. Sign up, or keep rereading the same page."
+- "Ah yes. Exam season. Everyone's favourite."
+- "Rereading your notes for the fourth time. Bold strategy."
+- "It retired the cards I already knew. Finally, something with standards."
 Limits, because the audience is 13–18 and every word goes out on Memora's account:
-- **One or two dry lines a reel**, not every line. The rest still narrates the screen, and the dry lines must too (the
-  thing on screen is what they're dry about).
-- **Never at the viewer**, a person, a teacher, a school, an exam board or another product (no names, no brands).
+- **Two or three dry lines a reel**, and the hook can be one. The rest narrates the screen plainly, and the dry lines must
+  narrate it too (the thing on screen is what they're dry about).
+- **Tease the habit, never the person.** "Bold strategy" about rereading is fine; mocking the viewer, a person, a teacher,
+  a school, an exam board or another product is not (no names, no brands).
   Never mean, no swearing, no slurs, nothing about bodies, money worries or mental health.
 - **Cynical about the grind, never about learning**: no "school is pointless", no "you'll fail anyway", no hopelessness.
 - **Jokes don't make claims.** Nothing about what Memora does beyond what's on screen, and no invented facts or numbers

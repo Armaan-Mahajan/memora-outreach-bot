@@ -51,9 +51,9 @@ Topics: `agent`, `quiz` and `flashcards` reels take their topic from `topics.jso
 
 ## Voices
 ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`. One voice per reel, rotating: reel *i* (in slug order)
-gets roster entry `(day_of_year + i) mod 4`. Write lines that suit the voice: Justin Case is calm and explanatory; Belle B and
-Lucan Rock are excited; Lyan is somewhere between. The attitude (KIT.md "Attitude") stays dry whichever voice reads it:
-with an excited voice, put the dryness in the words and keep those lines short.
+gets roster entry `(day_of_year + i) mod 2`, so a run has one of each. Male voices only. Write lines that suit the voice:
+Justin Case is calm and explanatory, which suits deadpan; Lucan Rock is excited. The attitude (KIT.md "Attitude") stays dry
+whichever voice reads it: with Lucan Rock, put the dryness in the words and keep those lines short.
 
 ## Content rules (non-negotiable)
 Audience is 13–18. Sharp, slightly cynical peer talking to another student (KIT.md "Attitude"), not SaaS copy. No user or scale counts, no manufactured urgency or
