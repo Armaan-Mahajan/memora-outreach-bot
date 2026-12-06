@@ -1,0 +1,22 @@
+{
+ "_about": "Written weekly by memora-improvement-bot from how posted reels performed. history.py assign reads it: 1 = neutral, clamped to 0.5-2; a name left out counts as 1. Don't edit by hand unless you mean to override the bot.",
+ "updated": null,
+ "weights": {
+  "type": {
+   "agent": 1,
+   "adaptive": 1,
+   "quiz": 1,
+   "overview": 1,
+   "flashcards": 1,
+   "autopilot": 1
+  },
+  "shape": {
+   "cold-open": 1,
+   "question": 1,
+   "walkthrough": 1,
+   "reaction": 1,
+   "mistake": 1,
+   "challenge": 1
+  }
+ }
+}

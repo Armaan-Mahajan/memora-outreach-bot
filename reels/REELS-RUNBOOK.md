@@ -129,7 +129,11 @@ node ~/ob/reels/voice/check.mjs
 2. Read `recent_by_type` in `assignment.json`. Within the assigned type, topic and **shape** (KIT.md "Shapes"), the angle and
    look are yours: plan it fresh, different from those reels and from any example. Set `plan.topic.slug` to the assigned
    topic's slug and `plan.shape` to the assigned shape (`shape_alt` only if the reel truly can't take it; say why in the report).
-   Before writing any voice line, read KIT.md "Narrate the screen" and "How it should sound".
+   Before writing any voice line, read KIT.md "Narrate the screen" and "How it should sound", then the `feedback` lines in
+   `assignment.json` (from `reels/feedback.md`): adjustments measured on how earlier reels actually did, kept current weekly
+   by memora-improvement-bot. Apply each one that fits today's reels. KIT.md's content rules and the accuracy checks still
+   win over any of them; if a line clashes with one, follow the rule and say so in the report. Never edit `feedback.md` or
+   `steering.json` (the weights behind the type and shape picks) yourself.
 3. Write each plan in `~/reels-run/plans/<slug>/` following KIT.md. Read the working scripts in `reels/capture/reels/*.json` and
    APP-MAP.md before writing any `capture.json`; use only selectors APP-MAP.md lists or a working script uses.
 4. For content you wrote (`content/*.json`, voice lines, on-screen copy), get a fact-check: spawn one subagent per run with the

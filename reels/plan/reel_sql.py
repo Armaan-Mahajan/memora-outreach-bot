@@ -6,6 +6,8 @@ apostrophes, and the quoting here is what keeps them intact.
 
   reel_sql.py sent <plans_dir> <summary.json>
       after stage 9: one row per delivered reel (status 'sent'). Re-running for the same date/reel number replaces the row.
+      Also sets timeline (when each line was said, its audio tags, when each segment played) for memora-improvement-bot,
+      once that column exists (supabase/outreach_reels_timeline.sql); before that it's skipped.
   reel_sql.py verdict <date> <verdict.json>
       after Armaan's review. Approved reels go to Instagram and YouTube Shorts. verdict.json:
         {"approved": [{"reel_no": 1,
@@ -71,16 +73,42 @@ def sent(plans_dir, summary_path):
           'topic_level = excluded.topic_level, voice = excluded.voice, hook = excluded.hook, '
           'format_summary = excluded.format_summary, vo_text = excluded.vo_text, seconds = excluded.seconds, status = \'sent\', '
           'caption = null, hashtags = \'{}\', decided_at = null\nreturning run_date, reel_no, reel_type, topic, status;')
+    for r in S.get('reels', []):   # timeline, for memora-improvement-bot: only once the column exists
+        if not r.get('delivered_as'): continue
+        no = int(r['delivered_as'].rsplit('reel ', 1)[1].split('.')[0])
+        tl = timeline(json.load(open(os.path.join(plans_dir, r['reel'], 'plan.json'))), r.get('seconds'))
+        print(if_column('timeline', 'update public.outreach_reels set timeline = $1::jsonb where run_date = $2::date and reel_no = $3',
+                        q(json.dumps(tl, ensure_ascii=False) if tl else None, dollar=True), q(date), str(no)))
     nos = ', '.join(str(int(r['delivered_as'].rsplit('reel ', 1)[1].split('.')[0])) for r in S.get('reels', []) if r.get('delivered_as'))
     print(f"{if_platforms('update public.outreach_reels set platforms = null where run_date = $1::date and reel_no = any($2)', q(date), f'ARRAY[{nos}]::int[]')}")
 
 
-def if_platforms(stmt, *args):
-    """Run <stmt> (with $1, $2… bound to args) only if outreach_reels.platforms exists. PL/pgSQL plans a statement when it
-    first runs, so the update inside the IF never touches a missing column."""
+TAG = re.compile(r'\[([^\[\]\n]{1,40})\]')
+
+
+def timeline(plan, seconds):
+    """When each voice line was said (and its audio tags) and when each segment played, from the render's resolved.json,
+    so memora-improvement-bot can line a dip in the retention curve up with the line or scene that caused it."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'remotion', 'src', 'reels', plan['slug'], 'resolved.json')
+    if not os.path.exists(path): return None
+    R = json.load(open(path)); said = (plan.get('vo') or {}).get('lines', [])
+    lines = [{'at': round(l['at'], 2), 'dur': round(l['dur'], 2), 'text': l.get('text'),
+              'tags': [t.strip().lower() for t in TAG.findall(said[i].get('text', ''))] if i < len(said) else []}
+             for i, l in enumerate(R['vo']['lines'])]
+    scenes = [{'id': g.get('id'), 'kind': g.get('kind'), 'from': round(g['start'], 2), 'to': round(g['end'], 2)} for g in R.get('segments', [])]
+    return {'seconds': seconds if seconds is not None else R.get('dur'), 'lines': lines, 'scenes': scenes}
+
+
+def if_column(col, stmt, *args):
+    """Run <stmt> (with $1, $2… bound to args) only if outreach_reels.<col> exists. PL/pgSQL plans a statement when it first
+    runs, so the update inside the IF never touches a missing column."""
     return ("do $rp$ begin if exists (select 1 from information_schema.columns where table_schema = 'public' and "
-            "table_name = 'outreach_reels' and column_name = 'platforms') then execute " + q(stmt, dollar=True) +
+            f"table_name = 'outreach_reels' and column_name = '{col}') then execute " + q(stmt, dollar=True) +
             " using " + ", ".join(args) + "; end if; end $rp$;")
+
+
+def if_platforms(stmt, *args):
+    return if_column('platforms', stmt, *args)
 
 
 def verdict(date, verdict_path):

@@ -20,7 +20,13 @@ Subcommands:
                   history.py check-caption <caption.txt> <assignment.json>
 
 Rules (why each exists):
-  - Types: the 3 types sent least recently (ties in TYPES order), so all six come round every two days.
+  - Types: the 2 types sent least recently (ties in TYPES order), so all six come round every three days.
+  - Steering (../steering.json, written weekly by memora-improvement-bot from how posted reels performed): a weight per
+    type and per shape, 1 = neutral, clamped to 0.5–2. "Least recently" is really "most overdue": days since last used ×
+    weight, so a type weighted 2 comes round about twice as often, and nothing ever stops coming round. With no file, or
+    every weight 1, the picks are exactly plain least-recently-used.
+  - Feedback (../feedback.md, same bot, 20 lines at most): adjustments to script writing and scene making, measured on
+    earlier reels. The assignment carries them as "feedback"; read them before planning (REELS-RUNBOOK.md).
   - Topics (agent / quiz / flashcards reels): never a topic posted (approved reel, or any single-image/slideshow draft) in the
     last 90 days, never one sent for review in the last 14 days (approved or not); least recently used first, never-used
     first of all, then topics.json order; levels alternate (upper / younger, "both" fits either); no two reels today share a
@@ -46,6 +52,9 @@ RECENT_PER_TYPE = 15
 # shapes (KIT.md "Shapes"): the arc a reel takes. Recorded as a "[shape] " prefix on format_summary (reel_sql.py sent).
 SHAPES = ['cold-open', 'question', 'walkthrough', 'reaction', 'mistake', 'challenge']
 SHAPE_RE = re.compile(r'^\[([a-z-]+)\]')
+HERE = os.path.dirname(os.path.abspath(__file__))
+STEERING, FEEDBACK = os.path.join(HERE, '..', 'steering.json'), os.path.join(HERE, '..', 'feedback.md')
+W_MIN, W_MAX = 0.5, 2.0
 
 STOP = set('a an the and or but of to in on at for with from by is are was be it its this that these those you your i my we our '
            'just so then than as into up out about how what why when it\'s'.split())
@@ -74,6 +83,32 @@ def load(p):
     return d if isinstance(d, list) else d.get('rows', d.get('result', []))
 
 
+def steering_weights(dim, names, path=STEERING):
+    """{name: weight} for one dimension of steering.json; missing, unreadable or odd values are 1, the rest clamped."""
+    try: raw = (json.load(open(path)).get('weights') or {}).get(dim) or {}
+    except (OSError, ValueError, AttributeError): raw = {}
+    out = {}
+    for n in names:
+        try: w = float(raw.get(n, 1))
+        except (TypeError, ValueError): w = 1.0
+        out[n] = min(W_MAX, max(W_MIN, w)) if w == w else 1.0
+    return out
+
+
+def most_overdue(names, last, today, w):
+    """names ordered most overdue first: days since last used × weight (never used = first of all), ties in list order."""
+    def key(n):
+        d = last.get(n)
+        age = float('inf') if d in (None, dt.date.min) else (today - d).days
+        return (-(age * w[n]), names.index(n))
+    return sorted(names, key=key)
+
+
+def feedback_lines(path=FEEDBACK):
+    try: return [l.rstrip() for l in open(path, encoding='utf-8') if l.strip() and not l.lstrip().startswith('#')]
+    except OSError: return []
+
+
 # ── assign ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 def assign(args):
     today = dt.date.fromisoformat(args.date)
@@ -87,7 +122,8 @@ def assign(args):
         d = day(r.get('run_date'))
         if r.get('reel_type') in last_sent and d and (last_sent[r['reel_type']] is None or d > last_sent[r['reel_type']]):
             last_sent[r['reel_type']] = d
-    order = sorted(TYPES, key=lambda t: (last_sent[t] or dt.date.min, TYPES.index(t)))
+    w_type, w_shape = steering_weights('type', TYPES), steering_weights('shape', SHAPES)
+    order = most_overdue(TYPES, last_sent, today, w_type)
     types = sorted(order[:args.n], key=TYPES.index)
 
     # topic usage
@@ -119,7 +155,7 @@ def assign(args):
     for r in reels:
         m = SHAPE_RE.match(r.get('format_summary') or ''); d = day(r.get('run_date'))
         if m and m.group(1) in last_shape and d and d > last_shape[m.group(1)]: last_shape[m.group(1)] = d
-    shape_order = sorted(SHAPES, key=lambda sh: (last_shape[sh], SHAPES.index(sh)))
+    shape_order = most_overdue(SHAPES, last_shape, today, w_shape)
 
     out, used_subjects, problems = [], set(), []
     for i, ty in enumerate(types, 1):
@@ -141,7 +177,11 @@ def assign(args):
         t = r.get('reel_type')
         if t in recent and len(recent[t]) < RECENT_PER_TYPE:
             recent[t].append({k: r.get(k) for k in ('run_date', 'status', 'topic', 'hook', 'format_summary')})
+    tilt = {d: {k: v for k, v in w.items() if v != 1} for d, w in (('type', w_type), ('shape', w_shape))}
+    feedback = feedback_lines()
     result = {'date': args.date, 'reels': out, 'problems': problems,
+              'feedback': feedback,                                # read before planning: measured adjustments (REELS-RUNBOOK.md)
+              'steering': {d: v for d, v in tilt.items() if v},     # weights other than 1 that shaped today's picks
               'recent_by_type': {t: recent[t] for t in types},     # read these before planning: take a different angle
               # for the checks (check-plan / check-caption):
               '_history': [{k: r.get(k) for k in ('run_date', 'reel_type', 'status', 'hook', 'vo_text', 'caption', 'slug', 'topic')} for r in reels],
@@ -150,6 +190,8 @@ def assign(args):
     print(file=sys.stderr)
     for e in out:
         print(f"  reel {e['reel_no']}: {e['type']}, shape {e['shape']}" + (f" — {e['topic']['topic']} ({e['topic']['subject']}, {e['topic']['level']})" if e['topic'] else ''), file=sys.stderr)
+    if any(tilt.values()): print('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items() if w), file=sys.stderr)
+    if feedback: print(f'  feedback.md: {len(feedback)} line(s) in "feedback" — read them before planning', file=sys.stderr)
     for p in problems: print('  PROBLEM: ' + p, file=sys.stderr)
     return 1 if problems else 0
 
