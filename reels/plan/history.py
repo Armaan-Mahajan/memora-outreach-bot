@@ -172,7 +172,7 @@ def check_plan(args):
         if entry['topic'] and (plan.get('topic') or {}).get('slug') != entry['topic']['slug']:
             problems.append(f'reel {entry["reel_no"]} is assigned topic "{entry["topic"]["slug"]}": set plan.topic.slug to it (and teach that topic)')
     hook = plan.get('hook') or ''
-    vo = ' '.join(l.get('text', '') for l in (plan.get('vo') or {}).get('lines', []))
+    vo = ' '.join(re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', '')) for l in (plan.get('vo') or {}).get('lines', []))   # audio tags aren't words
     for r in A.get('_history', []):
         d = day(r.get('run_date'))
         if not d or r.get('slug') == slug and d == today: continue

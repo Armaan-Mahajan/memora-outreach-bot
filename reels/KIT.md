@@ -84,6 +84,15 @@ Limits, because the audience is 13–18 and every word goes out on Memora's acco
   (the textbook line is a shrug, not a statistic). The content rules below still apply word for word.
 - The ending stays a plain sign-up line; a dry one is fine ("It's free. Sign up, or keep rereading the same page.").
 
+**Delivery tags.** The voice model (eleven_v4) takes audio tags in square brackets, so the dry lines can be *said* dry:
+put one tag at the start of the line it colours, e.g. `[deadpan] Twelve cards. That's twelve more than I was going to
+make.`. Allowed: `[deadpan]`, `[dry]`, `[flat]`, `[sarcastic]`, `[unimpressed]`, `[matter-of-fact]`, `[sighs]`,
+`[pause]`, `[short pause]`, `[quietly]`, `[under breath]`, `[amused]`, `[curious]`, `[surprised]`. At most one per line
+and four per script, only on spoken lines (never the hook, on-screen copy or captions), and only where the delivery
+matters, usually the dry lines. Tags are sent to the voice but never shown or counted: captions, timing, word counts and
+the history drop them. `voice_lint` enforces all of this. List the tagged lines in the report so Armaan can check them
+by ear; if he hears a tag read aloud or overacted, drop it and re-voice (`plan.sh voice <slug>`).
+
 **Shapes.** `history.py assign` gives each reel a shape (least recently used first, none repeated on a day) and a fallback
 `shape_alt`; `check-plan` holds the plan to them. The shape is the arc; type, angle, look and words are still yours.
 

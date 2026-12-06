@@ -19,6 +19,7 @@ apostrophes, and the quoting here is what keeps them intact.
 """
 import json
 import os
+import re
 import sys
 
 
@@ -58,7 +59,7 @@ def sent(plans_dir, summary_path):
         no = int(name.rsplit('reel ', 1)[1].split('.')[0])
         p = json.load(open(os.path.join(plans_dir, r['reel'], 'plan.json')))
         t = p.get('topic') or {}
-        vo = ' '.join(l.get('text', '') for l in (p.get('vo') or {}).get('lines', []))
+        vo = ' '.join(re.sub(r'\s+', ' ', re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', ''))).strip() for l in (p.get('vo') or {}).get('lines', []))   # what was said: audio tags off
         rows.append('(' + ', '.join([q(date), str(no), q(name), q(p['slug']), q(p['feature']),
                                      q(t.get('slug')), q(t.get('subject')), q(t.get('level')), q((p.get('vo') or {}).get('voice')),
                                      q(p.get('hook')), q((f"[{p['shape']}] " if p.get('shape') else '') + (p.get('format') or '')), q(vo), q(r.get('seconds'))]) + ')')

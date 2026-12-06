@@ -160,7 +160,10 @@ for L, S in zip(man['lines'], script_lines):
     at = max(0.0, at)
     if prev_end is not None: at = max(at, prev_end + GAP)
     j = json.load(open(os.path.join(tts_dir, f'line-{L["n"]}.json'))); a = j['alignment']; words, cur, s0, pe = [], '', None, 0
-    for c, cs, ce in zip(a['characters'], a['character_start_times_seconds'], a['character_end_times_seconds']):
+    chars = a['characters']; tagged = set()     # audio tags ("[deadpan]") are sent to the voice but aren't words: skip them
+    for m in re.finditer(r'\[[^\[\]\n]{1,40}\]', ''.join(chars)): tagged.update(range(m.start(), m.end()))
+    for k, (c, cs, ce) in enumerate(zip(chars, a['character_start_times_seconds'], a['character_end_times_seconds'])):
+        if k in tagged: c = ' '
         if c.isspace():
             if cur: words.append({'w': cur, 's': round(at + s0, 3), 'e': round(at + pe, 3)}); cur = ''
             continue
@@ -168,7 +171,7 @@ for L, S in zip(man['lines'], script_lines):
         cur += c; pe = ce
     if cur: words.append({'w': cur, 's': round(at + s0, 3), 'e': round(at + pe, 3)})
     shutil.copy(os.path.join(tts_dir, L['file']), os.path.join(pub, 'vo', L['file']))
-    lines.append({'at': round(at, 3), 'dur': round(dur, 3), 'file': L['file'], 'text': j['text'], 'words': words, 'shows': S.get('shows')}); prev_end = at + dur
+    lines.append({'at': round(at, 3), 'dur': round(dur, 3), 'file': L['file'], 'text': re.sub(r'\s+', ' ', re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', j['text'])).strip(), 'words': words, 'shows': S.get('shows')}); prev_end = at + dur
 
 hold = round(max(0.0, (prev_end or 0) + TAIL - total), 3)
 if hold > MAX_HOLD: die(f'voiceover ends {prev_end:.2f}s but the timeline is {total:.2f}s — would need a {hold:.1f}s hold (max {MAX_HOLD}); shorten the script or lengthen the timeline')

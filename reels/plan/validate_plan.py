@@ -1,7 +1,7 @@
 # validate_plan.py <plan_dir> <config.json> — the plan.json shape every reel needs (REELS-RUNBOOK.md, "Reel types").
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from voice_lint import lint          # written-not-said habits (KIT.md "How it should sound")
+from voice_lint import lint, untag   # written-not-said habits (KIT.md "How it should sound"); untag: audio tags aren't words
 from history import SHAPES           # KIT.md "Shapes"
 d, cfg = sys.argv[1], json.load(open(sys.argv[2])); problems = []
 try: p = json.load(open(os.path.join(d, 'plan.json')))
@@ -32,7 +32,7 @@ for i, l in enumerate(lines):
 total = sum(len(l.get('text', '')) for l in lines if isinstance(l, dict))
 if total > 600: problems.append(f'voiceover is {total} characters (max 600: it must fit the reel)')
 WPS = 2.4     # measured pace of the roster voices on eleven_v4 (2.4-2.6 words/s): estimate with this, not faster
-words = [len(l.get('text', '').split()) for l in lines if isinstance(l, dict)]
+words = [len(untag(l.get('text', '')).split()) for l in lines if isinstance(l, dict)]
 est = sum(words) / WPS
 if isinstance(sec, list) and len(sec) == 2 and est > sec[1] - 1.5:
     problems.append(f'voiceover is ~{est:.0f} s at {WPS} words/s, too much for a reel of at most {sec[1]} s: cut words')
@@ -49,7 +49,7 @@ for key in ('thumbnail', 'thumbnail_alt'):     # optional; resolve_plan.py defau
         problems.append(f'{key}: {{"seg": "<a timeline segment id>", "at": 0..1}} (how far through that segment)')
 if p.get('thumbnail_alt') is not None and p.get('thumbnail') is None: problems.append('thumbnail_alt needs a "thumbnail" too')
 # shape: one of SHAPES (history.py check-plan holds it to today's assignment); the ones with a visible signature are checked here
-shape = p.get('shape'); L = [l.get('text', '') for l in lines if isinstance(l, dict)]
+shape = p.get('shape'); L = [untag(l.get('text', '')) for l in lines if isinstance(l, dict)]
 if shape not in SHAPES: problems.append(f'shape must be one of {SHAPES} (today\'s assignment names it)')
 elif L:
     first_person = sum(1 for t in L if re.search(r"\b(I|I'm|I've|I'll|I'd|my|me)\b", t))

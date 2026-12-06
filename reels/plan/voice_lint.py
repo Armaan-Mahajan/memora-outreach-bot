@@ -9,6 +9,11 @@ gets posted (captions, YouTube text; spoken=False: no rhythm, colon or dash rule
   voice_lint.py caption <file>     a caption / description as it will be pasted
 Exit 1 and one line per problem if anything is found.
 
+Delivery tags: a spoken line may carry eleven_v4 audio tags in square brackets, e.g. "[deadpan] Fair enough." They are sent
+to ElevenLabs but never shown or counted: untag() removes them for captions, word counts, timing and every rule below.
+Only TAGS are allowed (delivery, not sound effects), at most one per line and MAX_TAGS per script, each followed by words.
+Text that gets posted or shown (captions, hooks, titles, YouTube text) must have none.
+
 Why each rule: these are the patterns people recognise as "AI voice" — contrast framing ("it's not X, it's Y"),
 one-word question reveals ("The result?"), stock openers ("Ever wondered"), presenter filler ("let's dive in"), marketing
 buzzwords, benefit claims instead of what's on screen, slogan triplets ("Fast, simple, free."), dashes used as pauses, and
@@ -18,6 +23,29 @@ length. A person talking to a friend does none of this.
 import re, sys
 
 MARKUP = re.compile(r"[*_~]")
+TAG = re.compile(r"\[([^\[\]\n]{1,40})\]")
+TAGS = {"deadpan", "dry", "flat", "sarcastic", "unimpressed", "matter-of-fact", "sighs", "pause", "short pause", "quietly",
+        "amused", "curious", "surprised", "under breath"}
+MAX_TAGS = 4
+
+
+def untag(text):
+    """The words as heard: audio tags removed, spaces tidied."""
+    return re.sub(r"\s+", " ", TAG.sub(" ", text)).strip()
+
+
+def tag_problems(texts, label):
+    p, n = [], 0
+    for i, t in enumerate(texts):
+        tags = TAG.findall(t); n += len(tags)
+        for g in tags:
+            if g.strip().lower() not in TAGS: p.append(f'{label(i)}: audio tag "[{g}]" is not one of: {", ".join(sorted(TAGS))}')
+        if len(tags) > 1: p.append(f"{label(i)}: {len(tags)} audio tags; at most one per line")
+        if tags and not re.search(r"\w", untag(MARKUP.sub("", t))): p.append(f"{label(i)}: a line can't be only an audio tag")
+        if re.search(r"\]\s*$", t.strip()) and tags and tags[-1].strip().lower() not in ("sighs", "pause", "short pause"):
+            p.append(f'{label(i)}: "[{tags[-1]}]" ends the line; a delivery tag goes before the words it colours')
+    if n > MAX_TAGS: p.append(f"{n} audio tags in the script; at most {MAX_TAGS} (use them on the dry lines only)")
+    return p
 RULES = [  # (pattern, why, spoken_only)
     (r"\b(?:not|isn'?t|aren'?t|wasn'?t)\s+just\b|\bmore than just\b",
      "\"not just X\" contrast framing: say what it is", False),
@@ -62,15 +90,16 @@ def sentences(text):
 
 def lint(texts, spoken=True, label=lambda i: f"line {i + 1}"):
     """texts: list of strings (voice lines, or one caption). Returns a list of problems."""
-    p = []
+    p = tag_problems(texts, label) if spoken else [f'{label(i)}: audio tag "{m.group(0)}" in text that is shown or posted; tags only go in spoken lines'
+                                                    for i, t in enumerate(texts) for m in TAG.finditer(t)]
     for i, t in enumerate(texts):
-        t = MARKUP.sub("", t)
+        t = untag(MARKUP.sub("", t))
         for pat, why, sp_only in RULES:
             if sp_only and not spoken: continue
             for m in re.finditer(pat, t, re.I):
                 p.append(f'{label(i)}: "{m.group(0).strip(" .!?,")}" — {why}')
     if spoken:
-        allt = " ".join(MARKUP.sub("", t) for t in texts)
+        allt = " ".join(untag(MARKUP.sub("", t)) for t in texts)
         if allt.count("!") > 1: p.append(f"{allt.count('!')} exclamation marks: at most one in a script (excitement goes in the words)")
         ss = sentences(allt); n = [len(s.split()) for s in ss]
         if len(n) >= 6:
