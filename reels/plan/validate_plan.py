@@ -42,11 +42,16 @@ for x in (tl or []):
     if isinstance(x, dict) and 'max' in x and not (x.get('kind') == 'footage' and isinstance(x['max'], (int, float)) and 1 <= x['max'] <= 30):
         problems.append(f'segment "{x.get("id")}": "max" (1-30 s) is only for footage segments')
 seg_ids = [x.get('id') for x in (tl or []) if isinstance(x, dict)]
-for key in ('thumbnail', 'thumbnail_alt'):     # optional; resolve_plan.py defaults "thumbnail" to the hook segment at 0.85
+footage_ids = [x.get('id') for x in (tl or []) if isinstance(x, dict) and x.get('kind') == 'footage']
+for key in ('thumbnail', 'thumbnail_alt'):     # optional; resolve_plan.py defaults "thumbnail" to just after an action in the footage
     th = p.get(key)
     if th is None: continue
-    if not (isinstance(th, dict) and th.get('seg') in seg_ids and isinstance(th.get('at', 0.85), (int, float)) and 0 <= th.get('at', 0.85) <= 1):
-        problems.append(f'{key}: {{"seg": "<a timeline segment id>", "at": 0..1}} (how far through that segment)')
+    if not (isinstance(th, dict) and th.get('seg') in seg_ids and isinstance(th.get('at', 0.85), (int, float)) and 0 <= th.get('at', 0.85) <= 1
+            and isinstance(th.get('title', True), bool) and not set(th) - {'seg', 'at', 'title'}):
+        problems.append(f'{key}: {{"seg": "<a footage segment id>", "at": 0..1, "title": true}} (how far through that segment; title: the hook on the cover)')
+    elif th.get('seg') not in footage_ids:
+        problems.append(f'{key}: "{th.get("seg")}" is a designed scene; the cover must show the app in action, so use a footage segment '
+                        f'({", ".join(footage_ids) or "none in the timeline"}) at a moment something is happening')
 if p.get('thumbnail_alt') is not None and p.get('thumbnail') is None: problems.append('thumbnail_alt needs a "thumbnail" too')
 # shape: one of SHAPES (history.py check-plan holds it to today's assignment); the ones with a visible signature are checked here
 shape = p.get('shape'); L = [untag(l.get('text', '')) for l in lines if isinstance(l, dict)]

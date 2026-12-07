@@ -12,16 +12,21 @@
 #   "at": "seg:<id>+<s>"        seconds after segment <id> starts
 #   "at": "ev:<anchor>"         when that recording moment is on screen (must fall inside a footage segment)
 #   "end": "end-<s>"            the line ENDS <s> seconds before the timeline's end
-# Thumbnail (the Instagram cover and the YouTube Shorts thumbnail): plan "thumbnail": {"seg": "<id>", "at": 0..1} = how far
-# through that segment (default: the "hook" segment, or the first scene, at 0.85), optional "thumbnail_alt" the same way.
-# The frame must sit >= THUMB_IN s after its segment starts and >= THUMB_OUT s before it ends (scene entrances and the
-# cut to the next segment would catch two states at once).
+# Thumbnail (the Instagram cover and the YouTube Shorts thumbnail): plan "thumbnail": {"seg": "<id>", "at": 0..1, "title": true}
+# = how far through that segment; optional "thumbnail_alt" the same way. It must show the app in action: the segment is a
+# FOOTAGE segment and the frame comes after the recording has done something (a click, typing, a key press or a named mark),
+# never the untouched first page. "title" (default true) lays the hook over that frame, on the cover only (kit ReelShell).
+# Default when "thumbnail" is left out: ACT_AFTER s after the last action in the first footage segment that has one.
+# The frame must sit >= THUMB_IN s after its segment starts and >= THUMB_OUT s before it ends (entrances and the cut to
+# the next segment would catch two states at once).
 # Overlapping lines are pushed later (0.15 s gap). Every reel keeps >= TAIL s of picture after the last word:
 # if the voice runs long, the last segment is held (footage freezes on its last frame) by up to MAX_HOLD s, else this fails.
 import json, os, re, shutil, subprocess, sys
 
 TAIL, MAX_HOLD, GAP = 1.0, 3.0, 0.15
 THUMB_IN, THUMB_OUT = 0.5, 0.4
+ACT_AFTER = 1.0                      # default cover: this long after an action, so the app has reacted
+NOT_ACTION = {'rec_start', 'rec_end', 'cut', 'speed', 'nav_fallback', 'scroll'}   # recording bookkeeping, not the app in use
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 def die(msg): sys.exit(f'resolve_plan: {msg}')
@@ -179,25 +184,49 @@ if hold:
     segs[-1]['end'] = round(segs[-1]['end'] + hold, 3)
     if segs[-1]['kind'] == 'footage': segs[-1]['clipOut'] = round(segs[-1]['clipOut'] + hold * segs[-1].get('rate', 1), 3)
 
-# ── thumbnails ──
+# ── thumbnails: the app in action ──
+actions = sorted(e['t'] - t0 for e in evs if e['type'] not in NOT_ACTION)
+def window(sg): return sg['start'] + THUMB_IN, sg['end'] - THUMB_OUT
+def clip_at(sg, tt): return sg['clipIn'] + (tt - sg['start']) * sg.get('rate', 1)
+speeds = sorted((e['t'] - t0, float(e.get('F') or 1)) for e in evs if e['type'] == 'speed')
+def sped_up(ct): return ([f for t, f in speeds if t <= ct] or [1.0])[-1] > 1     # recorded fast-forward: the "Sped up" chip shows
+def default_thumb():
+    for sg in (s for s in segs if s['kind'] == 'footage'):
+        lo, hi = window(sg)
+        inside = [sg['start'] + (ct - sg['clipIn']) / sg.get('rate', 1) for ct in actions if sg['clipIn'] <= ct <= sg['clipOut']]
+        for a in (reversed(inside) if lo <= hi else []):
+            tt = min(hi, max(lo, a + ACT_AFTER)); ct = clip_at(sg, tt)
+            if any(x <= ct for x in actions) and not sped_up(ct): return {'seg': sg['id'], 'at': (tt - sg['start']) / (sg['end'] - sg['start'])}
+    die('no footage frame shows the app in action (a click, typing or a mark) for the thumbnail: add one to the recording '
+        'or show more of it, then set "thumbnail" to a footage segment')
 thumbs = []
+footage_ids = ', '.join(s['id'] for s in segs if s['kind'] == 'footage')
 for key, name in (('thumbnail', 'thumbnail'), ('thumbnail_alt', 'thumbnail-alt')):
     spec = plan.get(key)
     if spec is None:
         if key == 'thumbnail_alt': continue
-        first = next((s for s in segs if s['id'] == 'hook'), None) or next((s for s in segs if s['kind'] == 'scene'), segs[0])
-        spec = {'seg': first['id'], 'at': 0.85}
+        spec = default_thumb()
     sg = next((s for s in segs if s['id'] == spec.get('seg')), None)
     if not sg: die(f'{key}: unknown segment "{spec.get("seg")}" (one of: {", ".join(s["id"] for s in segs)})')
+    if sg['kind'] != 'footage':
+        die(f'{key}: segment "{sg["id"]}" is a designed scene; the cover must show the app in action, so pick a footage '
+            f'segment ({footage_ids}) at a moment something is happening (the hook goes on top automatically)')
     f = float(spec.get('at', 0.85))
     if not 0 <= f <= 1: die(f'{key}: "at" {f} must be 0..1 (how far through segment "{sg["id"]}")')
     tt = sg['start'] + f * (sg['end'] - sg['start'])
-    lo, hi = sg['start'] + THUMB_IN, sg['end'] - THUMB_OUT
+    lo, hi = window(sg)
     if lo > hi: die(f'{key}: segment "{sg["id"]}" is {sg["end"] - sg["start"]:.2f}s, too short for a still (needs > {THUMB_IN + THUMB_OUT}s)')
     if not lo <= tt <= hi:
         die(f'{key}: frame at {tt:.2f}s lands in a transition of segment "{sg["id"]}" ({sg["start"]:.2f}–{sg["end"]:.2f}s): '
             f'"at" must put it between {lo:.2f} and {hi:.2f}s, i.e. at {(lo - sg["start"]) / (sg["end"] - sg["start"]):.2f}–{(hi - sg["start"]) / (sg["end"] - sg["start"]):.2f}')
-    thumbs.append({'name': name, 't': round(tt, 3), 'seg': sg['id']})
+    ct = clip_at(sg, tt)
+    if not any(a <= ct for a in actions):
+        first = next((a for a in actions if a > ct), None)
+        die(f'{key}: at {tt:.2f}s the recording hasn\'t done anything yet (the untouched page); the cover must show the app in '
+            f'action: pick a later moment' + (f' (the first action is at recording {first:.2f}s)' if first is not None else ''))
+    if sped_up(ct): die(f'{key}: at {tt:.2f}s the recording is fast-forwarded (the "Sped up" chip is on screen); pick a moment at normal speed')
+    title = plan.get('hook') if spec.get('title', True) else None
+    thumbs.append({'name': name, 't': round(tt, 3), 'seg': sg['id'], **({'title': title} if title else {})})
 
 # ── write ──
 shutil.copy(os.path.join(cap_dir, 'clip.mp4'), os.path.join(pub, 'clip.mp4'))

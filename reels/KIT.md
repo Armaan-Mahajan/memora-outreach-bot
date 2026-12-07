@@ -26,8 +26,8 @@ A planned reel is a folder `~/reels-run/plans/<slug>/`:
   {"id": "run",  "kind": "footage", "from": "ff_start", "to": "ff_end", "max": 4}  // a slice of the recording between two anchors;
                                                                                  // "max": at most 4 reel seconds (plays faster to fit, ≤ 6×)
  ],
- "thumbnail": {"seg": "hook", "at": 0.85},  // the cover + Shorts thumbnail: how far through which segment (see Thumbnail)
- "thumbnail_alt": {"seg": "run", "at": 0.5}, // optional second choice
+ "thumbnail": {"seg": "run", "at": 0.8},    // the cover + Shorts thumbnail: a FOOTAGE segment, how far through it (see Thumbnail)
+ "thumbnail_alt": {"seg": "run", "at": 0.45}, // optional second choice, also footage
  "beats": [{"ev": "results_open", "region": "box"}],   // optional camera framing (see Beats)
  "vo": {"voice": "Lucan Rock", "lines": [
    {"text": "…", "at": "seg:hook+0.2", "shows": "the hook title"},       // seconds after a segment starts
@@ -124,15 +124,23 @@ by ear; if he hears a tag read aloud or overacted, drop it and re-voice (`plan.s
 estimating faster is how lines end up ~25% too long). `validate` prints each line's estimate. Overlapping lines are pushed later;
 if the words outrun the picture the last segment is held up to 3 s, beyond that `check` fails: cut words or lengthen a segment.
 Every reel keeps ≥ 1 s of picture after the last word.
-**Thumbnail**: one frame of the reel is the Instagram cover **and** the YouTube Shorts thumbnail. `check` renders it at full
-1080×1920 without captions (`thumbnail.jpg`, and `thumbnail-alt.jpg` from `thumbnail_alt`), and `finish` delivers it as
-`<date>-reel <n>-thumbnail.jpg`. Pick a frame where the **hook is on screen, fully in, and readable**: usually the hook scene
-once its text has settled (the default, if you leave `thumbnail` out, is the `hook` segment, else the first scene, at 0.85).
+**Thumbnail**: one frame of the reel is the Instagram cover **and** the YouTube Shorts thumbnail, and it **always shows the
+app in action**: a frame from a **footage** segment, at a moment the app is visibly doing something (an answer just
+marked, a card flipped, a course outline appearing, results open, a prompt half typed), never a designed scene, an empty
+page or the untouched first screen. The hook is laid over that frame automatically, on the cover only (the video itself is
+unchanged), in a panel at the top of the grid crop; set `"title": false` only if the frame already shows the hook. `check`
+renders it at full 1080×1920 without captions (`thumbnail.jpg`, and `thumbnail-alt.jpg` from `thumbnail_alt`), and
+`finish` delivers it as `<date>-reel <n>-thumbnail.jpg`.
+- `validate` refuses a thumbnail on a scene segment; `check` (resolve_plan.py) also refuses a frame before the recording's
+  first click, typing, key press or mark. Leave `thumbnail` out and it lands 1 s after the last action in the first
+  footage segment that has one, which is usually right; pick the moment yourself when a later one says more.
+- Keep the app window clear of the title panel (y ~280–500): the usual `midY: 950` does.
 - Instagram's profile grid crops the cover to **3:4** (1080×1440, centred: y 240–1680). On that frame keep the hook text
   between **y 260 and 1660**; `check` fails if text-like ink (near-white) sits outside the crop (`plan/thumb_check.py`).
 - The frame must be ≥ 0.5 s after its segment starts and ≥ 0.4 s before it ends (entrances and cuts would show two states at
   once); `check` names the allowed range of `at` if not.
-- Look at `thumbnail.jpg` and `thumbnail-grid.jpg` in stage 6: no half-faded word, no empty window.
+- Look at `thumbnail.jpg` and `thumbnail-grid.jpg` in stage 6: the app mid-action and readable at grid size, the hook
+  panel not covering what the app is doing, no half-faded word, no empty window, no "Sped up" chip.
 
 **Beats** (optional): the automatic camera frames typing (a read-zoom on the field, released 0.7 s after the typing ends unless
 another shot takes over), the Agent flow, and results pages. In the Agent flow the outline and the build are framed as the

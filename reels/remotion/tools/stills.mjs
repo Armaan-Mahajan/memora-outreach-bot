@@ -3,7 +3,7 @@
 //                  to compare with the line's "shows"), for the planner's visual check, plus the thumbnails
 //   thumbnail      only the thumbnails
 // Thumbnails: resolved.json "thumbs" (resolve_plan.py, from the plan's "thumbnail" / "thumbnail_alt"), rendered at full
-// 1080×1920 with inputProps.thumb = true, which hides the captions → <out>/thumbnail.jpg (and thumbnail-alt.jpg). They are the
+// 1080×1920 with inputProps.thumb = its name, which hides the captions and lays the hook over the footage (kit/Shell.tsx) → <out>/thumbnail.jpg (and thumbnail-alt.jpg). They are the
 // Instagram cover and the YouTube Shorts thumbnail; plan/thumb_check.py then checks them against Instagram's 3:4 grid crop.
 import { bundle } from '@remotion/bundler';
 import { selectComposition, renderStill } from '@remotion/renderer';
@@ -33,6 +33,6 @@ if (mode === 'all') {
 }
 for (const th of R.thumbs) {
   const frame = frameAt(th.t);
-  await renderStill({ composition: comp, serveUrl, frame, output: path.join(outDir, `${th.name}.jpg`), imageFormat: 'jpeg', jpegQuality: 90, inputProps: { R, thumb: true }, browserExecutable });
+  await renderStill({ composition: comp, serveUrl, frame, output: path.join(outDir, `${th.name}.jpg`), imageFormat: 'jpeg', jpegQuality: 90, inputProps: { R, thumb: th.name }, browserExecutable });
   console.log(`  ${th.name} @ ${(frame / 30).toFixed(2)}s (segment ${th.seg})`);
 }

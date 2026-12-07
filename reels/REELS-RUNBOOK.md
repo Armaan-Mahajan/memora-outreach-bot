@@ -162,7 +162,8 @@ frame must show what the line and its `shows` say (KIT.md "Narrate the screen").
 rewrite it to what is on screen → `check` (a new script means `plan.sh voice <slug>` first). Flag: an error page, login screen, blank or white window,
 404, a stuck spinner, wrong content, text outside the safe area or overlapping, captions missing where the voice speaks, a scene
 that says something the footage doesn't show.
-Then `thumbnail.jpg` and `thumbnail-grid.jpg` (and the alt): the hook readable at phone-grid size, nothing half-animated (a
+Then `thumbnail.jpg` and `thumbnail-grid.jpg` (and the alt): **the app in action** (a footage frame where something is
+visibly happening, never a designed scene or an idle page; KIT.md "Thumbnail"), the hook readable at phone-grid size, nothing half-animated (a
 word mid-fade, two scenes at once), no empty frame. If not, move `"thumbnail"` in `plan.json` or adjust the scene → `check`.
 
 ### 7. Repair (≤ 3 attempts per reel)
