@@ -48,9 +48,10 @@ number that just appeared, the card that just flipped, said specifically ("it sp
 Each line's `"shows"` says what's on screen then; `check` renders a frame 60% through every line (`line-<n>.jpg`, `lines.jpg`)
 and lists them beside the `shows` (`lines.txt`). In stage 6 each frame must show what its line and `shows` say.
 
-**How it should sound.** Said, not written: one student showing another something on their laptop. Mostly short sentences,
-some very short ("Wait.", "Nine lessons."), the odd longer one; contractions; first person where it fits; plain words.
-Read every line out loud. `validate` runs `plan/voice_lint.py` on the lines (and the hook) and refuses what makes a script read as
+**How it should sound.** Said, not written: one student who knows the app cold, showing another something on their laptop.
+Mostly short sentences, some very short ("Wait.", "Nine lessons."), the odd longer one; contractions; first person where
+it fits; plain words. Aim for a median of about five words a sentence, with half the sentences five words or fewer and the
+longest under twenty. Read every line out loud. `validate` runs `plan/voice_lint.py` on the lines (and the hook) and refuses what makes a script read as
 LLM-made:
 - contrast framing: "not just X", "it's not X, it's Y";
 - set-ups and reveals: "here's the thing", "the best part?", "the result? …", "honestly?", "but wait", "get this";
@@ -62,15 +63,28 @@ LLM-made:
 - even rhythm: six or more sentences all about the same length, or none of 4 words or fewer.
 When it flags a line, rewrite the line the way you'd say it; a synonym for the flagged word is the same habit.
 
-**Attitude.** Properly cynical: the friend who has seen every study hack, sat through every revision lecture and is done
-with both, and is grudgingly impressed despite themselves. Dry, deadpan and a little sarcastic, never gushing. Aim it at the situation: exam season,
-cramming, the textbook, the syllabus, making flashcards by hand, rereading the same page, study-hack hype. A few lines it fits:
+**Attitude.** Deadpan and knowledgeable: the friend who has seen every study hack, knows exactly what this app does, and
+says the impressive part as if it were routine. Calm and certain, never gushing; the surprise comes from what's on screen,
+not the voice. Dry rather than sarcastic, and quietly unimpressed by the situation: exam season, cramming, the textbook,
+the syllabus, making flashcards by hand, rereading the same page, study-hack hype. What that sounds like:
+- **Ask, then answer flat.** A real question, then the answer in one to three words, no build-up: "How many lessons?
+  Nine." / "Which ones did it bring back? The two I got wrong."
+- **Understate.** Say what just happened on screen in the plainest words available and stop. No "insane", no "crazy",
+  no "mind-blowing".
+- **Use the exact numbers.** Read out the real numbers on screen, one at a time, instead of "loads" or "a whole course":
+  "Twelve cards. Three due today. One I keep missing."
+- **One exact detail.** Name the specific thing on screen (the term, the question, the score), not a summary of it.
+- **Let the app act.** A dry line can treat the app as if it did it on purpose: "It retired the cards I already knew.
+  Finally, something with standards."
+- **Pause before the flat answer**, not after the joke: `[short pause]` on the answer line is usually enough.
+
+A few lines it fits:
 - "Nine lessons on photosynthesis. My textbook gave it two pages and a diagram."
 - "Twelve cards. That's twelve more than I was going to make."
 - "It marked me wrong. Fair enough."
 - "I could write these out by hand. I could also not."
 - "It's free. Sign up, or keep rereading the same page."
-- "Ah yes. Exam season. Everyone's favourite."
+- "I typed one line. It came back with nine lessons."
 - "Rereading your notes for the fourth time. Bold strategy."
 - "It retired the cards I already knew. Finally, something with standards."
 Limits, because the audience is 13–18 and every word goes out on Memora's account:
@@ -89,7 +103,8 @@ put one tag at the start of the line it colours, e.g. `[deadpan] Twelve cards. T
 make.`. Allowed: `[deadpan]`, `[dry]`, `[flat]`, `[sarcastic]`, `[unimpressed]`, `[matter-of-fact]`, `[sighs]`,
 `[pause]`, `[short pause]`, `[quietly]`, `[under breath]`, `[amused]`, `[curious]`, `[surprised]`. At most one per line
 and four per script, only on spoken lines (never the hook, on-screen copy or captions), and only where the delivery
-matters, usually the dry lines. Tags are sent to the voice but never shown or counted: captions, timing, word counts and
+matters, usually the dry lines. Reach for `[deadpan]`, `[matter-of-fact]`, `[flat]` and `[short pause]` first;
+`[sarcastic]` rarely. Tags are sent to the voice but never shown or counted: captions, timing, word counts and
 the history drop them. `voice_lint` enforces all of this. List the tagged lines in the report so Armaan can check them
 by ear; if he hears a tag read aloud or overacted, drop it and re-voice (`plan.sh voice <slug>`).
 

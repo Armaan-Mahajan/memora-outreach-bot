@@ -56,7 +56,7 @@ Justin Case is calm and explanatory, which suits deadpan; Lucan Rock is excited.
 whichever voice reads it: with Lucan Rock, put the dryness in the words and keep those lines short.
 
 ## Content rules (non-negotiable)
-Audience is 13–18. Sharp, slightly cynical peer talking to another student (KIT.md "Attitude"), not SaaS copy. No user or scale counts, no manufactured urgency or
+Audience is 13–18. Deadpan, knowledgeable peer talking to another student (KIT.md "Attitude"), not SaaS copy. No user or scale counts, no manufactured urgency or
 streak guilt, no claims that aren't visible in the reel or true of the product, no curriculum names inside generated content.
 Memora is in beta: confident, never implying more scale or polish than exists.
 **Ending:** the voiceover never reads out the web address ("the-memora.com", "memora dot com"). It closes on a sign-up line
@@ -216,7 +216,7 @@ content stage), `claude-knowledge/brand-voice.md`, and the real examples' `capti
 **Instagram**
 - *Cover title:* the hook exactly as the thumbnail shows it. The cover image is `-thumbnail.jpg` (or the alt, if Armaan prefers).
 - *Caption:* the **same style as the single-image posts**, with the reel's dry edge (KIT.md "Attitude"): 2-4 short
-  paragraphs; a sharp, slightly cynical peer talking to another student, not marketing copy; a couple of emoji where a real study account would use them; end with "Link in bio."
+  paragraphs; a deadpan, knowledgeable peer talking to another student, not marketing copy; a couple of emoji where a real study account would use them; end with "Link in bio."
 - *Hashtags:* exactly 5. Four are tied to the reel's content and audience (a mix: one subject-specific, one study-culture,
   one broader), plus `#memora` last.
 
