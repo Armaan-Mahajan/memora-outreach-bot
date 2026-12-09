@@ -104,7 +104,9 @@ make.`. Allowed: `[deadpan]`, `[dry]`, `[flat]`, `[sarcastic]`, `[unimpressed]`,
 `[pause]`, `[short pause]`, `[quietly]`, `[under breath]`, `[amused]`, `[curious]`, `[surprised]`. At most one per line
 and four per script, only on spoken lines (never the hook, on-screen copy or captions), and only where the delivery
 matters, usually the dry lines. Reach for `[deadpan]`, `[matter-of-fact]`, `[flat]` and `[short pause]` first;
-`[sarcastic]` rarely. Tags are sent to the voice but never shown or counted: captions, timing, word counts and
+`[sarcastic]` rarely. The voiceover is one take, and in one take **a tag holds until the next tag**, across line breaks:
+`[sarcastic]` on line 2 colours every line after it too. So tag where the delivery changes, and if a later line (the
+sign-up line especially) should go back to plain, start it with `[matter-of-fact]`. Tags are sent to the voice but never shown or counted: captions, timing, word counts and
 the history drop them. `voice_lint` enforces all of this. List the tagged lines in the report so Armaan can check them
 by ear; if he hears a tag read aloud or overacted, drop it and re-voice (`plan.sh voice <slug>`).
 
