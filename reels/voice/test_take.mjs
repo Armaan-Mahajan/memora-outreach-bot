@@ -133,3 +133,36 @@ test('loudness() finds the silence in a real file', async () => {
   assert.ok(at(0.25) > -30, `tone reads ${at(0.25)} dB`);
   assert.ok(at(0.65) < -60, `silence reads ${at(0.65)} dB`);
 });
+
+// One tone for the whole reel: the script's tone is spoken once, at the very start of the take, so it holds for every line.
+test('tts.mjs opens the take with the reel\'s tone and keeps it out of the line text', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tone-'));
+  const lines = ['Count my wrong answers.', 'Sign up free.'];
+  const sent = `[matter-of-fact] ${joinLines(lines)}`;
+  const a = fakeAlignment(sent);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `sine=frequency=150:duration=${a.total}`,
+    '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', path.join(dir, 'take.mp3')]);
+  const audio = fs.readFileSync(path.join(dir, 'take.mp3')).toString('base64');
+  const bodies = [];
+  const srv = http.createServer((req, res) => {
+    let b = ''; req.on('data', d => b += d); req.on('end', () => {
+      bodies.push(JSON.parse(b)); const { total, ...alignment } = a;
+      res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ audio_base64: audio, alignment }));
+    });
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const script = path.join(dir, 'script.json');
+  fs.writeFileSync(script, JSON.stringify({ name: 't', voice_id: 'v', models: ['eleven_v4'], voice_settings: {}, tone: 'matter-of-fact',
+    lines: lines.map((text, i) => ({ text, at: i })) }));
+  const env = { ...process.env, ELEVENLABS_API_BASE: `http://127.0.0.1:${srv.address().port}/v1`,
+    NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1', ELEVENLABS_API_KEY: 'test', TTS_OUT: path.join(dir, 'out') };
+  const code = await new Promise(r => spawn('node', [new URL('./tts.mjs', import.meta.url).pathname, script],
+    { env, stdio: 'inherit' }).on('close', r));
+  srv.close();
+  assert.equal(code, 0);
+  assert.equal(bodies[0].text, sent);
+  const one = JSON.parse(fs.readFileSync(path.join(dir, 'out', 'line-1.json'), 'utf8'));
+  const two = JSON.parse(fs.readFileSync(path.join(dir, 'out', 'line-2.json'), 'utf8'));
+  assert.equal(one.text, lines[0]);
+  assert.equal(two.alignment.characters.join(''), lines[1]);
+});

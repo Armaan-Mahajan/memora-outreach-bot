@@ -84,6 +84,8 @@ def sent(plans_dir, summary_path):
 
 
 TAG = re.compile(r'\[([^\[\]\n]{1,40})\]')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tone import tone_of   # the reel's one tone (KIT.md "Tone")
 
 
 def timeline(plan, seconds):
@@ -96,7 +98,7 @@ def timeline(plan, seconds):
               'tags': [t.strip().lower() for t in TAG.findall(said[i].get('text', ''))] if i < len(said) else []}
              for i, l in enumerate(R['vo']['lines'])]
     scenes = [{'id': g.get('id'), 'kind': g.get('kind'), 'from': round(g['start'], 2), 'to': round(g['end'], 2)} for g in R.get('segments', [])]
-    return {'seconds': seconds if seconds is not None else R.get('dur'), 'lines': lines, 'scenes': scenes}
+    return {'seconds': seconds if seconds is not None else R.get('dur'), 'tone': tone_of(plan.get('vo')), 'lines': lines, 'scenes': scenes}
 
 
 def if_column(col, stmt, *args):

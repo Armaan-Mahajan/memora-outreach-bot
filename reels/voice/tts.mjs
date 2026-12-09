@@ -60,6 +60,9 @@ const voiceId = await resolveVoice();
 const out = process.env.TTS_OUT || `out/vo/${script.name}`; fs.mkdirSync(out, { recursive: true });
 const manifest = { name: script.name, voice_id: voiceId, voice_name: script.voice_name, take: 'take.mp3', lines: [] };
 const texts = script.lines.map(l => l.text.trim());
+// One tone for the whole reel (KIT.md "Tone"): said once, at the very start of the take. On eleven_v4 a tag holds until
+// the next one, so it covers every line; the tag lands in line 1's alignment, and captions drop tags.
+if (script.tone) texts[0] = `[${script.tone}] ${texts[0]}`;
 const text = joinLines(texts);
 let take = null, model = null;
 for (const m of script.models) {                  // first model that works wins

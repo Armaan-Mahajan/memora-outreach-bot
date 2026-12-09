@@ -134,6 +134,7 @@ plan, out, slug, cfg = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3], j
 v = plan['vo']; roster = {x['name']: x for x in cfg['voices']}; voice = roster[v['voice']]
 json.dump({'name': slug, 'voice_name': voice['name'], 'voice_id': voice['id'], 'models': [cfg.get('voice_model', 'eleven_v4')],
            'voice_settings': voice.get('settings', {'stability': 0.45, 'similarity_boost': 0.8, 'style': 0.35, 'use_speaker_boost': True}),
+           'tone': v.get('tone') or 'matter-of-fact',   # one tone for the whole take: plan/tone.py, KIT.md "Tone"
            'lines': [{'text': l['text']} for l in v['lines']]}, open(out, 'w'), indent=1)
 EOF
   rm -rf "$HERE/voice/out/vo/$s"; (cd "$HERE/voice" && node tts.mjs "$WORK/vo/$s.json" >>"$LOG" 2>&1); }

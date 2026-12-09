@@ -98,17 +98,13 @@ Limits, because the audience is 13–18 and every word goes out on Memora's acco
   (the textbook line is a shrug, not a statistic). The content rules below still apply word for word.
 - The ending stays a plain sign-up line; a dry one is fine ("It's free. Sign up, or keep rereading the same page.").
 
-**Delivery tags.** The voice model (eleven_v4) takes audio tags in square brackets, so the dry lines can be *said* dry:
-put one tag at the start of the line it colours, e.g. `[deadpan] Twelve cards. That's twelve more than I was going to
-make.`. Allowed: `[deadpan]`, `[dry]`, `[flat]`, `[sarcastic]`, `[unimpressed]`, `[matter-of-fact]`, `[sighs]`,
-`[pause]`, `[short pause]`, `[quietly]`, `[under breath]`, `[amused]`, `[curious]`, `[surprised]`. At most one per line
-and four per script, only on spoken lines (never the hook, on-screen copy or captions), and only where the delivery
-matters, usually the dry lines. Reach for `[deadpan]`, `[matter-of-fact]`, `[flat]` and `[short pause]` first;
-`[sarcastic]` rarely. The voiceover is one take, and in one take **a tag holds until the next tag**, across line breaks:
-`[sarcastic]` on line 2 colours every line after it too. So tag where the delivery changes, and if a later line (the
-sign-up line especially) should go back to plain, start it with `[matter-of-fact]`. Tags are sent to the voice but never shown or counted: captions, timing, word counts and
-the history drop them. `voice_lint` enforces all of this. List the tagged lines in the report so Armaan can check them
-by ear; if he hears a tag read aloud or overacted, drop it and re-voice (`plan.sh voice <slug>`).
+**Tone.** One tone for the entire reel. The voiceover is spoken as one take, and the plan names its tone once, as
+`vo.tone`: `matter-of-fact` (the default), `deadpan`, `dry` or `flat`. The voice is told it once, at the start of the
+take, and keeps it for every line; the dryness comes from the words, not from changing how a line is said. So no line
+carries its own delivery tag (`[sarcastic]`, `[deadpan]`, `[sighs]` … in a line are refused by `validate`); the only tags
+allowed inside a line are `[pause]` and `[short pause]`, for the beat before a flat answer. Pick the tone that suits the
+whole script, say which in the report, and if Armaan hears the tone overacted, change `vo.tone` and re-voice
+(`plan.sh voice <slug>`). Tags are never shown or counted: captions, timing, word counts and the history drop them.
 
 **Shapes.** `history.py assign` gives each reel a shape (least recently used first, none repeated on a day) and a fallback
 `shape_alt`; `check-plan` holds the plan to them. The shape is the arc; type, angle, look and words are still yours.
