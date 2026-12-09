@@ -106,3 +106,30 @@ test('tts.mjs makes one request and writes line files that fit their slices', as
     assert.ok(Math.abs(dur - (p.end - p.start)) < 0.06, `line ${i + 1}: ${dur}s file for a ${(p.end - p.start).toFixed(3)}s slice`);
   }
 });
+
+// Short pauses: when lines run together the character timings can be off by a few tens of ms, so a cut placed by
+// timings alone can land inside a word (2026-12-09: the cut before "Sign up free" clipped the S). Given the take's
+// loudness, each cut moves to the quietest point near the boundary.
+test('a cut snaps to the quietest point near the boundary', () => {
+  const lines = ['One two.', 'Three four.'];
+  const a = fakeAlignment(joinLines(lines), 0.05);            // lines run together: a 50 ms "pause"
+  const gapStart = a.character_end_times_seconds[lines[0].length - 1];
+  const quiet = gapStart + 0.06;                               // the real silence sits just after where timings put it
+  const hop = 0.01, db = Array.from({ length: Math.ceil(a.total / hop) }, (_, i) => Math.abs(i * hop - quiet) < 0.006 ? -90 : -20);
+  const [first, second] = splitTake(a, lines, a.total, { hop, db });
+  assert.ok(Math.abs(first.end - quiet) < 0.011, `line 1 ends at ${first.end}, the quiet point is ${quiet}`);
+  assert.equal(second.start, first.end);
+});
+
+test('loudness() finds the silence in a real file', async () => {
+  const { loudness } = await import('./take.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loud-'));
+  const f = path.join(dir, 'a.mp3');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=150:duration=0.5', '-f', 'lavfi',
+    '-i', 'anullsrc=r=44100:cl=mono:d=0.3', '-f', 'lavfi', '-i', 'sine=frequency=150:duration=0.5',
+    '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', '-ar', '44100', '-c:a', 'libmp3lame', f]);
+  const { hop, db } = loudness(f);
+  const at = t => db[Math.round(t / hop)];
+  assert.ok(at(0.25) > -30, `tone reads ${at(0.25)} dB`);
+  assert.ok(at(0.65) < -60, `silence reads ${at(0.65)} dB`);
+});

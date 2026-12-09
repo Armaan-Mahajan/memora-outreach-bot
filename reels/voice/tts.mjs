@@ -9,7 +9,7 @@
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 import { curlFetch } from './http.mjs';   // every ElevenLabs request goes through curl: see http.mjs for why
-import { joinLines, splitTake } from './take.mjs';
+import { joinLines, splitTake, loudness } from './take.mjs';
 
 // Key: in the reels routine it's a network secret on the cloud environment, so the agent proxy adds the xi-api-key header
 // to requests for api.elevenlabs.io and this script never sees it (ELEVENLABS_API_KEY stays unset). Locally it comes from
@@ -74,7 +74,7 @@ const takeFile = `${out}/take.mp3`;
 fs.writeFileSync(takeFile, Buffer.from(take.audio_base64, 'base64'));
 fs.writeFileSync(`${out}/take.json`, JSON.stringify({ text, model, alignment: take.alignment }, null, 1));
 const total = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', takeFile]).toString());
-const parts = splitTake(take.alignment, texts, total);   // throws if the take doesn't say the script
+const parts = splitTake(take.alignment, texts, total, loudness(takeFile));   // throws if the take doesn't say the script
 for (const [i, line] of script.lines.entries()) {
   const p = parts[i], d = (p.end - p.start).toFixed(3), f = `line-${i + 1}.mp3`;
   // a 10 ms fade at each end so a cut never clicks (cuts fall in the pauses, so nothing audible is faded)
