@@ -2,10 +2,14 @@
 // Run on your own machine so the API key never leaves it:
 //   cd ~/Documents/Projects/Memora/reel-lab
 //   node tts.mjs vo-script.json        (key read from reel-lab/.env: ELEVENLABS_API_KEY=sk_...)
-// Output: out/vo/<name>/line-<n>.mp3 + line-<n>.json (text, model, alignment) + manifest.json
-// Needs Node 18+ and curl. No npm packages.
+// The whole script is spoken in ONE request (see take.mjs for why), then cut into its lines with ffmpeg.
+// Output: out/vo/<name>/line-<n>.mp3 + line-<n>.json (text, model, alignment) + manifest.json, plus take.mp3 / take.json
+// (the uncut take). TTS_OUT overrides the output folder (tests).
+// Needs Node 18+, curl and ffmpeg. No npm packages.
 import fs from 'fs';
+import { execFileSync } from 'child_process';
 import { curlFetch } from './http.mjs';   // every ElevenLabs request goes through curl: see http.mjs for why
+import { joinLines, splitTake } from './take.mjs';
 
 // Key: in the reels routine it's a network secret on the cloud environment, so the agent proxy adds the xi-api-key header
 // to requests for api.elevenlabs.io and this script never sees it (ELEVENLABS_API_KEY stays unset). Locally it comes from
@@ -53,24 +57,34 @@ async function resolveVoice() {
 }
 
 const voiceId = await resolveVoice();
-const out = `out/vo/${script.name}`; fs.mkdirSync(out, { recursive: true });
-const manifest = { name: script.name, voice_id: voiceId, voice_name: script.voice_name, lines: [] };
-let chars = 0;
+const out = process.env.TTS_OUT || `out/vo/${script.name}`; fs.mkdirSync(out, { recursive: true });
+const manifest = { name: script.name, voice_id: voiceId, voice_name: script.voice_name, take: 'take.mp3', lines: [] };
+const texts = script.lines.map(l => l.text.trim());
+const text = joinLines(texts);
+let take = null, model = null;
+for (const m of script.models) {                  // first model that works wins
+  const r = await call(`${API}/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
+    method: 'POST', headers: H,
+    body: JSON.stringify({ text, model_id: m, voice_settings: script.voice_settings }) }, `voiceover take (${m})`);
+  if (!r.ok) { console.log(`  take: ${m} → ${r.status} ${(await r.text()).slice(0, 160)}`); continue; }
+  take = await r.json(); model = m; break;
+}
+if (!take) { console.error('the voiceover take failed on every model — stopping.'); process.exit(1); }
+const takeFile = `${out}/take.mp3`;
+fs.writeFileSync(takeFile, Buffer.from(take.audio_base64, 'base64'));
+fs.writeFileSync(`${out}/take.json`, JSON.stringify({ text, model, alignment: take.alignment }, null, 1));
+const total = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', takeFile]).toString());
+const parts = splitTake(take.alignment, texts, total);   // throws if the take doesn't say the script
 for (const [i, line] of script.lines.entries()) {
-  let done = false;
-  for (const model of script.models) {            // first model that works wins
-    const r = await call(`${API}/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
-      method: 'POST', headers: H,
-      body: JSON.stringify({ text: line.text, model_id: model, voice_settings: script.voice_settings }) }, `line ${i + 1} (${model})`);
-    if (!r.ok) { console.log(`  line ${i + 1}: ${model} → ${r.status} ${(await r.text()).slice(0, 160)}`); continue; }
-    const j = await r.json();
-    fs.writeFileSync(`${out}/line-${i + 1}.mp3`, Buffer.from(j.audio_base64, 'base64'));
-    fs.writeFileSync(`${out}/line-${i + 1}.json`, JSON.stringify({ text: line.text, at: line.at, model, alignment: j.alignment }, null, 1));
-    manifest.lines.push({ n: i + 1, at: line.at, model, file: `line-${i + 1}.mp3` });
-    chars += line.text.length; done = true;
-    console.log(`  line ${i + 1}: ok with ${model} (${line.text.length} chars)`); break;
-  }
-  if (!done) { console.error(`line ${i + 1} failed on every model — stopping.`); process.exit(1); }
+  const p = parts[i], d = (p.end - p.start).toFixed(3), f = `line-${i + 1}.mp3`;
+  // a 10 ms fade at each end so a cut never clicks (cuts fall in the pauses, so nothing audible is faded)
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', takeFile, '-ss', String(p.start), '-t', d,
+    '-af', `afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, d - 0.01).toFixed(3)}:d=0.01`,
+    '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', `${out}/${f}`]);
+  fs.writeFileSync(`${out}/line-${i + 1}.json`, JSON.stringify({ text: line.text, at: line.at, model, alignment: p.alignment,
+    take: { start: p.start, end: p.end } }, null, 1));
+  manifest.lines.push({ n: i + 1, at: line.at, model, file: f });
+  console.log(`  line ${i + 1}: ${p.start.toFixed(2)}–${p.end.toFixed(2)}s of the take`);
 }
 fs.writeFileSync(`${out}/manifest.json`, JSON.stringify(manifest, null, 1));
-console.log(`done → reel-lab/${out}  (${chars} characters sent)`);
+console.log(`done → ${out}  (one take with ${model}, ${text.length} characters sent)`);

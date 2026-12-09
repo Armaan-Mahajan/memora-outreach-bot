@@ -54,6 +54,8 @@ ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`. One voice
 gets roster entry `(day_of_year + i) mod 2`, so a run has one of each. Male voices only. Write lines that suit the voice:
 Justin Case is calm and explanatory, which suits deadpan; Lucan Rock is excited. The attitude (KIT.md "Attitude") stays dry
 whichever voice reads it: with Lucan Rock, put the dryness in the words and keep those lines short.
+The voiceover is spoken as **one take** of all the lines in order, then cut into lines (`voice/take.mjs`), so the voice
+keeps one pitch and pace from start to finish. Write the lines so they read as one performance in that order.
 
 ## Content rules (non-negotiable)
 Audience is 13–18. Deadpan, knowledgeable peer talking to another student (KIT.md "Attitude"), not SaaS copy. No user or scale counts, no manufactured urgency or
