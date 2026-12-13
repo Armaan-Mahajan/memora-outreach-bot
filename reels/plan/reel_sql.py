@@ -62,9 +62,14 @@ def sent(plans_dir, summary_path):
         p = json.load(open(os.path.join(plans_dir, r['reel'], 'plan.json')))
         t = p.get('topic') or {}
         vo = ' '.join(re.sub(r'\s+', ' ', re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', ''))).strip() for l in (p.get('vo') or {}).get('lines', []))   # what was said: audio tags off
-        rows.append('(' + ', '.join([q(date), str(no), q(name), q(p['slug']), q(p['feature']),
+        # 'course' only once outreach_reels allows it (reels/supabase/outreach_reels_course_type.sql); before that a course reel is
+        # recorded as 'agent', its old name (history.py assign reads both as course)
+        rtype = ("(case when exists (select 1 from pg_constraint where conname = 'outreach_reels_reel_type_check' and "
+                 "pg_get_constraintdef(oid) like '%''course''%') then 'course' else 'agent' end)") if p['feature'] == 'course' else q(p['feature'])
+        hook = p.get('hook') or re.sub(r'[*_~]', '', p.get('title') or '') or None   # teach reels: the claim title is the hook
+        rows.append('(' + ', '.join([q(date), str(no), q(name), q(p['slug']), rtype,
                                      q(t.get('slug')), q(t.get('subject')), q(t.get('level')), q((p.get('vo') or {}).get('voice')),
-                                     q(p.get('hook')), q((f"[{p['shape']}] " if p.get('shape') else '') + (p.get('format') or '')), q(vo), q(r.get('seconds'))]) + ')')
+                                     q(hook), q((f"[{p['shape']}] " if p.get('shape') else '') + (p.get('format') or '')), q(vo), q(r.get('seconds'))]) + ')')
     if not rows: sys.exit('no delivered reels in summary.json')
     print('insert into public.outreach_reels (run_date, reel_no, file_name, slug, reel_type, topic, topic_subject, topic_level, '
           'voice, hook, format_summary, vo_text, seconds)\nvalues\n  ' + ',\n  '.join(rows) +

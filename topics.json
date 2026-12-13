@@ -12,7 +12,8 @@
       "Psychology and learning-science entries rely only on findings that have held up under replication. Don't build a deck on the Stanford prison experiment, ego depletion, power posing, the laptop-vs-longhand note-taking study, or a precise '7 plus or minus 2' memory span -- and 'learning styles' appears only as a myth-busting deck.",
       "No near-duplicates: every entry should produce a deck that couldn't be mistaken for another entry's. Related entries are fine (their notes say how they differ) as long as the core lesson is different.",
       "Micro-lessons are split about evenly between upper high school (AP, IB DP, A-Level, grades 11–12) and younger high school (ages 13–15: US grades 8–10, GCSE/IGCSE Years 9–11, IB MYP 3–5, CBSE/ICSE classes 8–10). Nothing is aimed below 13. Each entry has level \"upper\", \"younger\", or \"both\" -- technique entries are \"both\" because the same study skill suits either age. Where a subject is taught at both ages, the two levels stay roughly even. Economics and psychology stay upper because those courses start later. A younger entry that simplifies an upper one says in its notes how the two differ."
-    ]
+    ],
+    "reel_rule": "\"reel\": true marks basic high school Math / Physics / Chemistry topics for the outreach reels (reels/plan/history.py assign, added 2026-12-13 with Armaan's approval of the teach-reel design); \"reel_only\" topics need a diagram, so the slideshow pipeline skips them; \"teaching\" lists memora-teaching-bot topic slugs that teach the same thing (a reel topic is skipped once the learning bot has posted one of them)."
   },
   "topics": [
     {
@@ -22,7 +23,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Already built as the first example deck (post-templates/slideshow/output/lechatelier-principle/). Equilibrium shift direction is universal chemistry, no diagram needed -- describable via the equilibrium expression and qualitative shift rules. A separate younger deck only defines what a reversible reaction is; this one is the shift rules."
+      "notes": "Already built as the first example deck (post-templates/slideshow/output/lechatelier-principle/). Equilibrium shift direction is universal chemistry, no diagram needed -- describable via the equilibrium expression and qualitative shift rules. A separate younger deck only defines what a reversible reaction is; this one is the shift rules.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -31,7 +33,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Strong acids and bases dissociate completely in water; weak ones only partly. That's the distinction every board shares. Don't adjudicate Arrhenius vs. Brønsted-Lowry definitions, and don't drift into pH-calculation edge cases that vary by syllabus depth. The younger deck on reactions only does the word equation for neutralisation."
+      "notes": "Strong acids and bases dissociate completely in water; weak ones only partly. That's the distinction every board shares. Don't adjudicate Arrhenius vs. Brønsted-Lowry definitions, and don't drift into pH-calculation edge cases that vary by syllabus depth. The younger deck on reactions only does the word equation for neutralisation.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -40,7 +43,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Electron-transfer framing is universal: oxidation is loss of electrons, reduction is gain. Give both common mnemonics (OIL RIG in the UK, LEO the lion says GER in the US) or neither. Stick to identifying oxidation/reduction, not balancing complex half-equations, which varies by board depth."
+      "notes": "Electron-transfer framing is universal: oxidation is loss of electrons, reduction is gain. Give both common mnemonics (OIL RIG in the UK, LEO the lion says GER in the US) or neither. Stick to identifying oxidation/reduction, not balancing complex half-equations, which varies by board depth.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -49,7 +53,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Top-tier misconception, universal: breaking bonds is always endothermic and making them exothermic; the overall sign depends on the balance. Stay qualitative -- bond-enthalpy data varies between boards' data booklets."
+      "notes": "Top-tier misconception, universal: breaking bonds is always endothermic and making them exothermic; the overall sign depends on the balance. Stay qualitative -- bond-enthalpy data varies between boards' data booklets.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -58,7 +63,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal: a catalyst provides a pathway with lower activation energy and speeds up forward and reverse reactions alike, so it changes neither the equilibrium position nor the enthalpy change. The Maxwell-Boltzmann explanation is a graph -- leave it out. What makes collisions successful (concentration, temperature, surface area) is the younger collision-theory deck."
+      "notes": "Universal: a catalyst provides a pathway with lower activation energy and speeds up forward and reverse reactions alike, so it changes neither the equilibrium position nor the enthalpy change. The Maxwell-Boltzmann explanation is a graph -- leave it out. What makes collisions successful (concentration, temperature, surface area) is the younger collision-theory deck.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -67,7 +73,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Common misconception, universal: at equilibrium the forward and reverse RATES are equal, not the concentrations. Different from the existing Le Chatelier deck (that's about shifts; this is about what equilibrium is). The younger reversible-reaction deck stops at the definition and does not say what equilibrium is."
+      "notes": "Common misconception, universal: at equilibrium the forward and reverse RATES are equal, not the concentrations. Different from the existing Le Chatelier deck (that's about shifts; this is about what equilibrium is). The younger reversible-reaction deck stops at the definition and does not say what equilibrium is.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -76,7 +83,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal, and only about what breaks: boiling overcomes the forces between molecules, not the covalent bonds inside them -- steam is still water molecules. Names for intermolecular forces vary by board (London/dispersion, van der Waals, induced dipole-dipole), so say 'intermolecular forces' and don't commit to one scheme. Why the temperature holds steady is the latent-heat deck. The younger states-of-matter deck stops at particles moving further apart and never mentions bonds."
+      "notes": "Universal, and only about what breaks: boiling overcomes the forces between molecules, not the covalent bonds inside them -- steam is still water molecules. Names for intermolecular forces vary by board (London/dispersion, van der Waals, induced dipole-dipole), so say 'intermolecular forces' and don't commit to one scheme. Why the temperature holds steady is the latent-heat deck. The younger states-of-matter deck stops at particles moving further apart and never mentions bonds.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -85,7 +93,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Hydrogen bonding holds ice in an open arrangement, so solid water is less dense than liquid -- unusual among substances, and universal. Bonus fact: liquid water is densest around 4 °C. Describe the structure in words; no lattice diagram."
+      "notes": "Hydrogen bonding holds ice in an open arrangement, so solid water is less dense than liquid -- unusual among substances, and universal. Bonus fact: liquid water is densest around 4 °C. Describe the structure in words; no lattice diagram.",
+      "reel": true,
+      "teaching": [
+        "iceberg-underwater"
+      ]
     },
     {
       "subject": "Chemistry",
@@ -94,7 +106,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal: each pH unit is a factor of 10 in hydrogen-ion concentration. Different from the existing strong-vs-weak-acids deck. Avoid pH values of specific products (they vary); pure water at pH 7 (at 25 °C) is safe."
+      "notes": "Universal: each pH unit is a factor of 10 in hydrogen-ion concentration. Different from the existing strong-vs-weak-acids deck. Avoid pH values of specific products (they vary); pure water at pH 7 (at 25 °C) is safe.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -103,7 +116,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Polarity-based solubility, universal at this level. Keep it qualitative (polar with polar, non-polar with non-polar); skip the thermodynamics of dissolving."
+      "notes": "Polarity-based solubility, universal at this level. Keep it qualitative (polar with polar, non-polar with non-polar); skip the thermodynamics of dissolving.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -112,7 +126,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Conservation of mass, universal: the 'missing' mass leaves as gases (carbon dioxide and water vapour); in a closed system the total is unchanged. Keep combustion equations simple and balanced."
+      "notes": "Conservation of mass, universal: the 'missing' mass leaves as gases (carbon dioxide and water vapour); in a closed system the total is unchanged. Keep combustion equations simple and balanced.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -121,7 +136,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal: rate depends on how often particles collide with at least the activation energy. Cover concentration, temperature, and surface area in words. Leave catalysts to their own deck so the two don't overlap. At 13–15 stay qualitative: concentration, temperature, and surface area only. No rate equations and no distribution curve. Catalysts are a separate, older deck."
+      "notes": "Universal: rate depends on how often particles collide with at least the activation energy. Cover concentration, temperature, and surface area in words. Leave catalysts to their own deck so the two don't overlap. At 13–15 stay qualitative: concentration, temperature, and surface area only. No rate equations and no distribution curve. Catalysts are a separate, older deck.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -130,7 +146,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Definitional and universal (same number of protons, different neutrons, same chemical behaviour). Carbon-12 vs. carbon-14 is the clean example; relative atomic mass as a weighted average is a fine extension. At 13–15, stop at same protons, different neutrons, and carbon-12 vs. carbon-14. Leave the weighted-average relative-atomic-mass calculation out."
+      "notes": "Definitional and universal (same number of protons, different neutrons, same chemical behaviour). Carbon-12 vs. carbon-14 is the clean example; relative atomic mass as a weighted average is a fine extension. At 13–15, stop at same protons, different neutrons, and carbon-12 vs. carbon-14. Leave the weighted-average relative-atomic-mass calculation out.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -139,7 +156,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal: ions have to be free to move. Covers ionic structure without a lattice diagram. Stay on ionic compounds only -- whether bonding is taught as an ionic/covalent spectrum varies by board."
+      "notes": "Universal: ions have to be free to move. Covers ionic structure without a lattice diagram. Stay on ionic compounds only -- whether bonding is taught as an ionic/covalent spectrum varies by board.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -148,7 +166,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "The positive-ions-in-a-sea-of-delocalised-electrons model is taught everywhere at this level. Cover conductivity and malleability in words; no structure diagram."
+      "notes": "The positive-ions-in-a-sea-of-delocalised-electrons model is taught everywhere at this level. Cover conductivity and malleability in words; no structure diagram.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -157,7 +176,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Allotropes of carbon, universal. Explain hardness and conductivity from bonding in words (four bonds each vs. three plus delocalised electrons between layers). No structure diagrams."
+      "notes": "Allotropes of carbon, universal. Explain hardness and conductivity from bonding in words (four bonds each vs. three plus delocalised electrons between layers). No structure diagrams.",
+      "reel": true
     },
     {
       "subject": "Biology",
@@ -328,7 +348,12 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Free-fall framing of orbits is standard physics, addresses a widespread misconception, explainable purely verbally/algebraically."
+      "notes": "Free-fall framing of orbits is standard physics, addresses a widespread misconception, explainable purely verbally/algebraically.",
+      "reel": true,
+      "teaching": [
+        "newtons-cannon",
+        "low-orbit-90-min"
+      ]
     },
     {
       "subject": "Physics",
@@ -337,7 +362,12 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Core mechanics, universal across boards. Stick to the principle and elastic-vs-inelastic definitions, not diagram-dependent vector problems."
+      "notes": "Core mechanics, universal across boards. Stick to the principle and elastic-vs-inelastic definitions, not diagram-dependent vector problems.",
+      "reel": true,
+      "teaching": [
+        "equal-mass-collision",
+        "skaters-push-apart"
+      ]
     },
     {
       "subject": "Physics",
@@ -346,7 +376,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Physics 'work' (force x distance moved in the direction of the force) vs. everyday effort -- universal, counterintuitive hook. Be precise: your muscles still use energy internally; it's no work done ON THE BOX."
+      "notes": "Physics 'work' (force x distance moved in the direction of the force) vs. everyday effort -- universal, counterintuitive hook. Be precise: your muscles still use energy internally; it's no work done ON THE BOX.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -355,7 +386,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "KE = 1/2 mv^2 is universal; with the same braking force, braking distance scales with v^2 because the brakes must remove four times the energy. Keep it to the physics -- no road-safety lecture, no country-specific stopping-distance tables."
+      "notes": "KE = 1/2 mv^2 is universal; with the same braking force, braking distance scales with v^2 because the brakes must remove four times the energy. Keep it to the physics -- no road-safety lecture, no country-specific stopping-distance tables.",
+      "reel": true,
+      "teaching": [
+        "braking-distance-squared"
+      ]
     },
     {
       "subject": "Physics",
@@ -364,7 +399,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "F = change in momentum / time, universal: the same momentum change over a longer time means a smaller force. Different lesson from the existing conservation-of-momentum deck (force and time, not collisions). Mechanism only -- no crash statistics."
+      "notes": "F = change in momentum / time, universal: the same momentum change over a longer time means a smaller force. Different lesson from the existing conservation-of-momentum deck (force and time, not collisions). Mechanism only -- no crash statistics.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -373,7 +409,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal, and only about the temperature plateau: while ice melts or water boils, the energy supplied goes into the change of state, so the temperature stays put until it's done. Stay qualitative; specific-latent-heat symbols vary by board. What does and doesn't break when water boils is the boiling deck -- don't restate it."
+      "notes": "Universal, and only about the temperature plateau: while ice melts or water boils, the energy supplied goes into the change of state, so the temperature stays put until it's done. Stay qualitative; specific-latent-heat symbols vary by board. What does and doesn't break when water boils is the boiling deck -- don't restate it.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -382,7 +419,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal: waves bunch up ahead of a moving source (higher pitch) and stretch out behind it (lower pitch). A passing siren is the canonical example. Stay qualitative -- the equations differ in form and depth across boards."
+      "notes": "Universal: waves bunch up ahead of a moving source (higher pitch) and stretch out behind it (lower pitch). A passing siren is the canonical example. Stay qualitative -- the equations differ in form and depth across boards.",
+      "reel": true,
+      "teaching": [
+        "doppler-wavefronts"
+      ]
     },
     {
       "subject": "Physics",
@@ -391,7 +432,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal. Individual decays are random; a large sample halves in a fixed time. Coin or dice analogies work. No health or radiation-dose claims. How geologists use that decay to date a rock, as opposed to putting layers in order, is the Earth-science dating deck."
+      "notes": "Universal. Individual decays are random; a large sample halves in a fixed time. Coin or dice analogies work. No health or radiation-dose claims. How geologists use that decay to date a rock, as opposed to putting layers in order, is the Earth-science dating deck.",
+      "reel": true,
+      "teaching": [
+        "half-life-dice"
+      ]
     },
     {
       "subject": "Physics",
@@ -400,7 +445,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Definitional and universal (splitting heavy nuclei vs. joining light ones; the Sun runs on fusion). Mechanism only -- no nuclear-power policy or weapons framing."
+      "notes": "Definitional and universal (splitting heavy nuclei vs. joining light ones; the Sun runs on fusion). Mechanism only -- no nuclear-power policy or weapons framing.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -409,7 +455,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Rayleigh scattering (shorter wavelengths scatter more) is settled physics, even though not every syllabus covers it. Also explains red sunsets (a longer path through air). If 'why not violet?' comes up, keep the answer brief (the Sun's spectrum plus how our eyes respond). Mention the 'it reflects the ocean' myth only to debunk it."
+      "notes": "Rayleigh scattering (shorter wavelengths scatter more) is settled physics, even though not every syllabus covers it. Also explains red sunsets (a longer path through air). If 'why not violet?' comes up, keep the answer brief (the Sun's spectrum plus how our eyes respond). Mention the 'it reflects the ocean' myth only to debunk it.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -418,7 +465,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal: 'centripetal' names a direction (towards the centre), and an existing force does the job (tension, gravity, friction). Also covers why constant-speed circular motion is still acceleration. On 'centrifugal force', say only that it isn't a real outward force acting on the object -- don't get into reference frames."
+      "notes": "Universal: 'centripetal' names a direction (towards the centre), and an existing force does the job (tension, gravity, friction). Also covers why constant-speed circular motion is still acceleration. On 'centrifugal force', say only that it isn't a real outward force acting on the object -- don't get into reference frames.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -427,7 +475,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal: power is the rate of energy transfer; the kilowatt-hour is a unit of energy. Keep the bill framing generic -- no real tariffs, prices, or country-specific figures."
+      "notes": "Universal: power is the rate of energy transfer; the kilowatt-hour is a unit of energy. Keep the bill framing generic -- no real tariffs, prices, or country-specific figures.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -436,7 +485,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Archimedes' principle and average density, universal. A solid steel block sinks; a hollow hull displaces enough water to support its weight. Salinity and temperature effects on water density get a passing mention at most. Pressure (force over area) is a separate, younger deck."
+      "notes": "Archimedes' principle and average density, universal. A solid steel block sinks; a hollow hull displaces enough water to support its weight. Salinity and temperature effects on water density get a passing mention at most. Pressure (force over area) is a separate, younger deck.",
+      "reel": true,
+      "teaching": [
+        "steel-boat-floats"
+      ]
     },
     {
       "subject": "Physics",
@@ -445,7 +498,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal: mass (kg) is the amount of matter; weight is a force (N), W = mg. The hook: your mass is the same on the Moon, your weight isn't. Use g = 9.8 N/kg (some courses use 9.81, some round to 10) and say so once."
+      "notes": "Universal: mass (kg) is the amount of matter; weight is a force (N), W = mg. The hook: your mass is the same on the Moon, your weight isn't. Use g = 9.8 N/kg (some courses use 9.81, some round to 10) and say so once.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -454,7 +508,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Targets the deep-rooted 'motion needs a push' misconception; universal. Explain why everyday objects slow down (friction and air resistance are forces). Different law and misconception from the existing Newton's-third-law deck."
+      "notes": "Targets the deep-rooted 'motion needs a push' misconception; universal. Explain why everyday objects slow down (friction and air resistance are forces). Different law and misconception from the existing Newton's-third-law deck.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -463,7 +518,11 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Targets the most common misconception (forces act on DIFFERENT objects, so they never cancel) -- a classic 'sounds obvious, is usually misunderstood' micro-lesson. Universal, no diagram needed."
+      "notes": "Targets the most common misconception (forces act on DIFFERENT objects, so they never cancel) -- a classic 'sounds obvious, is usually misunderstood' micro-lesson. Universal, no diagram needed.",
+      "reel": true,
+      "teaching": [
+        "skaters-push-apart"
+      ]
     },
     {
       "subject": "Physics",
@@ -472,7 +531,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal: with negligible air resistance, everything falls with the same acceleration; air resistance explains the everyday exceptions. The Galileo leaning-tower story is historically doubtful -- use Apollo 15's hammer-and-feather drop on the Moon (1971), which actually happened."
+      "notes": "Universal: with negligible air resistance, everything falls with the same acceleration; air resistance explains the everyday exceptions. The Galileo leaning-tower story is historically doubtful -- use Apollo 15's hammer-and-feather drop on the Moon (1971), which actually happened.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -481,7 +541,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Conservation of energy, universal. Vocabulary differs by board ('energy stores and pathways' vs. 'forms of energy'), so describe transfers plainly without committing to either framework's labels."
+      "notes": "Conservation of energy, universal. Vocabulary differs by board ('energy stores and pathways' vs. 'forms of energy'), so describe transfers plainly without committing to either framework's labels.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -490,7 +551,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal distinction (temperature relates to the average kinetic energy of particles; heat is energy transferred because of a temperature difference). A bath vs. a cup of boiling water is the classic contrast. Keep definitions at the level every board shares. Why metal feels colder than wood at the same temperature is conductivity, covered in its own deck."
+      "notes": "Universal distinction (temperature relates to the average kinetic energy of particles; heat is energy transferred because of a temperature difference). A bath vs. a cup of boiling water is the classic contrast. Keep definitions at the level every board shares. Why metal feels colder than wood at the same temperature is conductivity, covered in its own deck.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -499,7 +561,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Thermal conductivity, universal, excellent hook: both are at room temperature, but metal conducts heat away from your hand faster. No diagram needed. Heat vs. temperature (what the two words mean) is a separate deck; this one is which material conducts heat away faster."
+      "notes": "Thermal conductivity, universal, excellent hook: both are at room temperature, but metal conducts heat away from your hand faster. No diagram needed. Heat vs. temperature (what the two words mean) is a separate deck; this one is which material conducts heat away faster.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -508,7 +571,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "P = F / A, universal. Two everyday examples pulling in opposite directions carry the whole lesson. Why a hollow steel ship floats is average density and displaced water, not this deck."
+      "notes": "P = F / A, universal. Two everyday examples pulling in opposite directions carry the whole lesson. Why a hollow steel ship floats is average density and displaced water, not this deck.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -517,7 +581,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Sound is a mechanical wave that needs particles; light doesn't. Universal. Sci-fi explosions are the hook -- keep it light and don't dunk on a specific film."
+      "notes": "Sound is a mechanical wave that needs particles; light doesn't. Universal. Sci-fi explosions are the hook -- keep it light and don't dunk on a specific film.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -526,7 +591,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal misconception-correction: current is the same all the way round a single loop; energy is what gets transferred to components. One simple loop described in words -- anything needing a circuit diagram is out. Series vs. parallel is a separate deck; this one is a single loop."
+      "notes": "Universal misconception-correction: current is the same all the way round a single loop; energy is what gets transferred to components. One simple loop described in words -- anything needing a circuit diagram is out. Series vs. parallel is a separate deck; this one is a single loop.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -535,7 +601,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Counterintuitive and universal: static friction pushes you forward when your foot pushes back on the ground. Links to Newton's third law but is its own lesson. Keep static vs. kinetic friction qualitative. Newton's third law (forces come in pairs on different objects) is its own deck; use the pair here only to explain the step."
+      "notes": "Counterintuitive and universal: static friction pushes you forward when your foot pushes back on the ground. Links to Newton's third law but is its own lesson. Keep static vs. kinetic friction qualitative. Newton's third law (forces come in pairs on different objects) is its own deck; use the pair here only to explain the step.",
+      "reel": true
     },
     {
       "subject": "Earth science",
@@ -607,7 +674,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Conceptual (not mechanical/procedural) framing avoids notation differences across boards (Leibniz vs. Lagrange) -- keep it to the idea, not a worked differentiation example."
+      "notes": "Conceptual (not mechanical/procedural) framing avoids notation differences across boards (Leibniz vs. Lagrange) -- keep it to the idea, not a worked differentiation example.",
+      "reel": true,
+      "teaching": [
+        "derivative-zoom"
+      ]
     },
     {
       "subject": "Math",
@@ -616,7 +687,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Frame log_b(x) as 'what power of b gives x?' -- the inverse of exponentiation. Universal. Stick to the definition and a couple of clean examples; notation conventions differ (log vs. lg vs. ln), so define whichever one the deck uses."
+      "notes": "Frame log_b(x) as 'what power of b gives x?' -- the inverse of exponentiation. Universal. Stick to the definition and a couple of clean examples; notation conventions differ (log vs. lg vs. ln), so define whichever one the deck uses.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -625,7 +697,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal counting principle. One everyday example of each (a race podium vs. choosing a team) carries it. nPr/nCr notation varies across boards and calculators -- describe the idea and use factorial formulas rather than leaning on one notation."
+      "notes": "Universal counting principle. One everyday example of each (a race podium vs. choosing a team) carries it. nPr/nCr notation varies across boards and calculators -- describe the idea and use factorial formulas rather than leaning on one notation.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -634,7 +707,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Classic, undisputed probability result (just over a 50% chance that two of 23 people share a birthday). State the assumptions (365 equally likely days, ignore leap years). The real lesson is the complement trick -- work out the chance that nobody shares."
+      "notes": "Classic, undisputed probability result (just over a 50% chance that two of 23 people share a birthday). State the assumptions (365 equally likely days, ignore leap years). The real lesson is the complement trick -- work out the chance that nobody shares.",
+      "reel": true,
+      "teaching": [
+        "birthday-paradox"
+      ]
     },
     {
       "subject": "Math",
@@ -643,7 +720,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Conditional probability with a strong hook: a '99% accurate' test for something rare still produces mostly false positives. Use a clearly hypothetical scenario with round numbers -- never a real disease, real test, or anything that reads as medical advice."
+      "notes": "Conditional probability with a strong hook: a '99% accurate' test for something rare still produces mostly false positives. Use a clearly hypothetical scenario with round numbers -- never a real disease, real test, or anything that reads as medical advice.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -652,7 +730,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Classic proof, identical everywhere it's taught, and a clean first look at proof by contradiction. Walk the standard even/even argument in short math-block steps -- it suits the slide format because each step is small."
+      "notes": "Classic proof, identical everywhere it's taught, and a clean first look at proof by contradiction. Walk the standard even/even argument in short math-block steps -- it suits the slide format because each step is small.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -661,7 +740,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Pure algebra, universal: derive it by completing the square on ax^2 + bx + c = 0. The payoff is never having to memorise it blind again. Keep each slide to one or two algebra steps so nothing overflows."
+      "notes": "Pure algebra, universal: derive it by completing the square on ax^2 + bx + c = 0. The payoff is never having to memorise it blind again. Keep each slide to one or two algebra steps so nothing overflows.",
+      "reel": true,
+      "teaching": [
+        "completing-square-literal"
+      ]
     },
     {
       "subject": "Math",
@@ -670,7 +753,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Conceptual framing (if y changes 3 times as fast as u, and u changes 2 times as fast as x, then y changes 6 times as fast as x) is universal. Show dy/dx = (dy/du)(du/dx) once; no pile of worked differentiation. Assumes the reader knows what a derivative is -- the existing derivative-rate-of-change deck covers that."
+      "notes": "Conceptual framing (if y changes 3 times as fast as u, and u changes 2 times as fast as x, then y changes 6 times as fast as x) is universal. Show dy/dx = (dy/du)(du/dx) once; no pile of worked differentiation. Assumes the reader knows what a derivative is -- the existing derivative-rate-of-change deck covers that.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -679,7 +763,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Differentiation and integration as inverse processes -- universal wherever calculus is taught. Keep it verbal and algebraic (accumulated change vs. rate of change). Naming 'area under a curve' is fine, but don't lean on a graph the deck can't show."
+      "notes": "Differentiation and integration as inverse processes -- universal wherever calculus is taught. Keep it verbal and algebraic (accumulated change vs. rate of change). Naming 'area under a curve' is fine, but don't lean on a graph the deck can't show.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -688,7 +773,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Universal. Frame e as the base whose growth rate equals its current value; the continuous-compounding limit is a fine way in, framed as maths rather than money advice. No rigorous limit proof -- why it matters is the lesson."
+      "notes": "Universal. Frame e as the base whose growth rate equals its current value; the continuous-compounding limit is a fine way in, framed as maths rather than money advice. No rigorous limit proof -- why it matters is the lesson.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -697,7 +783,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "The definition (one radian gives an arc as long as the radius; 2π radians in a full turn) is universal and explainable without drawing the circle. Payoff: calculus results like d/dx sin x = cos x only hold in radians."
+      "notes": "The definition (one radian gives an arc as long as the radius; 2π radians in a full turn) is universal and explainable without drawing the circle. Payoff: calculus results like d/dx sin x = cos x only hold in radians.",
+      "reel": true,
+      "teaching": [
+        "radians-string"
+      ]
     },
     {
       "subject": "Math",
@@ -706,7 +796,8 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "The idea (roughly, the typical distance from the mean) is universal. Population vs. sample formulas (n vs. n - 1) get different emphasis across boards -- explain the concept and don't commit to one formula."
+      "notes": "The idea (roughly, the typical distance from the mean) is universal. Population vs. sample formulas (n vs. n - 1) get different emphasis across boards -- explain the concept and don't commit to one formula.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -715,7 +806,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Settled fact that reliably surprises people -- strong hook. The 1/3 = 0.333... argument and the 'no number fits between them' argument both work. Present it as exact equality, never as 'close enough' or rounding."
+      "notes": "Settled fact that reliably surprises people -- strong hook. The 1/3 = 0.333... argument and the 'no number fits between them' argument both work. Present it as exact equality, never as 'close enough' or rounding.",
+      "reel": true,
+      "teaching": [
+        "point-nine-repeating"
+      ]
     },
     {
       "subject": "Math",
@@ -724,7 +819,11 @@
       "archetype": "micro-lesson",
       "level": "upper",
       "safe_for": "all",
-      "notes": "Definitional (i^2 = -1) and universal wherever complex numbers are taught; not every syllabus reaches it, which is depth rather than disagreement. Stay algebraic -- the Argand diagram is a diagram, so leave it out."
+      "notes": "Definitional (i^2 = -1) and universal wherever complex numbers are taught; not every syllabus reaches it, which is depth rather than disagreement. Stay algebraic -- the Argand diagram is a diagram, so leave it out.",
+      "reel": true,
+      "teaching": [
+        "times-i"
+      ]
     },
     {
       "subject": "Math",
@@ -733,7 +832,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Pure math identity, zero curriculum disagreement, and a genuinely common point of confusion -- good hook value."
+      "notes": "Pure math identity, zero curriculum disagreement, and a genuinely common point of confusion -- good hook value.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -742,7 +842,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Statistics fundamental: two things rising together doesn't mean one causes the other (a third factor, chance, or reverse direction). No diagram needed -- invented, everyday examples only (e.g. ice-cream sales and sunburn both rise in summer)."
+      "notes": "Statistics fundamental: two things rising together doesn't mean one causes the other (a third factor, chance, or reverse direction). No diagram needed -- invented, everyday examples only (e.g. ice-cream sales and sunburn both rise in summer).",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -751,7 +852,11 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal, ancient, undisputed. Purely numerical, no figure: a right-angled triangle's longest side (the side opposite the right angle) is found from a^2 + b^2 = c^2; work 3-4-5 and one more triple. Right-angled triangles only -- no trigonometry and no three-dimensional Pythagoras. Area and volume are a separate deck."
+      "notes": "Universal, ancient, undisputed. Purely numerical, no figure: a right-angled triangle's longest side (the side opposite the right angle) is found from a^2 + b^2 = c^2; work 3-4-5 and one more triple. Right-angled triangles only -- no trigonometry and no three-dimensional Pythagoras. Area and volume are a separate deck.",
+      "reel": true,
+      "teaching": [
+        "pythagoras-rearrangement"
+      ]
     },
     {
       "subject": "Math",
@@ -760,7 +865,11 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Pure arithmetic identity, universal. Explain it through the pattern in a descending times-table (3 x -2, 2 x -2, 1 x -2, ...) or the distributive law -- not a 'two wrongs make a right' mnemonic, which explains nothing."
+      "notes": "Pure arithmetic identity, universal. Explain it through the pattern in a descending times-table (3 x -2, 2 x -2, 1 x -2, ...) or the distributive law -- not a 'two wrongs make a right' mnemonic, which explains nothing.",
+      "reel": true,
+      "teaching": [
+        "neg-times-neg"
+      ]
     },
     {
       "subject": "Math",
@@ -769,7 +878,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Follows directly from the index law a^m / a^n = a^(m-n) with m = n. Universal. 0^0 is genuinely convention-dependent -- mention it only to say it's excluded, don't try to settle it."
+      "notes": "Follows directly from the index law a^m / a^n = a^(m-n) with m = n. Universal. 0^0 is genuinely convention-dependent -- mention it only to say it's excluded, don't try to settle it.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -778,7 +888,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal statistics. Show skew with a small invented data set (one very large value among ordinary ones). Avoid real income or wealth statistics, which pull toward live economic/political framing."
+      "notes": "Universal statistics. Show skew with a small invented data set (one very large value among ordinary ones). Avoid real income or wealth statistics, which pull toward live economic/political framing.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -787,7 +898,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal. Neutral examples only (rice on a chessboard; the thickness of a sheet folded in half repeatedly). Avoid pandemic or population examples, which drift into live-policy territory."
+      "notes": "Universal. Neutral examples only (rice on a chessboard; the thickness of a sheet folded in half repeatedly). Avoid pandemic or population examples, which drift into live-policy territory.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -796,7 +908,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Adding a constant vs. multiplying by one -- universal. Keep to recognising each type and its general term; notation (u_n vs. a_n) varies by board, so pick one and define it. At this level, recognise the pattern and find the next few terms. No series sums and no sigma notation. Exponential vs. linear growth is about which pattern pulls ahead over time, not about naming the sequence."
+      "notes": "Adding a constant vs. multiplying by one -- universal. Keep to recognising each type and its general term; notation (u_n vs. a_n) varies by board, so pick one and define it. At this level, recognise the pattern and find the next few terms. No series sums and no sigma notation. Exponential vs. linear growth is about which pattern pulls ahead over time, not about naming the sequence.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -1192,7 +1305,11 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Particle model at 13–15: in a solid the particles vibrate in place and stay close; in a liquid they move past each other; in a gas they are far apart and move fast. Melting and boiling give particles more energy so they move more -- the substance stays the same, and the particles themselves are not broken up. Do not mention covalent bonds or intermolecular forces; the older deck on boiling water owns that distinction. No particle diagram."
+      "notes": "Particle model at 13–15: in a solid the particles vibrate in place and stay close; in a liquid they move past each other; in a gas they are far apart and move fast. Melting and boiling give particles more energy so they move more -- the substance stays the same, and the particles themselves are not broken up. Do not mention covalent bonds or intermolecular forces; the older deck on boiling water owns that distinction. No particle diagram.",
+      "reel": true,
+      "teaching": [
+        "boyle-particles"
+      ]
     },
     {
       "subject": "Chemistry",
@@ -1210,7 +1327,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Some reactions can run backwards: the products turn back into the reactants when the conditions change. The symbol is the equilibrium arrow, but do not explain equilibrium, equal rates, or Le Chatelier -- those are the two older decks. Burning wood is the contrast (not reversible in any practical sense). Melting and freezing are changes of state, not reversible reactions; the states-of-matter deck owns those."
+      "notes": "Some reactions can run backwards: the products turn back into the reactants when the conditions change. The symbol is the equilibrium arrow, but do not explain equilibrium, equal rates, or Le Chatelier -- those are the two older decks. Burning wood is the contrast (not reversible in any practical sense). Melting and freezing are changes of state, not reversible reactions; the states-of-matter deck owns those.",
+      "reel": true
     },
     {
       "subject": "Chemistry",
@@ -1219,7 +1337,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Reactants turn into new substances (products); the atoms are rearranged, not created or destroyed. Teach a word equation, not a balanced symbol equation: acid + alkali → salt + water is the neutralisation example. Don't name a particular indicator, and don't start redox or electron transfer (that's the older oxidation-states deck). Where the mass goes when wood burns is a separate deck."
+      "notes": "Reactants turn into new substances (products); the atoms are rearranged, not created or destroyed. Teach a word equation, not a balanced symbol equation: acid + alkali → salt + water is the neutralisation example. Don't name a particular indicator, and don't start redox or electron transfer (that's the older oxidation-states deck). Where the mass goes when wood burns is a separate deck.",
+      "reel": true
     },
     {
       "subject": "Biology",
@@ -1246,7 +1365,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Average speed is distance divided by time. One short example is enough, and the units have to match (metres with seconds, or kilometres with hours). This is a scalar rate: don't introduce velocity as a vector, acceleration, or the upper deck where kinetic energy depends on speed squared. Why heavy and light objects fall together is also a separate deck."
+      "notes": "Average speed is distance divided by time. One short example is enough, and the units have to match (metres with seconds, or kilometres with hours). This is a scalar rate: don't introduce velocity as a vector, acceleration, or the upper deck where kinetic energy depends on speed squared. Why heavy and light objects fall together is also a separate deck.",
+      "reel": true
     },
     {
       "subject": "Physics",
@@ -1255,7 +1375,11 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Series is one loop: the current is the same all the way round, and the battery's voltage is shared between components. Parallel is two paths: each path gets the full voltage, and the current splits. Describe the loops in words -- no circuit diagram, and no resistance calculations. The deck about current not being used up is the single-loop misconception; don't repeat it as the whole lesson."
+      "notes": "Series is one loop: the current is the same all the way round, and the battery's voltage is shared between components. Parallel is two paths: each path gets the full voltage, and the current splits. Describe the loops in words -- no circuit diagram, and no resistance calculations. The deck about current not being used up is the single-loop misconception; don't repeat it as the whole lesson.",
+      "reel": true,
+      "teaching": [
+        "parallel-resistors"
+      ]
     },
     {
       "subject": "Earth science",
@@ -1327,7 +1451,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "An equation is a balance. Adding, subtracting, multiplying, or dividing is allowed if you do it to both sides. One example (2x + 3 = 11) carried to the end. Don't undo the steps with a different trick on each line. Order of operations is how you evaluate an expression, not how you solve; fractions-toward-algebra owns 'of'. No quadratics, inequalities, or simultaneous equations."
+      "notes": "An equation is a balance. Adding, subtracting, multiplying, or dividing is allowed if you do it to both sides. One example (2x + 3 = 11) carried to the end. Don't undo the steps with a different trick on each line. Order of operations is how you evaluate an expression, not how you solve; fractions-toward-algebra owns 'of'. No quadratics, inequalities, or simultaneous equations.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -1336,7 +1461,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "A ratio compares parts (2:3 means 2 for every 3). A percentage is a fraction out of 100, so 10% of 80 is 8, and increasing 80 by 10% lands on 88. One recipe-scaling example and one percentage example. No reverse percentages (finding the original amount) and no 'percentage points', which is a different idea from a percent change."
+      "notes": "A ratio compares parts (2:3 means 2 for every 3). A percentage is a fraction out of 100, so 10% of 80 is 8, and increasing 80 by 10% lands on 88. One recipe-scaling example and one percentage example. No reverse percentages (finding the original amount) and no 'percentage points', which is a different idea from a percent change.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -1345,7 +1471,8 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Area measures a surface, in square units; volume measures the space inside, in cubic units. They can't be added. Rectangle area is length times width; a box's volume is length times width times height -- which is why the units are squared or cubed. Stick to rectangles and boxes so nothing needs a picture. Pythagoras is about side lengths of a right triangle, not about area."
+      "notes": "Area measures a surface, in square units; volume measures the space inside, in cubic units. They can't be added. Rectangle area is length times width; a box's volume is length times width times height -- which is why the units are squared or cubed. Stick to rectangles and boxes so nothing needs a picture. Pythagoras is about side lengths of a right triangle, not about area.",
+      "reel": true
     },
     {
       "subject": "Math",
@@ -1363,7 +1490,11 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Purely numerical, no figure: angles on a straight line add to 180 degrees (e.g. 110 and ?), angles inside a triangle add to 180 degrees (e.g. 50, 60 and ?), a right angle is 90. One worked number example of each, no drawing. No circle theorems and no trigonometry. Pythagoras also uses a right angle, but it finds a side length; this deck only finds a missing angle."
+      "notes": "Purely numerical, no figure: angles on a straight line add to 180 degrees (e.g. 110 and ?), angles inside a triangle add to 180 degrees (e.g. 50, 60 and ?), a right angle is 90. One worked number example of each, no drawing. No circle theorems and no trigonometry. Pythagoras also uses a right angle, but it finds a side length; this deck only finds a missing angle.",
+      "reel": true,
+      "teaching": [
+        "triangle-angles-180"
+      ]
     },
     {
       "subject": "English / Literature",
@@ -1715,6 +1846,288 @@
       "level": "both",
       "safe_for": "all",
       "notes": "Practical exam technique: work out minutes per mark at the start and move on from stuck questions. Board-neutral -- no specific papers' timings or mark totals."
+    },
+    {
+      "subject": "Math",
+      "topic": "The area of a circle, from pizza slices",
+      "slug": "circle-area-from-slices",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Cut into thin slices and laid top-to-tail, a circle becomes a near-rectangle r by πr: area πr². Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "circle-area-unroll"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Slope is rise over run",
+      "slug": "slope-rise-over-run",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Gradient of a straight line as vertical change per horizontal step; same everywhere on the line. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "gradient-rise-run"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Compound interest: interest on interest",
+      "slug": "compound-interest-grows",
+      "archetype": "micro-lesson",
+      "level": "both",
+      "safe_for": "all",
+      "notes": "Simple vs compound growth of a deposit over years; the gap widens because each year adds a percentage of a bigger amount. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "compound-interest-e"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Why a polygon's angles add up to (n − 2) × 180°",
+      "slug": "polygon-angle-sum",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Split any convex polygon into triangles from one corner: n − 2 triangles, 180° each. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Measuring a tree with its shadow",
+      "slug": "similar-triangles-shadows",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Similar triangles: a stick and a tree cast shadows in the same ratio at the same moment. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Why 7 is the most likely total with two dice",
+      "slug": "two-dice-seven",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Count the 36 equally likely outcomes: six of them make 7, only one makes 2 or 12. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Sine and cosine come from a circle",
+      "slug": "sine-cosine-unit-circle",
+      "archetype": "micro-lesson",
+      "level": "upper",
+      "safe_for": "all",
+      "notes": "A point going round the unit circle: its height is sin θ, its sideways distance cos θ. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "sin-cos-shadows"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "A cone holds a third of its cylinder",
+      "slug": "cone-third-of-cylinder",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Same base, same height: three cones of water fill the cylinder (V = ⅓πr²h). Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "pyramid-third"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Odd numbers add up to square numbers",
+      "slug": "odd-numbers-make-squares",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "1 + 3 + 5 + … each odd number is an L-shaped layer around the last square. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "odd-numbers-squares"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "A thrown ball does two motions at once",
+      "slug": "projectile-two-motions",
+      "archetype": "micro-lesson",
+      "level": "upper",
+      "safe_for": "all",
+      "notes": "Horizontal velocity stays constant while the vertical speeds up under gravity; together they make the parabola. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "projectile-45",
+        "monkey-and-hunter"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why a longer spanner loosens a stuck bolt",
+      "slug": "moments-long-spanner",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Moment = force × perpendicular distance from the pivot: double the handle, half the force. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "door-handle-torque"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why a straw looks bent in a glass of water",
+      "slug": "refraction-bent-straw",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Light changes direction crossing from water to air; your eye traces it back along a straight line. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "refraction-marching"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Ohm's law: V = IR",
+      "slug": "ohms-law",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "For a fixed resistor, current is proportional to voltage; resistance is the ratio. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Terminal velocity: why a falling object stops speeding up",
+      "slug": "terminal-velocity",
+      "archetype": "micro-lesson",
+      "level": "upper",
+      "safe_for": "all",
+      "notes": "Air resistance grows with speed until it equals weight; then the forces balance and speed stays constant. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "terminal-velocity"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "A pendulum's swing time doesn't depend on its mass",
+      "slug": "pendulum-period-length",
+      "archetype": "micro-lesson",
+      "level": "upper",
+      "safe_for": "all",
+      "notes": "For small swings the period depends on length (T = 2π√(L/g)), not on mass or (much) on amplitude. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "pendulum-mass"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Twice as far, a quarter of the light",
+      "slug": "inverse-square-light",
+      "archetype": "micro-lesson",
+      "level": "upper",
+      "safe_for": "all",
+      "notes": "The same light spreads over an area that grows with the square of the distance. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "inverse-square-light"
+      ]
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Balancing an equation is just counting atoms",
+      "slug": "balancing-equations-atoms",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Atoms are rearranged, never made or destroyed, so each element appears the same number of times on both sides. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "A mole is just a counting number",
+      "slug": "the-mole-a-counting-number",
+      "archetype": "micro-lesson",
+      "level": "upper",
+      "safe_for": "all",
+      "notes": "6.02 × 10²³ particles; one mole of an element has a mass in grams equal to its relative atomic mass. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Why a heated sealed can builds pressure",
+      "slug": "heated-can-pressure",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Hotter particles move faster and hit the walls harder and more often; same volume, higher pressure. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true,
+      "teaching": [
+        "boyle-particles"
+      ]
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Why powder reacts faster than a lump",
+      "slug": "powder-reacts-faster",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Cutting a lump up exposes more surface: more particles can collide with the reactant at once. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Why the periodic table has its shape",
+      "slug": "electron-shells-periodic-table",
+      "archetype": "micro-lesson",
+      "level": "upper",
+      "safe_for": "all",
+      "notes": "Rows fill electron shells (2, 8, 8 for the first twenty elements); columns share the same number of outer electrons. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Diffusion: why a smell spreads across a room",
+      "slug": "particles-diffusion",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Particles move randomly and spread from where there are many to where there are few, with no push needed. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
+      "reel": true,
+      "reel_only": true
     }
   ]
 }

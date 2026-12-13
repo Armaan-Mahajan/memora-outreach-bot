@@ -80,7 +80,8 @@ def assign_single_image(history):
 
 
 def assign_slideshow(history, topics_doc):
-    all_topics = topics_doc["topics"]
+    # "reel_only" topics (outreach teach reels) need a diagram, which slideshows never carry
+    all_topics = [t for t in topics_doc["topics"] if not t.get("reel_only")]
     subject_of = {t["slug"]: t["subject"] for t in all_topics}
     archetype_counts = history.get("archetype_counts", {})
 

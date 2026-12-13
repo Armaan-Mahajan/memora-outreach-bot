@@ -27,7 +27,9 @@ Rules (why each exists):
     every weight 1, the picks are exactly plain least-recently-used.
   - Feedback (../feedback.md, same bot, 20 lines at most): adjustments to script writing and scene making, measured on
     earlier reels. The assignment carries them as "feedback"; read them before planning (REELS-RUNBOOK.md).
-  - Topics (agent / quiz / flashcards reels): never a topic posted (approved reel, or any single-image/slideshow draft) in the
+  - Types (2026-12-13): course / quiz / flashcards, what the app generates in the reel's bridge (REELS-RUNBOOK.md "The reel").
+  - Topics: only topics.json entries marked "reel": true (basic high school Math, Physics, Chemistry), never one the learning
+    bot has posted (--skip-topics; a topic's "teaching" names its learning-bot twins); never a topic posted (approved reel, or any single-image/slideshow draft) in the
     last 90 days, never one sent for review in the last 14 days (approved or not); least recently used first, never-used
     first of all, then topics.json order; levels alternate (upper / younger, "both" fits either); no two reels today share a
     subject, and subjects used in the last 3 days go last.
@@ -43,14 +45,16 @@ import os
 import re
 import sys
 
-TYPES = ['agent', 'adaptive', 'quiz', 'overview', 'flashcards', 'autopilot']
-TOPIC_LED = {'agent', 'quiz', 'flashcards'}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from teach_rules import FEATURES, SHAPES   # teach reels (REELS-RUNBOOK.md "The reel"): what the app generates; the learning bot's shapes
+TYPES = list(FEATURES)                     # course, quiz, flashcards (agent / adaptive / overview / autopilot retired 2026-12-13)
+TOPIC_LED = set(TYPES)
+REEL_SUBJECTS = ('Math', 'Physics', 'Chemistry')
 POSTED_TOPIC_DAYS, SENT_TOPIC_DAYS, RECENT_SUBJECT_DAYS = 90, 14, 3
 POSTED_ANGLE_DAYS, SENT_ANGLE_DAYS = 365, 30
 VO_SIMILARITY, HOOK_SIMILARITY, CAPTION_SIMILARITY = 0.6, 0.7, 0.6
 RECENT_PER_TYPE = 15
-# shapes (KIT.md "Shapes"): the arc a reel takes. Recorded as a "[shape] " prefix on format_summary (reel_sql.py sent).
-SHAPES = ['cold-open', 'question', 'walkthrough', 'reaction', 'mistake', 'challenge']
+# shapes: the arc a reel takes (teach_rules.SHAPES). Recorded as a "[shape] " prefix on format_summary (reel_sql.py sent).
 SHAPE_RE = re.compile(r'^\[([a-z-]+)\]')
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEERING, FEEDBACK = os.path.join(HERE, '..', 'steering.json'), os.path.join(HERE, '..', 'feedback.md')
@@ -113,7 +117,13 @@ def feedback_lines(path=FEEDBACK):
 def assign(args):
     today = dt.date.fromisoformat(args.date)
     reels, drafts = load(args.reels), load(args.drafts)
-    topics = [t for t in json.load(open(args.topics))['topics'] if t.get('archetype') != 'technique']
+    for r in reels:     # before 2026-12-13 a course reel was recorded as "agent" (the course generator): same rotation slot
+        if r.get('reel_type') == 'agent': r['reel_type'] = 'course'
+    # reel topics: basic high school Math / Physics / Chemistry marked "reel": true in topics.json; never one the learning bot
+    # has posted (--skip-topics: its posted slugs; a topic's "teaching" lists the learning-bot slugs that teach the same thing)
+    skip = {x if isinstance(x, str) else (x.get('slug') or x.get('topic')) for x in load(args.skip_topics)} if args.skip_topics else set()
+    topics = [t for t in json.load(open(args.topics))['topics'] if t.get('reel') is True and t.get('subject') in REEL_SUBJECTS
+              and t['slug'] not in skip and not set(t.get('teaching') or []) & skip]
     by_slug = {t['slug']: t for t in topics}
 
     # types: least recently sent first
@@ -213,7 +223,7 @@ def check_plan(args):
                             f'"{entry.get("shape_alt")}"); the plan says "{plan.get("shape")}"')
         if entry['topic'] and (plan.get('topic') or {}).get('slug') != entry['topic']['slug']:
             problems.append(f'reel {entry["reel_no"]} is assigned topic "{entry["topic"]["slug"]}": set plan.topic.slug to it (and teach that topic)')
-    hook = plan.get('hook') or ''
+    hook = plan.get('hook') or re.sub(r'[*_~]', '', plan.get('title') or '')   # teach reels: the claim title is the hook
     vo = ' '.join(re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', '')) for l in (plan.get('vo') or {}).get('lines', []))   # audio tags aren't words
     for r in A.get('_history', []):
         d = day(r.get('run_date'))
@@ -252,6 +262,7 @@ def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('assign'); a.add_argument('--reels'); a.add_argument('--drafts'); a.add_argument('--topics', required=True)
     a.add_argument('--date', required=True); a.add_argument('--n', type=int, default=2)
+    a.add_argument('--skip-topics', help='JSON array of the learning bot\'s posted topic slugs (teaching_posts), never assigned here')
     c = sub.add_parser('check-plan'); c.add_argument('plan_dir'); c.add_argument('assignment')
     k = sub.add_parser('check-caption'); k.add_argument('caption_file'); k.add_argument('assignment')
     args = ap.parse_args()
