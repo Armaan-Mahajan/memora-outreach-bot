@@ -6,7 +6,7 @@ import os from 'os';
 import path from 'path';
 import http from 'http';
 import { spawn, execFileSync } from 'child_process';
-import { joinLines, splitTake, SEP } from './take.mjs';
+import { joinLines, splitTake, loudness, SEP } from './take.mjs';
 
 // A fake alignment: every character takes 0.05 s; each separator is a `gap`-second pause.
 function fakeAlignment(text, gap = 0.6) {
@@ -96,7 +96,7 @@ test('tts.mjs makes one request and writes line files that fit their slices', as
   const man = JSON.parse(fs.readFileSync(path.join(dir, 'out', 'manifest.json'), 'utf8'));
   assert.deepEqual(man.lines.map(l => l.file), ['line-1.mp3', 'line-2.mp3', 'line-3.mp3']);
   assert.deepEqual(man.lines.map(l => l.at), [0, 1, 2]);
-  const parts = splitTake(a, lines, a.total);
+  const parts = splitTake(a, lines, a.total, loudness(path.join(dir, 'take.mp3')));   // as tts.mjs cuts it
   for (const [i, p] of parts.entries()) {
     const j = JSON.parse(fs.readFileSync(path.join(dir, 'out', `line-${i + 1}.json`), 'utf8'));
     assert.equal(j.text, lines[i]);
@@ -165,4 +165,21 @@ test('tts.mjs opens the take with the reel\'s tone and keeps it out of the line 
   const two = JSON.parse(fs.readFileSync(path.join(dir, 'out', 'line-2.json'), 'utf8'));
   assert.equal(one.text, lines[0]);
   assert.equal(two.alignment.characters.join(''), lines[1]);
+});
+
+// 2026-12-12: a reel's take came back with only its first line spoken, while the timings still placed lines 2-8 after
+// it. Every cut past the end of the audio was empty, and the reel went silent after line 1. A short take must stop the
+// voice step, never pass as silence.
+test('a take whose audio stops before the script ends is refused', () => {
+  const lines = ['Orbit is not zero gravity.', 'I ask for a course on orbits.', 'Eight lessons.'];
+  const a = fakeAlignment(joinLines(lines));
+  const audioEnds = a.character_end_times_seconds[lines[0].length] + 0.3;   // the audio holds line 1 only
+  assert.throws(() => splitTake(a, lines, audioEnds), /audio stops at/);
+});
+
+// The learning bot joins its lines with spaces and its takes come back whole; the newline join is the one that came
+// back cut short. Each line ends in its own punctuation, which gives the pause.
+test('lines are joined with spaces, never newlines', () => {
+  assert.ok(!joinLines(['One.', 'Two.']).includes('\n'));
+  assert.equal(joinLines(['One.', 'Two.']), 'One. Two.');
 });

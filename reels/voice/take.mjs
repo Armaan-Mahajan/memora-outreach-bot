@@ -7,7 +7,10 @@
 
 import { execFileSync } from 'child_process';
 
-export const SEP = '\n';                         // between lines in the take: a natural pause, never read aloud
+// Lines are joined with a space: each ends in its own punctuation, which gives the pause. Never a newline: on
+// 2026-12-12 an eleven_v4 take of newline-joined lines came back with only line 1 spoken (the learning bot's
+// space-joined takes come back whole).
+export const SEP = ' ';
 const PAD_IN = 0.15, PAD_OUT = 0.3;              // silence kept before / after each line's speech, where the pause allows
 const SNAP = 0.1;                                // how far past the timings a cut may move to find the quietest point
 
@@ -39,6 +42,9 @@ export function splitTake(alignment, texts, total, env) {
     return { first: mine[0], last: mine.at(-1) };
   });
   const cuts = span.map(({ first, last }) => ({ start: S[first], end: E[last] }));
+  // a take cut short: the timings place lines past the end of the audio, and every cut there would be silence
+  cuts.forEach((c, i) => { if (c.end > total + 0.25) throw new Error(`the take's audio stops at ${total.toFixed(2)} s, ` +
+    `but line ${i + 1} is timed to ${c.end.toFixed(2)} s: ElevenLabs returned a short take (the reel would go silent there)`); });
   const bounds = cuts.slice(1).map((n, i) => {      // the cut between line i+1 and line i+2
     const c = cuts[i], mid = (c.end + n.start) / 2;
     if (!env) return mid;
