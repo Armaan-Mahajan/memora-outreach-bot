@@ -11,7 +11,8 @@ const Arrow: React.FC<{ size: number }> = ({ size }) => (
 const Lock: React.FC = () => <svg width="16" height="18" viewBox="0 0 16 18"><rect x="2" y="8" width="12" height="9" rx="2" fill="#a1a1aa" /><path d="M5 8V5.5a3 3 0 0 1 6 0V8" stroke="#a1a1aa" strokeWidth="2" fill="none" /></svg>;
 const FF: React.FC = () => <svg width="28" height="20" viewBox="0 0 30 22"><path d="M1 1 L14 11 L1 21Z M15 1 L28 11 L15 21Z" fill="#fff" /></svg>;
 
-export type WindowLayout = { w?: number; midY?: number; hMax?: number; chrome?: boolean; url?: string; radius?: number; glow?: boolean };
+/** cursor: false for footage whose recording already shows one (the drawn cursor would double it) */
+export type WindowLayout = { w?: number; midY?: number; hMax?: number; chrome?: boolean; url?: string; radius?: number; glow?: boolean; cursor?: boolean };
 /** cached camera/cursor plan for this recording at this window size */
 export const useDirection = (R: Resolved, w: number, hMax: number) => {
   const { fps } = useVideoConfig(); const evs = R.footage.events.events; const t0 = evs.find(e => e.type === 'rec_start')!.t;
@@ -23,7 +24,7 @@ export const useDirection = (R: Resolved, w: number, hMax: number) => {
  * Window top-center sits at midY − h/2; its height grows as the camera zooms (up to hMax).
  */
 export const AppWindow: React.FC<{ R: Resolved; id: string; layout?: WindowLayout; intro?: number }> = ({ R, id, layout = {}, intro = 0.3 }) => {
-  const { w = 920, midY = 950, hMax = 1100, chrome = true, url = 'the-memora.com', radius = 26, glow = false } = layout;
+  const { w = 920, midY = 950, hMax = 1100, chrome = true, url = 'the-memora.com', radius = 26, glow = false, cursor = true } = layout;
   const f = useCurrentFrame(); const { fps } = useVideoConfig(); const s = seg(R, id);
   if (s.kind !== 'footage') throw new Error(`AppWindow needs a footage segment, "${id}" is a ${s.kind}`);
   const D = useDirection(R, w, hMax);
@@ -59,7 +60,7 @@ export const AppWindow: React.FC<{ R: Resolved; id: string; layout?: WindowLayou
       {ripple && (() => { const q = (clipT - ripple.t) / 0.45, r = 10 + 38 * (1 - Math.pow(1 - q, 3));
         return <div style={{ position: 'absolute', left: px(ripple.x) - r, top: py(ripple.y) - r, width: 2 * r, height: 2 * r, borderRadius: '50%',
           border: `3px solid ${C.violetL}`, background: `${C.violetL}22`, opacity: 0.85 * (1 - q) }} />; })()}
-      <div style={{ position: 'absolute', left: px(cur.x) - 2, top: py(cur.y) - 2, opacity: cur.opacity }}><Arrow size={size} /></div>
+      {cursor && <div style={{ position: 'absolute', left: px(cur.x) - 2, top: py(cur.y) - 2, opacity: cur.opacity }}><Arrow size={size} /></div>}
     </div>
     {chip > 0 && <div style={{ position: 'absolute', top: top - CH - 72, right: X + 6, opacity: chip, transform: `translateY(${(1 - chip) * -10}px)`, display: 'flex', alignItems: 'center', gap: 12,
       padding: '12px 22px', borderRadius: 999, background: 'rgba(16,16,20,.85)', border: '1.5px solid #ffffff2e', color: '#fff', fontSize: 30, fontWeight: 600 }}><FF />Sped up</div>}

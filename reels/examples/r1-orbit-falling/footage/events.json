@@ -1,0 +1,12 @@
+{"events": [
+ {"type": "rec_start", "t": 0},
+ {"type": "click", "target": "generate", "t": 4.4},
+ {"type": "speed", "t": 4.5, "F": 3},
+ {"type": "results_open", "t": 4.5},
+ {"type": "course_gen_done", "t": 14.3},
+ {"type": "speed", "t": 14.45, "F": 1},
+ {"type": "card_open", "t": 14.5},
+ {"type": "click", "target": "card", "t": 15.7},
+ {"type": "lesson_open", "t": 18.5},
+ {"type": "rec_end", "t": 22.1}
+]}

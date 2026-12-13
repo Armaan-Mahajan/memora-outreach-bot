@@ -1,0 +1,135 @@
+{
+ "slug": "r1-orbit-falling",
+ "feature": "course",
+ "shape": "build-up",
+ "seconds": [
+  50,
+  70
+ ],
+ "topic": {
+  "topic": "Orbits: falling, not floating",
+  "subject": "Physics",
+  "level": "upper"
+ },
+ "kicker": "Orbits",
+ "title": "Orbit is *falling*",
+ "subtitle": "you just keep missing the ground",
+ "reveal": "Falling, *forever*",
+ "timeline": [
+  {
+   "id": "hook",
+   "kind": "scene",
+   "dur": "fit",
+   "min": 3
+  },
+  {
+   "id": "ask",
+   "kind": "footage",
+   "from": "rec_start",
+   "to": "card_open",
+   "max": 7
+  },
+  {
+   "id": "turn",
+   "kind": "footage",
+   "from": "card_open",
+   "to": "rec_end"
+  },
+  {
+   "id": "teach",
+   "kind": "scene",
+   "dur": "fit"
+  },
+  {
+   "id": "outro",
+   "kind": "scene",
+   "dur": 3
+  }
+ ],
+ "vo": {
+  "voice": "Justin Case",
+  "tone": "matter-of-fact",
+  "lines": [
+   {
+    "id": "hook",
+    "text": "Astronauts in orbit aren't floating. They're falling, the whole time.",
+    "at": "seg:hook+0.3",
+    "shows": "the station circling the Earth on its amber orbit, title card"
+   },
+   {
+    "id": "ask",
+    "text": "So I asked Memora to teach me orbits.",
+    "at": "seg:ask+0.2",
+    "shows": "the orbits prompt typed into Memora Agent, Generate"
+   },
+   {
+    "id": "ask2",
+    "text": "It wrote me a whole course.",
+    "at": "next",
+    "shows": "the course outline building, sped up"
+   },
+   {
+    "id": "turn",
+    "text": "Now that I've learnt it from Memora, let me take you through it.",
+    "at": "seg:turn+0.1",
+    "shows": "the course's flashcard flips, then lesson 1.2 Why Astronauts Float"
+   },
+   {
+    "id": "gravity",
+    "text": "Up at the space station, gravity is still about ninety percent as strong.",
+    "at": "seg:teach+0.3",
+    "shows": "Earth with the station's height marked, readout 90% and 8.7 m/s²"
+   },
+   {
+    "id": "cannon",
+    "text": "Picture a cannon on a mountain that high, firing sideways.",
+    "at": "next",
+    "shows": "a mountain rises to the station's height, a cannon on top"
+   },
+   {
+    "id": "slow",
+    "text": "Fire it slowly, and the ball curves down and lands.",
+    "at": "next",
+    "shows": "the 3 km/s shot curves down and lands close by"
+   },
+   {
+    "id": "faster",
+    "text": "Faster, and it lands further round.",
+    "at": "next",
+    "shows": "the 5 and 6.5 km/s shots land further round the Earth"
+   },
+   {
+    "id": "curve",
+    "text": "But the Earth is round, so the ground curves away beneath it.",
+    "at": "next",
+    "shows": "camera swings round; the ground curving away under the last shot"
+   },
+   {
+    "id": "fast",
+    "text": "At about eight kilometres a second, it curves away as fast as the ball falls.",
+    "at": "next",
+    "shows": "the 7.7 km/s shot goes all the way round, speed readout"
+   },
+   {
+    "id": "payoff",
+    "text": "So it's falling, and it never lands. That's an orbit.",
+    "at": "next",
+    "shows": "the full circle glows amber: Falling, forever"
+   }
+  ]
+ },
+ "thumbnail": {
+  "seg": "hook",
+  "at": 0.5
+ },
+ "beats": [
+  {
+   "ev": "click:generate",
+   "region": "WIDE"
+  },
+  {
+   "ev": "click:card",
+   "region": "WIDE"
+  }
+ ]
+}

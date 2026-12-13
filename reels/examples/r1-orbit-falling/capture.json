@@ -1,0 +1,31 @@
+{
+ "name": "r1-orbit-falling",
+ "start_url": "/agent",
+ "viewport": {"w": 1320, "h": 860},
+ "speed": {"normal": 11, "fast": 3},
+ "steps": [
+  {"do": "pause", "ms": 900},
+  {"do": "click", "target": {"css": "textarea"}, "as": "textarea"},
+  {"do": "type", "text": "Physics: orbits and gravity — why astronauts float, orbital speed, geostationary orbits"},
+  {"do": "pause", "ms": 450},
+  {"do": "click", "target": {"css": "button:has(svg.lucide-zap)"}, "as": "generate"},
+  {"do": "speed", "k": "fast", "x": 3},
+  {"do": "wait", "for": {"css": "[role=dialog]"}, "mark": "results_open"},
+  {"do": "wait", "for": {"enabled": {"role": "button", "name": "Proceed"}}},
+  {"do": "scroll", "to": "bottom", "ms": 1800},
+  {"do": "click", "target": {"role": "button", "name": "Proceed"}, "as": "proceed"},
+  {"do": "scroll", "to": "top", "ms": 6000},
+  {"do": "wait", "for": {"text": "Course generated"}, "mark": "course_gen_done"},
+  {"do": "speed", "k": "normal"},
+  {"do": "click", "target": {"text": "Click to redirect"}, "as": "toast_link", "expect_url": "/agent/viewer/", "cut": true, "settle": 700},
+  {"do": "wait", "for": {"css": "#content-viewer >> text=\"Does gravity switch off\""}, "mark": "card_open"},
+  {"do": "pause", "ms": 1200},
+  {"do": "click", "target": {"css": "#content-viewer [class*='flipCardInner']"}, "as": "card"},
+  {"do": "pause", "ms": 2600},
+  {"do": "click", "target": {"css": "button:has-text(\"Why Astronauts Float\")"}, "as": "sidebar"},
+  {"do": "wait", "for": {"css": "#content-viewer >> text=\"1.2 – Why Astronauts Float\""}, "cut": true, "settle": 900, "mark": "lesson_open"},
+  {"do": "pause", "ms": 1400},
+  {"do": "scroll", "dy": 380, "ms": 1200},
+  {"do": "pause", "ms": 1200}
+ ]
+}
