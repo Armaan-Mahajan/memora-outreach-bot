@@ -1,49 +1,80 @@
-# KIT — writing a planned reel
+# KIT — writing a teach reel
+
+Every outreach reel is a teach reel (REELS-RUNBOOK.md "The reel"): hook → ask Memora → the app generates → turn → teach →
+outro. The hook and the teach part use the learning bot's kit (`../../teach`, a copy of memora-teaching-bot's kit kept in
+step by `remotion/tools/sync_teach.sh`); the app part is the real recording. `reels/examples/r1-orbit-falling/` is a
+complete example of every file below.
 
 A planned reel is a folder `~/reels-run/plans/<slug>/`:
 
 | File | What it is |
 |---|---|
-| `plan.json` | type, topic, length target, timeline, voiceover, camera beats |
+| `plan.json` | feature, topic, shape, title block, length, timeline, voiceover |
+| `compute.py` → `data.json` | every number and every path or shape the teach part shows, computed and asserted (see Accuracy) |
 | `capture.json` | the recording script the runner plays against the demo app (APP-MAP.md has the pages and selectors) |
-| `content/*.json` | optional: what the app "generates" on camera (flashcards.json / quiz.json / course.json) |
-| `Reel.tsx` (+ any `./*.tsx`) | the reel's own Remotion code, built from the kit |
+| `content/*.json` | what the app "generates" on camera: `course.json`, `quiz.json` or `flashcards.json`, matching `feature` |
+| `Reel.tsx` (+ any `./*.tsx`) | the reel's own Remotion code: `<TeachReel>` around a 3D teach scene and the app windows |
 
-`plan.sh validate <slug>` checks all of it offline in seconds. Run it after every edit.
+`plan.sh validate <slug>` runs `compute.py` and checks all of it offline in seconds. Run it after every edit.
 
 ## plan.json
 ```json
 {
- "slug": "r2-adaptive-forces-run",         // = folder name; starts with the assigned reel number r<n>-
- "feature": "adaptive",                    // agent | quiz | flashcards | autopilot | overview | adaptive
- "topic": {"slug": "<assigned topic slug>", "subject": "Physics", "topic": "Forces and motion", "level": "younger"},  // slug: agent/quiz/flashcards
- "shape": "walkthrough",                   // today's assigned shape (see Shapes); "shape_alt" only if the reel truly can't take it
- "format": "one line: how this reel plays its shape, and why it suits it",
- "hook": "the first words / on-screen line",
- "seconds": [25, 45],                      // the final length must land inside (15-60)
+ "slug": "r1-orbit-falling",               // = folder name; starts with the assigned reel number r<n>-
+ "feature": "course",                      // course | quiz | flashcards (the assigned one)
+ "shape": "build-up",                      // the assigned shape (see Shapes)
+ "topic": {"slug": "<assigned topic slug>", "topic": "Orbits: falling, not floating", "subject": "Physics", "level": "upper"},
+ "seconds": [50, 70],                      // inside 45-75; the final length must land inside
+ "kicker": "Orbits",                       // the title block: a small caps topic word,
+ "title": "Orbit is *falling*",            //   a claim (never a question; *word* is the highlight),
+ "subtitle": "you just keep missing the ground",   // an italic line under it,
+ "reveal": "Falling, *forever*",           //   and what the title becomes at the payoff (optional)
  "timeline": [
-  {"id": "hook", "kind": "scene", "dur": 2.8},                                   // a designed scene, fixed length
-  {"id": "run",  "kind": "footage", "from": "ff_start", "to": "ff_end", "max": 4}  // a slice of the recording between two anchors;
-                                                                                 // "max": at most 4 reel seconds (plays faster to fit, ≤ 6×)
+  {"id": "hook",  "kind": "scene", "dur": "fit", "min": 3},       // "fit": as long as its lines need (+0.6 s), at least min
+  {"id": "ask",   "kind": "footage", "from": "rec_start", "to": "card_open", "max": 7},   // the app generating; max = at most 7 s
+  {"id": "turn",  "kind": "footage", "from": "card_open", "to": "rec_end"},               // one thing from what it generated
+  {"id": "teach", "kind": "scene", "dur": "fit"},                 // the lesson; more teach_… scenes may follow
+  {"id": "outro", "kind": "scene", "dur": 3}
  ],
- "thumbnail": {"seg": "run", "at": 0.8},    // the cover + Shorts thumbnail: a FOOTAGE segment, how far through it (see Thumbnail)
- "thumbnail_alt": {"seg": "run", "at": 0.45}, // optional second choice, also footage
- "beats": [{"ev": "results_open", "region": "box"}],   // optional camera framing (see Beats)
- "vo": {"voice": "Lucan Rock", "lines": [
-   {"text": "…", "at": "seg:hook+0.2", "shows": "the hook title"},       // seconds after a segment starts
-   {"text": "…", "at": "ev:results_open+0.3", "shows": "results: 7 of 10, two cards marked to review"},  // a recording moment
-   {"text": "…", "end": "end-1.2", "shows": "the outro with the-memora.com"}  // ends 1.2 s before the reel does
+ "thumbnail": {"seg": "hook", "at": 0.5},  // the cover: a hook or teach frame (see Thumbnail)
+ "beats": [{"ev": "click:card", "region": "WIDE"}],   // optional camera framing for the footage (see Beats)
+ "vo": {"voice": "Justin Case", "tone": "matter-of-fact", "lines": [
+   {"id": "hook",   "text": "Astronauts in orbit aren't floating. They're falling, the whole time.", "at": "seg:hook+0.3", "shows": "…"},
+   {"id": "ask",    "text": "So I asked Memora to teach me orbits.", "at": "seg:ask+0.2", "shows": "…"},
+   {"id": "turn",   "text": "Now that I've learnt it from Memora, let me take you through it.", "at": "seg:turn+0.1", "shows": "…"},
+   {"id": "gravity","text": "Up at the space station, gravity is still about ninety percent as strong.", "at": "seg:teach+0.3", "shows": "…"},
+   {"id": "cannon", "text": "Picture a cannon on a mountain that high, firing sideways.", "at": "next", "shows": "…"},
+   {"id": "payoff", "text": "So it's falling, and it never lands. That's an orbit.", "at": "next", "shows": "…"}
+   // "id": required, lowercase, unique: the scene times itself by it (B.line('cannon')).
+   // "at": "seg:<id>+s" (seconds into a segment), "ev:<anchor>" (a recording moment), or "next" (0.15 s after the line before)
    // "shows" (required): what is on screen while the line is spoken, specifically (see Narrate the screen)
  ]}
 }
 ```
+`validate` (plan/teach_rules.py) holds the reel to the format:
+- the timeline is `hook`, optional `ask_…` scenes, `ask` (footage), `turn` (footage), one or more `teach…` scenes, `outro`;
+- line 1 is in the hook and is a claim, not a question; the title is a claim too;
+- an `ask` line asks Memora in the first person ("I asked Memora…"), and the `turn` line names Memora;
+- the line with id `payoff` is in the teach part and calls back to line 1 or the title (shares its key words);
+- every number said outside the ask and turn lines is in `data.json` and in `content/` (spelled-out numbers count);
+- 5-20 lines, ≤ 1000 characters, 45-75 s; the shape's own check (see Shapes).
+
 **Anchors** name a moment in the recording: `rec_start`, `rec_end`, any `mark` you put on a capture step, or `click:<as>`;
 then optional `#n` (n-th occurrence) and `+s`/`-s`. `resolve_plan.py` lists the known anchors when one is wrong.
-**`max`** caps a footage segment's length: a longer slice plays faster to fit (frames dropped, up to 6×; beyond that `check` fails —
-record that stretch faster with `speed` instead). Use it for fast-forwards; combine with `speed: fast` (x 8-12) in the capture so
-little needs dropping.
-**Narrate the screen.** Every voice line is about what the viewer sees **while it's spoken**: the thing just typed, the
-number that just appeared, the card that just flipped, said specifically ("it split photosynthesis into nine lessons", not
+**`max`** caps a footage segment's length: a longer slice plays faster to fit (frames dropped, up to 6×; beyond that `check`
+fails: record that stretch faster with `speed` instead). The app part is a bridge: keep `ask` + `turn` to about 12-16 s.
+
+## Accuracy: compute.py
+`compute.py` (plain Python 3, standard library only) works out every number the reel says or shows and every path, curve or
+shape the teach scene draws, **asserts each claim** (`sys.exit` with the claim on failure) and writes `data.json` next to
+itself. `plan.sh validate` runs it first; a failed assert stops the plan. The scene imports `./data.json` and draws from it;
+it never hard-codes a number, a coordinate list or a label with a number in it. Round the way the voice says it ("about
+ninety percent" → assert `round(x, -1) == 90`) and keep the exact value beside it. Write each claim as one line in
+`data["claims"]`, so the fact-check subagent can read what was checked.
+
+**Narrate the screen.** Every voice line is about what the viewer sees **while it's spoken**: in the app part, the thing
+just typed, the outline that just appeared, the card that just flipped; in the teach part, the shape that just moved, the
+number that just appeared, said specifically ("it split photosynthesis into nine lessons", not
 "it builds a whole course"). Never a line about how useful the app is, how the viewer will feel, or what it "helps you" do.
 Each line's `"shows"` says what's on screen then; `check` renders a frame 60% through every line (`line-<n>.jpg`, `lines.jpg`)
 and lists them beside the `shows` (`lines.txt`). In stage 6 each frame must show what its line and `shows` say.
@@ -96,7 +127,8 @@ Limits, because the audience is 13–18 and every word goes out on Memora's acco
 - **Cynical about the grind, never about learning**: no "school is pointless", no "you'll fail anyway", no hopelessness.
 - **Jokes don't make claims.** Nothing about what Memora does beyond what's on screen, and no invented facts or numbers
   (the textbook line is a shrug, not a statistic). The content rules below still apply word for word.
-- The ending stays a plain sign-up line; a dry one is fine ("It's free. Sign up, or keep rereading the same page.").
+- In the teach part the dryness is about the idea, never the facts: understate the surprising result and let the picture
+  do the work. The voice ends on the payoff; the sign-up line is on the end card.
 
 **Tone.** One tone for the entire reel. The voiceover is spoken as one take, and the plan names its tone once, as
 `vo.tone`: `matter-of-fact` (the default), `deadpan`, `dry` or `flat`. The voice is told it once, at the start of the
@@ -107,38 +139,29 @@ whole script, say which in the report, and if Armaan hears the tone overacted, c
 (`plan.sh voice <slug>`). Tags are never shown or counted: captions, timing, word counts and the history drop them.
 
 **Shapes.** `history.py assign` gives each reel a shape (least recently used first, none repeated on a day) and a fallback
-`shape_alt`; `check-plan` holds the plan to them. The shape is the arc; type, angle, look and words are still yours.
+`shape_alt`. They are the learning bot's shapes, and they shape the **teach** part; hook, ask and turn stay as above.
 
-| shape | the arc | `validate` checks |
+| shape | the arc of the teach part | `validate` checks |
 |---|---|---|
-| `cold-open` | No intro. The reel opens on the app mid-action and the first line drops you into it ("okay, it's writing lesson three"); what it is comes after. | the timeline starts on footage |
-| `question` | Opens on a question a student actually asks ("how do I revise a whole topic tonight?"); the footage answers it. | line 1 ends with "?" |
-| `walkthrough` | First person, as it happens: "I type this, I hit generate, it gives me…". One line per action. | ≥ 2 lines in the first person |
-| `reaction` | The narrator reacts to what appears as it appears: short, specific, surprised ("wait, nine lessons?"). | ≥ 2 lines of ≤ 6 words |
-| `mistake` | Starts from getting something wrong (a missed card, a wrong answer) and shows what the app does with it. | — |
-| `challenge` | Gives the viewer something to try against the reel ("get this before I flip it") and pays it off on screen. | line 1 or 2 says "you" |
+| `puzzle` | Pose the question the picture answers, then let the picture answer it. | the first or second teach line ends with "?" |
+| `build-up` | Build the idea in small steps, each one a change on screen, to the payoff. | — |
+| `wrong-guess` | Say the tempting wrong answer first, show why it fails, then the right one. | a teach line in the first half marks it `~wrong~` |
+| `picture-first` | Show the picture almost alone first, then explain what you just saw. | the first two teach lines ≤ 12 words together |
+| `backwards` | Start from the result and work back to why. | — |
 
-**Voice**: 2-10 lines, ≤ 600 characters. **Budget 2.4 words per second** (the roster voices on eleven_v4 measure 2.4-2.6;
-estimating faster is how lines end up ~25% too long). `validate` prints each line's estimate. Overlapping lines are pushed later;
-if the words outrun the picture the last segment is held up to 3 s, beyond that `check` fails: cut words or lengthen a segment.
-Every reel keeps ≥ 1 s of picture after the last word.
-**Thumbnail**: one frame of the reel is the Instagram cover **and** the YouTube Shorts thumbnail, and it **always shows the
-app in action**: a frame from a **footage** segment, at a moment the app is visibly doing something (an answer just
-marked, a card flipped, a course outline appearing, results open, a prompt half typed), never a designed scene, an empty
-page or the untouched first screen. The hook is laid over that frame automatically, on the cover only (the video itself is
-unchanged), in a panel at the top of the grid crop; set `"title": false` only if the frame already shows the hook. `check`
-renders it at full 1080×1920 without captions (`thumbnail.jpg`, and `thumbnail-alt.jpg` from `thumbnail_alt`), and
-`finish` delivers it as `<date>-reel <n>-thumbnail.jpg`.
-- `validate` refuses a thumbnail on a scene segment; `check` (resolve_plan.py) also refuses a frame before the recording's
-  first click, typing, key press or mark. Leave `thumbnail` out and it lands 1 s after the last action in the first
-  footage segment that has one, which is usually right; pick the moment yourself when a later one says more.
-- Keep the app window clear of the title panel (y ~280–500): the usual `midY: 950` does.
-- Instagram's profile grid crops the cover to **3:4** (1080×1440, centred: y 240–1680). On that frame keep the hook text
-  between **y 260 and 1660**; `check` fails if text-like ink (near-white) sits outside the crop (`plan/thumb_check.py`).
-- The frame must be ≥ 0.5 s after its segment starts and ≥ 0.4 s before it ends (entrances and cuts would show two states at
-  once); `check` names the allowed range of `at` if not.
-- Look at `thumbnail.jpg` and `thumbnail-grid.jpg` in stage 6: the app mid-action and readable at grid size, the hook
-  panel not covering what the app is doing, no half-faded word, no empty window, no "Sped up" chip.
+**Voice**: 5-20 lines, ≤ 1000 characters, every line with an `id`. **Budget 2.4 words per second** (the roster voices on
+eleven_v4 measure 2.4-2.6); `validate` prints each line's estimate and refuses a script that leaves under ~6 s of the reel
+without words (the app's own moments and the outro need them). Time the teach lines with `"next"` and the teach scene grows
+to fit them (`"dur": "fit"`), so the picture and the voice never fight over length.
+
+**Thumbnail**: one frame is the Instagram cover **and** the YouTube Shorts thumbnail: the **payoff picture** with the title
+block, exactly as the hook shows it (the hook is the teach scene frozen at `show`), plus a "Made with Memora" chip.
+`"thumbnail": {"seg": "hook", "at": 0.5}` is the usual pick; a `teach…` frame is allowed when a moment there says more
+(`validate` refuses footage frames). `check` renders it at 1080×1920 without captions (`thumbnail.jpg`).
+- Make the payoff picture worth a cover: the whole idea in one frame (the orbit closed and glowing, the shape complete,
+  the arrows that explain it), big, high-contrast, not an empty stage or a half-built shape.
+- Instagram's grid crops the cover to **3:4** (y 240–1680): keep text between y 260 and 1660 (`plan/thumb_check.py`).
+- In stage 6, look at `thumbnail.jpg` and `thumbnail-grid.jpg`: title readable at grid size, the picture readable on its own.
 
 **Beats** (optional): the automatic camera frames typing (a read-zoom on the field, released 0.7 s after the typing ends unless
 another shot takes over), the Agent flow, and results pages. In the Agent flow the outline and the build are framed as the
@@ -154,49 +177,64 @@ wouldn't (a results panel, a chart, a card). `region` is one of:
 `check` measures every beat against the real recording and **fails if the camera would settle on an empty area**.
 
 ## capture.json
-`{"name": "<slug>", "start_url": "/autopilot", "viewport": {"w": 1320, "h": 860}, "steps": [...]}`
+`{"name": "<slug>", "start_url": "/agent", "viewport": {"w": 1320, "h": 860}, "steps": [...]}`
 Steps: `pause {ms ≤ 5000}` · `hover {target}` · `click {target, as?, expect_url?, cut?}` (cut: edit out the wait for the next page) · `type {text}` (≤ 180 chars total) ·
 `wait {for: {load|url|enabled|css|role+name|text}, cut?}` · `press {key, times?}` · `scroll {dy | to: "top"|"bottom", ms}` (scrolls the
 open dialog if there is one, else the main scroll area; `to` goes exactly to that end) · `speed {k: fast|normal, x?}` ·
 any step can carry `"mark": "name"` (plus `"box": <target>` to record where an element is, for a `"box"` beat). Start URL per
-type is checked (`validate_capture.py`).
+feature is checked (`validate_capture.py`: `/agent`, `/quizzes`, `/flashcards`).
 The recorder is frame-stepped: animations are smooth at any speed, the real mouse glides to each target, a missing target fails
 in 20 s. Recording is slow in real time (roughly 10-13× the clip length: every frame is a lossless screenshot), so keep scripts purposeful.
 
 ## Reel.tsx
 ```tsx
-import React from 'react';
-import { ReelShell, Seg, AppWindow, Ground, Glow, Grad, Logo, Panel, Steps, C, TYPE, SAFE, useT, enter, exit, typed, rand, seg, mark, type Resolved } from '../../kit';
+import React, { useMemo } from 'react';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AppWindow, Seg, TEACH_WINDOW, TeachReel, teachVo, type Resolved } from '../../kit';
+import { Stage3D, Ball, Tube, Solid, Halo, C, beats, enter, move, orbitCam } from '../../teach';
+import D from './data.json';
+
+const Scene: React.FC<{ R: Resolved }> = ({ R }) => {
+  const t = useCurrentFrame() / useVideoConfig().fps;          // reel seconds: the scene runs on the reel's clock
+  const B = useMemo(() => beats(teachVo(R)), [R]);             // B.line('cannon'), B.lineEnd(id), B.word(id, 'eight')
+  return <AbsoluteFill>
+    <Stage3D P={{ cx: 540, cy: 835, unit: 300 }} cam={tt => orbitCam({ az: 0.2 * Math.sin(0.13 * tt), el: 0.1, framing: 2.75 })}>
+      <Ball at={[0, 0, 0]} r={300} color={C.blue} />
+      {/* …solids and tubes from D, each change keyed to a line: enter(t, B.line('slow'), 0.4)… */}
+    </Stage3D>
+  </AbsoluteFill>; };
+
 export default function Reel({ R }: { R: Resolved }) {
-  return <ReelShell R={R}>                       {/* black ground, font, voice + music + sfx, captions */}
-    <Ground pattern="grid" />
-    <Seg R={R} id="hook">…your scene…</Seg>        {/* children only render during that segment; useT() = seconds into it */}
-    <Seg R={R} id="run"><AppWindow R={R} id="run" layout={{ url: 'the-memora.com/flashcards', midY: 950 }} /></Seg>
-  </ReelShell>; }
+  const B = beats(teachVo(R));
+  const win = { ...TEACH_WINDOW, url: 'the-memora.com/agent' };
+  return <TeachReel R={R} scene={<Scene R={R} />} show={B.line('payoff') + 1.2} reveal={{ at: B.line('payoff') }}>
+    <Seg R={R} id="ask"><AppWindow R={R} id="ask" layout={win} /></Seg>
+    <Seg R={R} id="turn"><AppWindow R={R} id="turn" layout={win} /></Seg>
+  </TeachReel>; }
 ```
-- `AppWindow` = the real recording in a browser frame, with the automatic camera, drawn cursor, click ripples and the
-  "Sped up" chip (shown exactly while the recording ran fast). `layout`: `w` (920), `midY` (950), `hMax` (1100), `chrome`, `url`, `glow`.
-- `Ground` (`dots` | `grid` | `cross` | `plain`), `Glow`, `Grad` (gradient text), `Panel`, `Logo`, `Steps` (step tracker).
-- Motion: `useT()`, `enter(t, start, dur)`, `exit(t, end, dur)`, `typed(text, t, start, cps)`, `rand(seed)`, `easeOut`, `easeInOut`.
-- `RunProgress` — a progress bar in the app's style pinned at the top of the reel, counting the recording's own clicks:
-  `<RunProgress R={R} count={['correct','incorrect']} total={10} label="…" tally={{ correct: '✓', incorrect: '✗' }} />` (top level,
-  not inside a `<Seg>`; it shows while those clicks are on screen). Don't put another label at the top while it shows.
-- Click and typing sounds are automatically silent while the recording ran sped up.
-- Music is automatic: `ReelShell` plays the Memora backing track (kit/Music.tsx), ducked under the voice, with its
-  last chord landing as the last segment (the outro) starts. Don't add other music or change the track or its levels.
-- `mark(R, 'results_open')` = reel time of a recording event (to sync scene graphics with the footage).
-- `ReelShell` props: `captions={{ y, variant: 'pill' | 'lower' }}` or `false` (only if the words are shown another way);
-  `sfx=[{ at, kind: 'click'|'key'|'done'|'whoosh' }]` in reel seconds (clicks and typing in footage already have sound).
-- **Outro:** end on a screen that shows `the-memora.com` as text (lint checks for it). The voice over it closes with a
-  sign-up line ("Sign up free."), never the address itself (lint rejects "the-memora.com" / "memora dot com" in `vo`).
-- Tokens: `C` colors, `TYPE` sizes (nothing under 26 px), `SAFE` (keep text between y 220 and 1590: Instagram covers the rest).
+- **`<TeachReel>`** puts the parts together: the hook (the scene frozen at `show`, leaning in, under the title block and
+  line 1), the app part (its children: one `<Seg>` + `<AppWindow>` per footage segment), the teach part (the scene, live),
+  the captions, the corner mark, the end card at the outro, voice, music and sounds. `show` = the reel second of the payoff
+  picture (inside the teach part, so after the payoff line has drawn it); `reveal.at` = when the title turns into `reveal`;
+  `endLine` = the end card's sign-up line (default "Sign up free. Learn anything this way."); `sfx` = extra sounds.
+- **The scene** is the learning bot's kind of code (its FORMAT.md is the long guide): a component that reads
+  `useCurrentFrame()` and draws with `../../teach`: `Stage3D` (camera `'flat'`, an orbit `{az, el, framing, target}`, or a
+  function of time), `Solid` (an extruded 2D outline), `Tube` (a path), `Ball`, `Arrow3D`, `Surface`, `project(cam, point)` to
+  pin DOM labels to 3D points, `Halo` (the payoff's glow), `C` colours, `enter` / `move` / `easeInOut`. World units are
+  plane units; `P.unit` px per unit. Key **every** change to the voice with `B.line(id)` / `B.word(id, w)`, never to
+  hand-picked seconds: with the real take the same calls return the real times.
+- The scene is rendered at the top of the reel, not inside a `<Seg>`, so its frame is the reel's frame. Keep the stage
+  between the title block and the captions (y ≈ 520–1330) and text inside `SAFE`.
+- `TEACH_WINDOW` places the app window between the title band and the captions; add `cursor: false` only for footage that
+  already shows a cursor.
+- The voice never reads the address; the end card shows it.
 
-`lint_reel.py` enforces: only `react`, `remotion`, `../../kit` and local imports; no network, timers, effects, randomness or
-dates (frames render out of order — everything is a pure function of time); every timeline segment has a `<Seg>`, every footage
-segment an `<AppWindow>` — each segment id must appear in the code as a string literal (`id="run"`, or listed in an array you
-map over: `{['open', 'run'].map(id => <Seg R={R} id={id} key={id}>…)}`); no urgency copy, no user/scale counts.
+`lint_reel.py` enforces: only `react`, `remotion`, `../../kit`, `../../teach`, `./data.json`, `./resolved.json`,
+`./content/*.json` and local imports; no network, timers, effects, randomness or dates (frames render out of order:
+everything is a pure function of time); `<TeachReel` and `<Stage3D` present; every footage segment has a `<Seg>` and an
+`<AppWindow>`, its id as a string literal; no urgency copy, no user or scale counts.
 
-## Agent courses (`content/course.json`)
+## Courses (`content/course.json`)
 Plan a real-sized course: **7-9 nodes**, even if the reel only opens the first two or three (nodes after the first generate in
 parallel, so the build takes no longer on camera). Author `node_content` for at least the first 3 nodes (and any node the reel
 opens); the rest get a key-concept outline from the demo app. `expected_tokens` and `structure.error` are optional (install fills

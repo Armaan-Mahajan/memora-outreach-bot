@@ -6,7 +6,12 @@ each reel is posted as an Instagram Reel **and** a YouTube Short (the same 1080�
 
 **You are the planner.** Each reel is planned by you, at run time: what to show, in what order, what the voice says, how the edit
 looks. `reels/plan.sh` does the mechanical work (recording the real demo app, voice, checking, rendering) and refuses anything
-outside the rules. There are no templates: two reels of the same type should not look like the same reel with the words swapped.
+outside the rules. There are no templates: two reels of the same feature should not look like the same reel with the words swapped.
+
+Every reel is a **teach reel** (2026-12-13 rework): it teaches one basic high-school idea the way the learning bot
+(memora-teaching-bot) does, with the same hook and the same 3D look, and Memora is the bridge in the middle. The voice asks
+Memora about the topic, the real app generates something for it, then "Now that I've learnt it from Memora, let me take you
+through it…" and the rest is the lesson. `reels/examples/r1-orbit-falling/` is a complete worked example; read it.
 
 Creative freedom stops at facts and safety. Every claim must be true of the product and visible in the reel. If something goes
 wrong that this runbook doesn't cover, stop and report. Posting nothing is better than posting something wrong.
@@ -21,33 +26,50 @@ write their Instagram and YouTube text (see "After review").
 ## Which reels today — and never repeating a posted one
 Every reel sent for review is recorded in the `outreach_reels` table (memora-outreach Supabase) with its type, topic, hook and
 voiceover, and Armaan's verdict (approved = posted, or rejected). Today's reels come from that history, not from guesswork:
-- **`reels/plan/history.py assign`** picks today's 2 types (the ones sent least recently, so all six come round every three
-  runs) and, for agent / quiz / flashcards reels, the topic: never one posted in the last 90 days (as a reel or as a single-image
-  or slideshow post), never one sent for review in the last 14 days, least recently used first, levels alternating, no two
-  reels on the same subject. **Use its assignment as given** — it's the cheapest, most reliable layer against repeats.
-- Its `recent_by_type` lists the last reels of each of today's types (hook, format, topic, verdict). Read them before planning:
-  today's reel must take a **different angle**, not reword an old one. This matters most for autopilot / overview / adaptive
-  reels, which show the same demo screens every time.
+- **`reels/plan/history.py assign`** picks today's features (`course`, `quiz`, `flashcards`, the ones sent least recently, so
+  they rotate) and each reel's topic and shape. Topics are the `topics.json` entries marked `"reel": true` (Math, Physics,
+  Chemistry; basic high-school ideas): never one posted in the last 90 days (as a reel or as a single-image or slideshow post),
+  never one the learning bot has posted (`--skip-topics`, stage 3), never one sent for review in the last 14 days, least
+  recently used first, levels alternating, no two reels on the same subject. **Use its assignment as given**: it's the
+  cheapest, most reliable layer against repeats.
+- Its `recent_by_type` lists the last reels of each of today's features (hook, format, topic, verdict). Read them before
+  planning: today's reel must take a **different angle**, not reword an old one.
 - **`plan.sh validate`** then refuses a plan whose hook matches an earlier reel's, or whose voiceover shares most of its words
   with an earlier reel of the same type (posted reels count for a year, unposted ones for 30 days), or that doesn't match the
   assignment (type, topic slug, reel number).
 - **Slugs** start with the assigned reel number: `r1-…`, `r2-…` (that's also the delivered file's number).
 
-## Reel types
-Each has requirements; everything else is yours to decide. Vary format, pacing, scene design, hook and angle between reels and
-between runs.
+## The reel
+Every reel has the same five parts, in this order (`plan.json` `timeline`; `teach_rules.py` enforces it):
 
-| Type (`feature`) | Must show | Start URL |
+| Part | Segment(s) | What happens |
 |---|---|---|
-| `agent` | Memora Agent turning one prompt into a whole structured course (outline → build → reading it). The standout, "only on Memora" feature. A reel may focus on the build or on one lesson. | `/agent` |
-| `quiz` | Generating a quiz from a prompt and taking part of it (answering, explanations). | `/quizzes` |
-| `flashcards` | Generating a deck from a prompt and studying it. | `/flashcards` |
-| `autopilot` | Memora Autopilot: exams in, a daily plan out. Pick your own angle each time: the exam board and readiness, a study session, what "secure" means, study-time controls… Plan it fresh; never reuse a previous run's sequence. | `/autopilot` or `/dashboard` |
-| `overview` | The landing page and the dashboard. Example flow (not mandatory): scroll the lander to its final panel while interacting with its elements (week chart, flip card) and explaining each section, click "Go to Dashboard", explore, end on one feature worth a closer look. Vary which sections get airtime and what you end on. | `/` or `/dashboard` |
-| `adaptive` | An adaptive deck (or quiz) run: fast-forward through answering — **at most 4 s on screen** (record it with `speed: fast` x 10-12 and give its footage segment `"max": 4`), with a `RunProgress` bar at the top counting the answers, and only one short voice line over it, the student speaking ("let me just fast-forward through these"). Then the results screen, then the rebuild showing how the deck adapts (retired / reworded / new). | `/autopilot`, `/flashcards/decks`, `/quizzes` or `/dashboard` |
+| Hook | `hook` (scene, `"dur": "fit"`) | The 3D teach scene **frozen on its payoff picture**, the title block (kicker, a claim title, an italic subtitle), and line 1: the claim, said flat, not a question. This frame is also the cover. |
+| Ask | optional `ask_…` scenes, then `ask` (footage) | The voice asks Memora in the first person ("So I asked Memora to…") over the real app generating something for the topic. The app is a bridge, not a tour: no walkthrough, no clicking through every screen. |
+| Turn | `turn` (footage) | One line that names Memora and hands over: "Now that I've learnt it from Memora, let me take you through it." (your own words, same idea). |
+| Teach | `teach` (+ optional `teach_…`), scenes, `"dur": "fit"` | The lesson, in the learning bot's kit (`../../teach`: `<Stage3D>`, solids, tubes, balls, the title, captions). It builds to the payoff line (id `"payoff"`), which calls back to line 1 or the title. |
+| Outro | `outro` (scene, 3 s) | The end card: Memora, a sign-up line, `the-memora.com`. `<TeachReel>` draws it. |
 
-Topics: `agent`, `quiz` and `flashcards` reels take their topic from `topics.json` (below) and bring matching `content/`.
-`autopilot`, `overview` and `adaptive` show seeded content (Forces and Motion, Photosynthesis); their voice talks about what's on screen.
+What the app generates (`feature`, rotated by `assign`):
+
+| `feature` | The app part shows | Start URL | Content |
+|---|---|---|---|
+| `course` | Memora Agent turning the prompt into a course: the outline building (sped up), then one thing from inside it (a flashcard, a lesson heading). | `/agent` | `content/course.json` |
+| `quiz` | A quiz generated from the prompt, and one question answered. | `/quizzes` | `content/quiz.json` |
+| `flashcards` | A deck generated from the prompt, and one card flipped. | `/flashcards` | `content/flashcards.json` |
+
+The old `agent` type is now `course`; `autopilot`, `overview` and `adaptive` are retired.
+
+**Shapes.** `assign` gives each reel a shape from the learning bot's set (KIT.md "Shapes"): `puzzle`, `build-up`,
+`wrong-guess`, `picture-first`, `backwards`. The shape decides how the teach part is told; the five parts stay the same.
+
+**Numbers and pictures are computed.** Every plan folder has a `compute.py` that works out every number and every path or
+shape the teach part shows, asserts each claim, and writes `data.json` (`plan.sh validate` runs it first). The scene reads
+`./data.json`; it never hard-codes a number. A number the voice says outside the ask and turn lines must be in `data.json`
+and in the generated content (spelled-out numbers count). This is the accuracy layer: if a claim can't be computed and
+asserted, don't make it.
+
+**Length.** 45–75 s (`seconds`), 5–20 voice lines, at most 1000 characters, every line with an `id`.
 
 ## Voices
 ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`. One voice per reel, rotating: reel *i* (in slug order)
@@ -61,10 +83,9 @@ keeps one pitch and pace from start to finish. Write the lines so they read as o
 Audience is 13–18. Deadpan, knowledgeable peer talking to another student (KIT.md "Attitude"), not SaaS copy. No user or scale counts, no manufactured urgency or
 streak guilt, no claims that aren't visible in the reel or true of the product, no curriculum names inside generated content.
 Memora is in beta: confident, never implying more scale or polish than exists.
-**Ending:** the voiceover never reads out the web address ("the-memora.com", "memora dot com"). It closes on a sign-up line
-instead, in the reel's own words, e.g. "Sign up free.", "Start free.", "Try it free." (Memora has a free plan) — never pressure
-("now or never", "before it's gone"). The address stays **on screen** on the last screen (`the-memora.com` in the outro).
-`validate` enforces both.
+**Ending:** the voiceover ends on the payoff line, which calls back to the hook. It never reads out the web address
+("the-memora.com", "memora dot com"). The end card carries the sign-up line (default "Sign up free. Learn anything this
+way."; `<TeachReel endLine>` for your own, never pressure) and the address, on screen.
 
 ## Retrying temporary failures
 - **Your Supabase calls** (stage 0 `get_project`, stage 3's history `select`s, stage 9's SQL): on a *connection* problem (timeout, "connection
@@ -122,10 +143,14 @@ node ~/ob/reels/voice/check.mjs
    ```sql
    select topic, headline, caption, created_at from outreach_drafts where created_at > now() - interval '120 days' order by created_at desc;
    ```
-   → `~/reels-run/history/drafts.json`. Then:
+   → `~/reels-run/history/drafts.json`
+   ```sql
+   select distinct topic_slug as slug from teaching_posts where status = 'approved';
+   ```
+   → `~/reels-run/history/teaching.json` (the learning bot's posted topics: an outreach reel never teaches one again). Then:
    ```bash
    python3 ~/ob/reels/plan/history.py assign --reels ~/reels-run/history/reels.json --drafts ~/reels-run/history/drafts.json \
-     --topics ~/ob/topics.json --date $(TZ=Asia/Kolkata date +%F) > ~/reels-run/assignment.json
+     --skip-topics ~/reels-run/history/teaching.json --topics ~/ob/topics.json --date $(TZ=Asia/Kolkata date +%F) > ~/reels-run/assignment.json
    ```
    It prints today's reels, each with a shape. If it reports a PROBLEM (no eligible topic left), stop and report it.
 2. Read `recent_by_type` in `assignment.json`. Within the assigned type, topic and **shape** (KIT.md "Shapes"), the angle and
@@ -136,10 +161,12 @@ node ~/ob/reels/voice/check.mjs
    by memora-improvement-bot. Apply each one that fits today's reels. KIT.md's content rules and the accuracy checks still
    win over any of them; if a line clashes with one, follow the rule and say so in the report. Never edit `feedback.md` or
    `steering.json` (the weights behind the type and shape picks) yourself.
-3. Write each plan in `~/reels-run/plans/<slug>/` following KIT.md. Read the working scripts in `reels/capture/reels/*.json` and
+3. Write each plan in `~/reels-run/plans/<slug>/` following KIT.md: `plan.json`, `compute.py`, `content/`, `capture.json`,
+   `Reel.tsx`. Read `reels/examples/r1-orbit-falling/` first. Read the working scripts in `reels/capture/reels/*.json` and
    APP-MAP.md before writing any `capture.json`; use only selectors APP-MAP.md lists or a working script uses.
-4. For content you wrote (`content/*.json`, voice lines, on-screen copy), get a fact-check: spawn one subagent per run with the
-   plans' text and ask it to flag anything factually wrong for the stated level. Fix what it flags.
+4. For content you wrote (`content/*.json`, `compute.py`, voice lines, on-screen copy), get a fact-check: spawn one subagent per
+   run with the plans' text and compute.py, and ask it to flag anything factually wrong for the stated level, and any claim the
+   scene shows that compute.py doesn't assert. Fix what it flags.
 5. `bash ~/ob/reels/plan.sh validate <slug>` for each (it includes the shape, the voice lint and the no-repeat check against
    `assignment.json`). Fix until every plan passes; a repeat means a new angle, not a light rewording, and a voice-lint flag
    means rewriting the line the way you'd say it, not a synonym.
@@ -164,9 +191,10 @@ frame must show what the line and its `shows` say (KIT.md "Narrate the screen").
 rewrite it to what is on screen → `check` (a new script means `plan.sh voice <slug>` first). Flag: an error page, login screen, blank or white window,
 404, a stuck spinner, wrong content, text outside the safe area or overlapping, captions missing where the voice speaks, a scene
 that says something the footage doesn't show.
-Then `thumbnail.jpg` and `thumbnail-grid.jpg` (and the alt): **the app in action** (a footage frame where something is
-visibly happening, never a designed scene or an idle page; KIT.md "Thumbnail"), the hook readable at phone-grid size, nothing half-animated (a
-word mid-fade, two scenes at once), no empty frame. If not, move `"thumbnail"` in `plan.json` or adjust the scene → `check`.
+Then `thumbnail.jpg` and `thumbnail-grid.jpg` (and the alt): **the payoff picture** (the 3D scene as it stands at the
+payoff, with the claim title and the "Made with Memora" chip; KIT.md "Thumbnail"), the title readable at phone-grid size, the
+picture saying something on its own (not an empty stage or a half-built shape), nothing half-animated. If not, change
+`show` in `Reel.tsx`, the scene, or `"thumbnail"` in `plan.json` → `check`.
 
 ### 7. Repair (≤ 3 attempts per reel)
 | Problem | Fix, then |
@@ -322,7 +350,9 @@ If he asks for changes, revise and reply again.
   (and its `captions.md`), and only when no file-sending tool exists. Your own files live in `~/reels-run/`.
 - Database: only stage 0's `get_project`, stage 3's two history `select`s, and the SQL that
   `reel_sql.py` prints (stage 9's insert, the verdict's updates). No other SQL, ever: no DDL, no DELETE, nothing on any other table.
-  Never apply `reels/supabase/*.sql`: Armaan runs schema changes himself.
+  Never apply `reels/supabase/*.sql`: Armaan runs schema changes himself. (Until `outreach_reels_course_type.sql` is applied,
+  `reel_sql.py` records course reels as `agent`; it detects the change itself.) The stage 3 `teaching_posts` select is
+  read-only and allowed.
 - Secrets: never read the Vault, never write a secret to disk, never print the environment (stage 2).
 - No posting anywhere: not Instagram, not YouTube, the outreach dashboard (`outreach_drafts` is read-only to you), or Supabase storage.
 - Shell: stage 1's lookup and links; `bash ~/ob/reels/plan.sh <phase> …`; `python3 ~/ob/reels/plan/history.py …` and
