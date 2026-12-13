@@ -10,12 +10,17 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@react-three/fiber": "^9.8.2",
     "@remotion/bundler": "^4.0.529",
     "@remotion/cli": "^4.0.529",
     "@remotion/renderer": "^4.0.529",
+    "@remotion/three": "^4.0.529",
+    "@types/three": "^0.171.0",
+    "katex": "^0.16.22",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "remotion": "^4.0.529"
+    "remotion": "^4.0.529",
+    "three": "^0.171.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
