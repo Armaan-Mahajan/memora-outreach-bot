@@ -102,7 +102,7 @@ def clip_to_reel(ct):
 AGENT_REGIONS = {'dialog': {'x': 170, 'y': 32, 'w': 980, 'h': 796}, 'outline': {'x': 190, 'y': 90, 'w': 640, 'h': 430},
                  'toast': {'x': 900, 'y': 16, 'w': 404, 'h': 110}}   # no 'content': the course viewer is shown full-page
 RESULTS_REGION = {'results': {'x': 330, 'y': 150, 'w': 660, 'h': 640}}
-DEFAULT_REGIONS = {'agent': AGENT_REGIONS, 'quiz': RESULTS_REGION, 'flashcards': RESULTS_REGION}
+DEFAULT_REGIONS = {'agent': AGENT_REGIONS, 'course': AGENT_REGIONS, 'quiz': RESULTS_REGION, 'flashcards': RESULTS_REGION}
 
 # ── beats: never frame an empty part of the page ──
 # A beat's region is checked against the real recording: the frame the camera settles on must show something
@@ -243,14 +243,23 @@ def default_thumb():
     die('no footage frame shows the app in action (a click, typing or a mark) for the thumbnail: add one to the recording '
         'or show more of it, then set "thumbnail" to a footage segment')
 thumbs = []
+# teach reels (a "teach" segment and a title): the cover is a scene frame, the title block over the payoff picture (the hook
+# shows the teach scene frozen on it); default: halfway through the hook
+TEACH = any(s['id'].startswith('teach') for s in segs) and isinstance(plan.get('title'), str)
 footage_ids = ', '.join(s['id'] for s in segs if s['kind'] == 'footage')
 for key, name in (('thumbnail', 'thumbnail'), ('thumbnail_alt', 'thumbnail-alt')):
     spec = plan.get(key)
     if spec is None:
         if key == 'thumbnail_alt': continue
-        spec = default_thumb()
+        spec = {'seg': 'hook', 'at': 0.5} if TEACH else default_thumb()
     sg = next((s for s in segs if s['id'] == spec.get('seg')), None)
     if not sg: die(f'{key}: unknown segment "{spec.get("seg")}" (one of: {", ".join(s["id"] for s in segs)})')
+    if TEACH:
+        if not (sg['kind'] == 'scene' and (sg['id'] == 'hook' or sg['id'].startswith('teach'))):
+            die(f'{key}: segment "{sg["id"]}": a teach reel\'s cover is the title block over the payoff picture: "hook" or a teach scene')
+        f = float(spec.get('at', 0.5)); tt = sg['start'] + f * (sg['end'] - sg['start']); lo, hi = window(sg)
+        if not 0 <= f <= 1 or not lo <= tt <= hi: die(f'{key}: "at" {f} puts the frame in a transition of "{sg["id"]}" (keep it {lo:.2f}–{hi:.2f} s)')
+        thumbs.append({'name': name, 't': round(tt, 3), 'seg': sg['id']}); continue
     if sg['kind'] != 'footage':
         die(f'{key}: segment "{sg["id"]}" is a designed scene; the cover must show the app in action, so pick a footage '
             f'segment ({footage_ids}) at a moment something is happening (the hook goes on top automatically)')
@@ -277,11 +286,12 @@ src = os.path.join(ROOT, 'src', 'reels', slug)
 if os.path.isdir(src): shutil.rmtree(src)
 os.makedirs(src)
 for f in os.listdir(plan_dir):
-    if f.endswith('.tsx') or f.endswith('.ts'): shutil.copy(os.path.join(plan_dir, f), os.path.join(src, f))
+    if f.endswith('.tsx') or f.endswith('.ts') or f == 'data.json': shutil.copy(os.path.join(plan_dir, f), os.path.join(src, f))
 if os.path.isdir(os.path.join(plan_dir, 'content')): shutil.copytree(os.path.join(plan_dir, 'content'), os.path.join(src, 'content'))
 resolved = {'slug': slug, 'dur': round(total + hold, 3), 'hold': hold, 'segments': segs,
             'footage': {'clip': f'reels/{slug}/clip.mp4', 'events': ev_doc, 'regions': {**DEFAULT_REGIONS.get(plan.get('feature'), {}), **plan.get('regions', {})}, 'beats': plan.get('beats', []), 'clipDur': round(clip_dur, 3)},
             'marks': marks, 'vo': {'lines': lines}, 'voDir': f'reels/{slug}/vo/', 'thumbs': thumbs}
+if TEACH: resolved['meta'] = {k: plan[k] for k in ('kicker', 'title', 'subtitle', 'reveal') if isinstance(plan.get(k), str)}
 json.dump(resolved, open(os.path.join(src, 'resolved.json'), 'w'), indent=1)
 print(f'  {slug}: {len(segs)} segments, {total:.2f}s + {hold:.2f}s hold = {total + hold:.2f}s')
 for s in segs: print(f'    {s["start"]:6.2f}–{s["end"]:6.2f}  {s["kind"]:7s} {s["id"]}' + (f'  (clip {s["clipIn"]:.2f}–{s["clipOut"]:.2f}' + (f', {s["rate"]:.2f}x' if s.get('rate') else '') + ')' if s['kind'] == 'footage' else ''))

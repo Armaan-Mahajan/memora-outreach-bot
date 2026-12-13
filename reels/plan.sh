@@ -114,6 +114,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/find_chrome.sh"   # sets CHROME_SHELL (an
 # ── validate <slug>: everything checkable before recording (offline, seconds) ───────────────────────────────────────
 validate_plan() { local s=$1 d="$PLANS/$1"
   [ -f "$d/plan.json" ] || { echo "no plan at $d/plan.json"; return 1; }
+  # the teach part's numbers and shapes: compute.py checks every claim and writes data.json (it exits non-zero if one fails)
+  if [ -f "$d/compute.py" ]; then (cd "$d" && python3 compute.py) || { echo "compute.py failed: a claim in the teach part does not hold"; return 1; }; fi
   python3 "$HERE/plan/validate_plan.py" "$d" "$HERE/config.json" || return 1
   python3 "$HERE/plan/validate_content.py" "$d" || return 1
   python3 "$HERE/plan/validate_capture.py" "$d" || return 1

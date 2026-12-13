@@ -9,9 +9,7 @@ for k in cap:
     if k not in ALLOWED_TOP: problems.append(f'capture.json: key "{k}" not allowed (no base / account overrides)')
 if cap.get('name') != plan['slug']: problems.append(f'capture.json name must be the plan slug "{plan["slug"]}"')
 # where each reel type may start (the planner navigates from there by clicking, like a person would)
-START = {'agent': ['/agent'], 'quiz': ['/quizzes'], 'flashcards': ['/flashcards'],
-         'autopilot': ['/autopilot', '/dashboard'], 'overview': ['/', '/dashboard'],
-         'adaptive': ['/autopilot', '/flashcards/decks', '/quizzes', '/dashboard']}
+START = {'course': ['/agent'], 'quiz': ['/quizzes'], 'flashcards': ['/flashcards']}   # teach reels: the app generating one of these
 feat = plan.get('feature')
 if feat not in START: problems.append(f'plan.feature must be one of {", ".join(START)}')
 su = cap.get('start_url', '')

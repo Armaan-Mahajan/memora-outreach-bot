@@ -36,6 +36,7 @@ def run(tmp_path, clip, timeline, lines, durs, **extra):
     json.dump({'lines': man}, open(tts / 'manifest.json', 'w'))
     plan = {'slug': 'r1-test-reel', 'feature': 'course', 'timeline': timeline, 'vo': {'voice': 'Justin Case', 'lines': lines},
             'thumbnail': {'seg': 'ask', 'at': 0.8}, **extra}
+    plan = {k: v for k, v in plan.items() if v is not None}
     json.dump(plan, open(plan_dir / 'plan.json', 'w'))
     p = subprocess.run([sys.executable, str(TOOL), str(plan_dir), str(cap), str(tts)], capture_output=True, text=True,
                        env={**os.environ, 'REEL_OUT_ROOT': str(out)})
@@ -105,3 +106,21 @@ def test_fixed_scenes_unchanged(tmp_path, clip):
     a, b, c = R['vo']['lines']
     assert (a['at'], b['at']) == (0.3, 3.5) and c['at'] == pytest.approx(10.5 - 1.0 - c['dur'], abs=0.002)
     assert R['marks']['click:generate'] == 3.5
+
+
+TEACH_META = {'kicker': 'Orbits', 'title': 'Orbit is *falling*', 'subtitle': 'you keep missing the ground', 'reveal': 'Falling, *forever*'}
+
+
+def test_teach_plan_writes_meta_and_scene_cover(tmp_path, clip):
+    lines = [{'id': 'hook', 'text': 'Orbit is falling.', 'at': 'seg:hook+0.2'}]
+    rc, R = run(tmp_path, clip, TL, lines, [1.5], **TEACH_META, thumbnail={'seg': 'hook', 'at': 0.5})
+    assert rc == 0, R
+    assert R['meta'] == TEACH_META
+    assert R['thumbs'] == [{'name': 'thumbnail', 't': 1.5, 'seg': 'hook'}]
+
+
+def test_teach_plan_default_cover_is_the_hook(tmp_path, clip):
+    lines = [{'id': 'hook', 'text': 'Orbit is falling.', 'at': 'seg:hook+0.2'}]
+    rc, R = run(tmp_path, clip, TL, lines, [1.5], **TEACH_META, thumbnail=None)
+    assert rc == 0, R
+    assert R['thumbs'][0]['seg'] == 'hook'
