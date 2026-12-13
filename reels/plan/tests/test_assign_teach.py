@@ -67,3 +67,14 @@ def test_old_agent_reels_count_as_course(tmp_path):
     reels = [{'run_date': '2026-12-13', 'reel_type': 'agent'}, {'run_date': '2026-12-12', 'reel_type': 'quiz'}]
     a, b = assign(tmp_path, reels)
     assert {a['type'], b['type']} == {'quiz', 'flashcards'}
+
+
+def test_a_run_makes_three_reels_one_per_feature(tmp_path):
+    """Armaan, 2026-12-13: 3 reels per run. Without --n, assign gives 3: course, quiz and flashcards, three subjects."""
+    t = tmp_path / 'topics.json'; json.dump(TOPICS, open(t, 'w'))
+    r = tmp_path / 'reels.json'; json.dump([], open(r, 'w'))
+    p = subprocess.run([sys.executable, TOOL, 'assign', '--reels', str(r), '--topics', str(t), '--date', '2026-12-14'], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    a = json.loads(p.stdout)['reels']
+    assert len(a) == 3 and {x['type'] for x in a} == {'course', 'quiz', 'flashcards'}
+    assert len({x['topic']['subject'] for x in a}) == 3 and [x['slug_prefix'] for x in a] == ['r1-', 'r2-', 'r3-']

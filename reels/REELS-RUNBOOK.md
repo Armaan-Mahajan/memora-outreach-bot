@@ -17,8 +17,8 @@ Creative freedom stops at facts and safety. Every claim must be true of the prod
 wrong that this runbook doesn't cover, stop and report. Posting nothing is better than posting something wrong.
 
 ## What a run produces
-**2 reels** (unless the routine's prompt says otherwise), delivered as `<ISO date>-reel 1.mp4` and
-`<ISO date>-reel 2.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
+**3 reels** (unless the routine's prompt says otherwise; `history.py assign` gives 3, one per feature), delivered as
+`<ISO date>-reel 1.mp4` … `<ISO date>-reel 3.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
 if the plan has one), in this session's chat for Armaan to review (stage 9). Nothing goes to the outreach dashboard, Supabase
 storage, Instagram or YouTube: Armaan posts reels himself. Later in the same session he says which reels are approved, and you
 write their Instagram and YouTube text (see "After review").
@@ -26,8 +26,8 @@ write their Instagram and YouTube text (see "After review").
 ## Which reels today — and never repeating a posted one
 Every reel sent for review is recorded in the `outreach_reels` table (memora-outreach Supabase) with its type, topic, hook and
 voiceover, and Armaan's verdict (approved = posted, or rejected). Today's reels come from that history, not from guesswork:
-- **`reels/plan/history.py assign`** picks today's features (`course`, `quiz`, `flashcards`, the ones sent least recently, so
-  they rotate) and each reel's topic and shape. Topics are the `topics.json` entries marked `"reel": true` (Math, Physics,
+- **`reels/plan/history.py assign`** picks today's features (`course`, `quiz`, `flashcards`: one of each on a 3-reel day, in the order
+  sent least recently) and each reel's topic and shape. Topics are the `topics.json` entries marked `"reel": true` (Math, Physics,
   Chemistry; basic high-school ideas): never one posted in the last 90 days (as a reel or as a single-image or slideshow post),
   never one the learning bot has posted (`--skip-topics`, stage 3), never one sent for review in the last 14 days, least
   recently used first, levels alternating, no two reels on the same subject. **Use its assignment as given**: it's the
@@ -133,7 +133,7 @@ node ~/ob/reels/voice/check.mjs
 `ok` → carry on. Anything else → stop and report its two lines word for word; planning reels that can't be voiced wastes the run.
 
 ### 3. Plan the reels
-1. Get today's assignment (`mkdir -p ~/reels-run/history` first). Run these two queries with the Supabase connector (`execute_sql` on `dtyiuknezuzqohdxicbg`) and save
+1. Get today's assignment (`mkdir -p ~/reels-run/history` first). Run these three queries with the Supabase connector (`execute_sql` on `dtyiuknezuzqohdxicbg`) and save
    each result, as the plain JSON array of rows, with the file-writing tool:
    ```sql
    select run_date, reel_no, slug, reel_type, topic, topic_subject, topic_level, hook, format_summary, vo_text, status, caption, created_at
@@ -336,7 +336,7 @@ Run `python3 ~/ob/reels/plan/reel_sql.py verdict <date> ~/reels-run/history/verd
 exactly as printed. It stores the Instagram caption and hashtags in their usual columns, and the whole set in `platforms` once
 that column exists (`platforms_column` in its result says whether it does; either way is fine). If Armaan later changes the text
 or his mind, write the new verdict and run it again.
-(If the session was restored after being idle and `~/reels-run` is gone, redo stage 1's lookup, re-run stage 3's two queries and
+(If the session was restored after being idle and `~/reels-run` is gone, redo stage 1's lookup, re-run stage 3's three queries and
 `assign` with today's date to rebuild `assignment.json`, and write the files again.)
 If the reels went out by branch (stage 9 step 2), also commit the same text as `<date>/captions.md` on that branch and push
 it (if the session was restored after being idle and `~/reels-out` is gone, redo stage 1's lookup and
@@ -348,7 +348,7 @@ If he asks for changes, revise and reply again.
 - Never edit, commit or push `memora-outreach-bot` or `memora-web` (`plan.sh` changes memora-web's working copy for recording;
   that's expected and never committed). The only push allowed is stage 9's fallback `claude/reels-<date>` branch of `memora-reels`
   (and its `captions.md`), and only when no file-sending tool exists. Your own files live in `~/reels-run/`.
-- Database: only stage 0's `get_project`, stage 3's two history `select`s, and the SQL that
+- Database: only stage 0's `get_project`, stage 3's three history `select`s, and the SQL that
   `reel_sql.py` prints (stage 9's insert, the verdict's updates). No other SQL, ever: no DDL, no DELETE, nothing on any other table.
   Never apply `reels/supabase/*.sql`: Armaan runs schema changes himself. (Until `outreach_reels_course_type.sql` is applied,
   `reel_sql.py` records course reels as `agent`; it detects the change itself.) The stage 3 `teaching_posts` select is
