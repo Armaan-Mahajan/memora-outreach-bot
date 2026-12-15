@@ -7,9 +7,9 @@
 
 import { execFileSync } from 'child_process';
 
-// Lines are joined with a space: each ends in its own punctuation, which gives the pause. Never a newline: on
-// 2026-12-12 an eleven_v4 take of newline-joined lines came back with only line 1 spoken (the learning bot's
-// space-joined takes come back whole).
+// Lines are joined with a space: each ends in its own punctuation, which gives the pause (the learning bot's takes are
+// space-joined too). On 2026-12-12 a reel had only line 1 spoken and newlines were blamed; the real cause, found on
+// 2026-12-15, was the line cut in tts.mjs silencing every line after the first (see the comment there).
 export const SEP = ' ';
 const PAD_IN = 0.15, PAD_OUT = 0.3;              // silence kept before / after each line's speech, where the pause allows
 const SNAP = 0.1;                                // how far past the timings a cut may move to find the quietest point

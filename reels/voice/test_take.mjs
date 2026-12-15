@@ -5,7 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import http from 'http';
-import { spawn, execFileSync } from 'child_process';
+import { spawn, spawnSync, execFileSync } from 'child_process';
 import { joinLines, splitTake, loudness, SEP } from './take.mjs';
 
 // A fake alignment: every character takes 0.05 s; each separator is a `gap`-second pause.
@@ -226,4 +226,36 @@ test('tts.mjs stops on a take that goes silent, saying from which line, and writ
   assert.notEqual(code, 0);
   assert.match(err, /^stopping: .*silent from line 2/m);
   assert.ok(!fs.existsSync(path.join(dir, 'out', 'manifest.json')), 'no manifest for a refused take');
+});
+
+test('tts.mjs cuts every line of a take spoken all the way through into a line file with sound in it', async () => {
+  // 2026-12-15: the cut ran its fade-out at the line's length counted from the start of the TAKE, so every line that
+  // starts later than its own length came out silent and only line 1 was heard.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-cut-'));
+  const lines = ['Some carbon atoms are heavier than others.', 'So I asked Memora to teach me isotopes.',
+    'It planned eight lessons. Then it wrote them.', 'Every carbon atom has six protons.'];
+  const a = fakeAlignment(joinLines(lines));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `sine=frequency=150:duration=${a.total}`,
+    '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', path.join(dir, 'take.mp3')]);
+  const audio = fs.readFileSync(path.join(dir, 'take.mp3')).toString('base64');
+  const srv = http.createServer((req, res) => { req.on('data', () => {}); req.on('end', () => {
+    const { total, ...alignment } = a; res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ audio_base64: audio, alignment })); }); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const script = path.join(dir, 'script.json');
+  fs.writeFileSync(script, JSON.stringify({ name: 't', voice_id: 'v', models: ['eleven_v4'], voice_settings: {},
+    lines: lines.map((text, i) => ({ text, at: i })) }));
+  const env = { ...process.env, ELEVENLABS_API_BASE: `http://127.0.0.1:${srv.address().port}/v1`,
+    NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1', ELEVENLABS_API_KEY: 'test', TTS_OUT: path.join(dir, 'out') };
+  let err = '';
+  const code = await new Promise(r => { const p = spawn('node', [new URL('./tts.mjs', import.meta.url).pathname, script], { env });
+    p.stderr.on('data', d => err += d); p.on('close', r); });
+  srv.close();
+  assert.equal(code, 0, err);
+  lines.forEach((_, i) => {
+    const f = path.join(dir, 'out', `line-${i + 1}.mp3`);
+    const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+    const mean = parseFloat(/mean_volume: (-?[\d.]+) dB/.exec(r.stderr)[1]);
+    assert.ok(mean > -40, `line ${i + 1} is silent (${mean} dB)`);
+  });
 });

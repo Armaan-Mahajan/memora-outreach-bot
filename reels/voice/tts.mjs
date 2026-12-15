@@ -80,9 +80,13 @@ const total = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries'
 const parts = splitTake(take.alignment, texts, total, loudness(takeFile));   // throws if the take doesn't say the script
 for (const [i, line] of script.lines.entries()) {
   const p = parts[i], d = (p.end - p.start).toFixed(3), f = `line-${i + 1}.mp3`;
-  // a 10 ms fade at each end so a cut never clicks (cuts fall in the pauses, so nothing audible is faded)
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', takeFile, '-ss', String(p.start), '-t', d,
-    '-af', `afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, d - 0.01).toFixed(3)}:d=0.01`,
+  // a 10 ms fade at each end so a cut never clicks (cuts fall in the pauses, so nothing audible is faded).
+  // The cut is made inside the filter and the clock reset to 0 (asetpts) BEFORE the fades, so the fades are timed from
+  // the start of the line. Until 2026-12-15 the cut was `-ss` after `-i`, where the filters still count from the start
+  // of the take: the fade-out fired at the line's length into the take and silenced every line but the first.
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', takeFile,
+    '-af', `atrim=start=${p.start}:duration=${d},asetpts=PTS-STARTPTS,` +
+      `afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, d - 0.01).toFixed(3)}:d=0.01`,
     '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', `${out}/${f}`]);
   fs.writeFileSync(`${out}/line-${i + 1}.json`, JSON.stringify({ text: line.text, at: line.at, model, alignment: p.alignment,
     take: { start: p.start, end: p.end } }, null, 1));
