@@ -259,3 +259,39 @@ test('tts.mjs cuts every line of a take spoken all the way through into a line f
     assert.ok(mean > -40, `line ${i + 1} is silent (${mean} dB)`);
   });
 });
+
+// recut.mjs: rebuild a voiced reel's line files from the take already on disk (no ElevenLabs call), for reels voiced
+// before the 2026-12-15 cut fix.
+const meanDb = f => parseFloat(/mean_volume: (-?[\d.]+) dB/.exec(
+  spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)[1]);
+const durOf = f => parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
+function voicedDir(takeSrc) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recut-'));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', takeSrc, '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k',
+    path.join(dir, 'take.mp3')]);
+  [[0, 2.5], [2.5, 5.2], [5.2, 8]].forEach(([start, end], i) => {
+    fs.writeFileSync(path.join(dir, `line-${i + 1}.json`), JSON.stringify({ text: `line ${i + 1}`, take: { start, end } }));
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `anullsrc=r=44100:cl=mono:d=${end - start}`,
+      '-c:a', 'libmp3lame', '-b:a', '128k', path.join(dir, `line-${i + 1}.mp3`)]);   // the silent lines the old cut made
+  });
+  return dir;
+}
+const recut = dir => spawnSync('node', [new URL('./recut.mjs', import.meta.url).pathname, dir], { encoding: 'utf8' });
+
+test('recut.mjs rebuilds every line file from the take on disk, each with sound and its own length', () => {
+  const dir = voicedDir('sine=frequency=150:duration=8');
+  const r = recut(dir);
+  assert.equal(r.status, 0, r.stderr);
+  [2.5, 2.7, 2.8].forEach((len, i) => {
+    const f = path.join(dir, `line-${i + 1}.mp3`);
+    assert.ok(meanDb(f) > -40, `line ${i + 1} is still silent (${meanDb(f)} dB)`);
+    assert.ok(Math.abs(durOf(f) - len) < 0.06, `line ${i + 1} is ${durOf(f)} s, not ${len} s`);
+  });
+});
+
+test('recut.mjs stops, naming the line, when the take itself is silent there (only a new take can fix that)', () => {
+  const dir = voicedDir('sine=frequency=150:duration=5.2,apad=whole_dur=8');
+  const r = recut(dir);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /line 3 .*silent in the take/);
+});

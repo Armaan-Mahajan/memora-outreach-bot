@@ -50,8 +50,7 @@ export function splitTake(alignment, texts, total, env) {
   // was spoken and the reel went silent after 4 s). Speech sits around -20 to -30 dB; a line whose loudest quarter is
   // below SILENT_DB holds no voice.
   if (env) cuts.forEach((c, i) => {
-    const db = env.db.slice(Math.floor(c.start / env.hop), Math.ceil(c.end / env.hop) + 1).sort((x, y) => x - y);
-    const p75 = db.length ? db[Math.floor(0.75 * (db.length - 1))] : -Infinity;
+    const p75 = levelOf(env, c.start, c.end);
     if (p75 < SILENT_DB) throw new Error(`the take is silent from line ${i + 1} ("${texts[i].slice(0, 40)}", ` +
       `${c.start.toFixed(2)}–${c.end.toFixed(2)} s reads ${p75.toFixed(0)} dB): ElevenLabs returned a take with the voice ` +
       'missing there (the reel would go silent). Voice it again: plan.sh voice <slug>');
@@ -82,6 +81,26 @@ export function splitTake(alignment, texts, total, env) {
     };
   });
   return parts;
+}
+
+// Cut one line, [start, end) seconds of the take, into its own mp3, with a 10 ms fade at each end so a cut never clicks
+// (cuts fall in the pauses, so nothing audible is faded). The cut is made inside the filter and the clock reset to 0
+// (asetpts) BEFORE the fades, so the fades are timed from the start of the line. Until 2026-12-15 the cut was `-ss`
+// after `-i`, where the filters still count from the start of the take: the fade-out fired at the line's length into
+// the take and silenced every line but the first.
+export function cutLine(takeFile, start, end, outFile) {
+  const d = end - start;
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', takeFile,
+    '-af', `atrim=start=${start}:duration=${d.toFixed(3)},asetpts=PTS-STARTPTS,` +
+      `afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, d - 0.01).toFixed(3)}:d=0.01`,
+    '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', outFile]);
+}
+
+// The level of [start, end) in a loudness() envelope: its loudest quarter (75th percentile, dB). Below SILENT_DB the
+// stretch holds no voice.
+export function levelOf(env, start, end) {
+  const db = env.db.slice(Math.floor(start / env.hop), Math.ceil(end / env.hop) + 1).sort((x, y) => x - y);
+  return db.length ? db[Math.floor(0.75 * (db.length - 1))] : -Infinity;
 }
 
 // The take's level in dB every 10 ms (mono, 16 kHz), decoded with ffmpeg.
