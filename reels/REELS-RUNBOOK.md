@@ -201,6 +201,7 @@ picture saying something on its own (not an empty stage or a half-built shape), 
 |---|---|
 | Reel code / scene design / timeline / voice timing | edit `Reel.tsx` / `plan.json` → `check` |
 | Voice script or voice changed | edit `plan.json` → `plan.sh voice <slug>` → `check` |
+| Dropped with "the take is silent from line N" (ElevenLabs returned a take with the voice missing; the voice step refuses it so the reel can't go out quiet) | delete `~/reels-run/dropped-<slug>.txt` → `plan.sh voice <slug>` **once** → `check`. Silent again: drop it and quote both messages in the report |
 | The recording is wrong (wrong page, missed step), or `check` says RECORDING UNREADABLE | edit `capture.json` (+ `content/`) → `plan.sh record <slug>` (run it in the background like stage 4) → `check` |
 After 3 failed attempts, drop the reel: write the reason to `~/reels-run/dropped-<slug>.txt`.
 

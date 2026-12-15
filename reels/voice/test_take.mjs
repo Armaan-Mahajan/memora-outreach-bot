@@ -183,3 +183,47 @@ test('lines are joined with spaces, never newlines', () => {
   assert.ok(!joinLines(['One.', 'Two.']).includes('\n'));
   assert.equal(joinLines(['One.', 'Two.']), 'One. Two.');
 });
+
+// 2026-12-15 reel 1: the take was full length and its timings covered every line, but only line 1 was spoken; lines
+// 2-13 were cut from silence and the reel went quiet after 4 s. The take's level is checked over every line's speech.
+test('a take that goes silent after a line is refused, naming the first silent line', () => {
+  const lines = ['Some carbon atoms are heavier.', 'So I asked Memora.', 'It planned eight lessons.'];
+  const a = fakeAlignment(joinLines(lines));
+  const line2 = a.character_start_times_seconds[lines[0].length + SEP.length];
+  const hop = 0.01, db = Array.from({ length: Math.ceil(a.total / hop) }, (_, i) => i * hop < line2 - 0.05 ? -22 : -85);
+  assert.throws(() => splitTake(a, lines, a.total, { hop, db }), /silent from line 2/);
+});
+
+test('a take spoken all the way through passes the silence check', () => {
+  const lines = ['Some carbon atoms are heavier.', 'So I asked Memora.', 'It planned eight lessons.'];
+  const a = fakeAlignment(joinLines(lines));
+  const hop = 0.01, db = Array.from({ length: Math.ceil(a.total / hop) }, (_, i) => (i % 7 === 0 ? -60 : -24));   // speech with gaps
+  assert.equal(splitTake(a, lines, a.total, { hop, db }).length, 3);
+});
+
+test('tts.mjs stops on a take that goes silent, saying from which line, and writes no lines', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-silent-'));
+  const lines = ['Some carbon atoms are heavier.', 'So I asked Memora.', 'It planned eight lessons.'];
+  const a = fakeAlignment(joinLines(lines));
+  const spoken = a.character_start_times_seconds[lines[0].length + SEP.length] - 0.05;   // voice for line 1 only
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `sine=frequency=150:duration=${spoken}`, '-f', 'lavfi',
+    '-i', `anullsrc=r=44100:cl=mono:d=${(a.total - spoken).toFixed(3)}`, '-filter_complex', '[0][1]concat=n=2:v=0:a=1',
+    '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', path.join(dir, 'take.mp3')]);
+  const audio = fs.readFileSync(path.join(dir, 'take.mp3')).toString('base64');
+  const srv = http.createServer((req, res) => { req.on('data', () => {}); req.on('end', () => {
+    const { total, ...alignment } = a; res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ audio_base64: audio, alignment })); }); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const script = path.join(dir, 'script.json');
+  fs.writeFileSync(script, JSON.stringify({ name: 't', voice_id: 'v', models: ['eleven_v4'], voice_settings: {},
+    lines: lines.map((text, i) => ({ text, at: i })) }));
+  const env = { ...process.env, ELEVENLABS_API_BASE: `http://127.0.0.1:${srv.address().port}/v1`,
+    NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1', ELEVENLABS_API_KEY: 'test', TTS_OUT: path.join(dir, 'out') };
+  let err = '';
+  const code = await new Promise(r => { const p = spawn('node', [new URL('./tts.mjs', import.meta.url).pathname, script], { env });
+    p.stderr.on('data', d => err += d); p.on('close', r); });
+  srv.close();
+  assert.notEqual(code, 0);
+  assert.match(err, /^stopping: .*silent from line 2/m);
+  assert.ok(!fs.existsSync(path.join(dir, 'out', 'manifest.json')), 'no manifest for a refused take');
+});

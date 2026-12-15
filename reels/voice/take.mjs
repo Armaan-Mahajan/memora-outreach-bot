@@ -13,6 +13,7 @@ import { execFileSync } from 'child_process';
 export const SEP = ' ';
 const PAD_IN = 0.15, PAD_OUT = 0.3;              // silence kept before / after each line's speech, where the pause allows
 const SNAP = 0.1;                                // how far past the timings a cut may move to find the quietest point
+export const SILENT_DB = -45;                    // a line whose loudest quarter reads below this holds no voice
 
 export const joinLines = texts => texts.join(SEP);
 
@@ -45,6 +46,16 @@ export function splitTake(alignment, texts, total, env) {
   // a take cut short: the timings place lines past the end of the audio, and every cut there would be silence
   cuts.forEach((c, i) => { if (c.end > total + 0.25) throw new Error(`the take's audio stops at ${total.toFixed(2)} s, ` +
     `but line ${i + 1} is timed to ${c.end.toFixed(2)} s: ElevenLabs returned a short take (the reel would go silent there)`); });
+  // a take that goes quiet: full length, timings for every line, but no voice from some line on (2026-12-15: only line 1
+  // was spoken and the reel went silent after 4 s). Speech sits around -20 to -30 dB; a line whose loudest quarter is
+  // below SILENT_DB holds no voice.
+  if (env) cuts.forEach((c, i) => {
+    const db = env.db.slice(Math.floor(c.start / env.hop), Math.ceil(c.end / env.hop) + 1).sort((x, y) => x - y);
+    const p75 = db.length ? db[Math.floor(0.75 * (db.length - 1))] : -Infinity;
+    if (p75 < SILENT_DB) throw new Error(`the take is silent from line ${i + 1} ("${texts[i].slice(0, 40)}", ` +
+      `${c.start.toFixed(2)}–${c.end.toFixed(2)} s reads ${p75.toFixed(0)} dB): ElevenLabs returned a take with the voice ` +
+      'missing there (the reel would go silent). Voice it again: plan.sh voice <slug>');
+  });
   const bounds = cuts.slice(1).map((n, i) => {      // the cut between line i+1 and line i+2
     const c = cuts[i], mid = (c.end + n.start) / 2;
     if (!env) return mid;

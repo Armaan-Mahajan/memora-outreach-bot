@@ -135,7 +135,9 @@ import json, sys
 plan, out, slug, cfg = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3], json.load(open(sys.argv[4]))
 v = plan['vo']; roster = {x['name']: x for x in cfg['voices']}; voice = roster[v['voice']]
 json.dump({'name': slug, 'voice_name': voice['name'], 'voice_id': voice['id'], 'models': [cfg.get('voice_model', 'eleven_v4')],
-           'voice_settings': voice.get('settings', {'stability': 0.45, 'similarity_boost': 0.8, 'style': 0.35, 'use_speaker_boost': True}),
+           # the learning bot's settings, whose eleven_v4 takes come back whole. eleven_v4 reads stability in steps (0 creative,
+           # 0.5 natural, 1 robust): 0.45 sat in the creative range, which can drop text; the 2026-12-15 take kept line 1 only
+           'voice_settings': voice.get('settings', {'stability': 0.5, 'similarity_boost': 0.75}),
            'tone': v.get('tone') or 'matter-of-fact',   # one tone for the whole take: plan/tone.py, KIT.md "Tone"
            'lines': [{'text': l['text']} for l in v['lines']]}, open(out, 'w'), indent=1)
 EOF
@@ -289,7 +291,7 @@ record_one() { local s=$1   # returns 1 (and drops the reel) on failure; stops t
   if ! retry 2 15 "recording $s" capture "$s"; then drop "$s" "recording failed (see run.log for the step that timed out)"; return 1; fi
   if ! python3 "$HERE/capture/check_capture.py" "$HERE/capture/out/$s" | tee -a "$LOG"; then drop "$s" "recording looks wrong (see run.log)"; return 1; fi
   stage "voice:$s"
-  if ! voice_one "$s"; then drop "$s" "ElevenLabs TTS failed"; return 1; fi
+  if ! voice_one "$s"; then drop "$s" "ElevenLabs TTS failed: $(grep '^stopping:' "$LOG" | tail -1 | cut -c11-400)"; return 1; fi
   rm -f "$WORK/check/$s/ok" "$WORK/dropped-$s.txt"; return 0; }
 
 if [ "$PHASE" = record ]; then
