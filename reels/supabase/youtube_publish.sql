@@ -101,12 +101,13 @@ begin
   end if;
 
   -- the audience and privacy are fixed here (Armaan, 2026-12-19): private until /publish-shorts, not made for kids,
-  -- no age restriction (no contentRating), no altered/synthetic-media label (explainer animations)
+  -- no age restriction (no contentRating); and the runbooks' standing AI label, "altered or synthetic content" = yes
+  -- (the voice is AI)
   v_body := jsonb_build_object(
     'snippet', jsonb_build_object('title', v_title, 'description', v_desc, 'tags', to_jsonb(v_tags),
                                   'categoryId', '27', 'defaultLanguage', 'en', 'defaultAudioLanguage', 'en'),
     'status', jsonb_build_object('privacyStatus', 'private', 'selfDeclaredMadeForKids', false,
-                                 'containsSyntheticMedia', false));
+                                 'containsSyntheticMedia', true));
 
   r := extensions.http((
     'POST',

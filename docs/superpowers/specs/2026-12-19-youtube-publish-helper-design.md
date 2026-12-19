@@ -57,7 +57,8 @@ checks, gets the previously posted video as its "related video", and goes public
   1. The run calls a new database function that starts a **resumable upload** with the metadata and returns the one-time
      upload URL. Fixed in the function, not left to the caller: `privacyStatus: private`, `categoryId: 27` (Education),
      `defaultLanguage`/`defaultAudioLanguage: en`, `selfDeclaredMadeForKids: false` (not made for kids),
-     `containsSyntheticMedia: false`, and **no age restriction** (no `contentRating.ytRating`, so viewers under 18 can
+     `containsSyntheticMedia: true` (the runbooks' standing rule: "altered or synthetic content" = yes, the voice is AI),
+     and **no age restriction** (no `contentRating.ytRating`, so viewers under 18 can
      watch; Armaan, 2026-12-19).
   2. A script sends the MP4 to that URL (resumable, resumes on a dropped connection), and reads back the video id.
   3. The run adds the Short to the **waiting list** and records the video id with the post's verdict.
@@ -121,8 +122,8 @@ checks, gets the previously posted video as its "related video", and goes public
 - The exact SQL validation messages.
 
 ## Calls made on Armaan's behalf (check these)
-- `containsSyntheticMedia: false`: the narration is an AI voice, but YouTube's disclosure is for *realistic* altered or
-  synthetic content, and these are explainer animations.
+- `containsSyntheticMedia: true`, changed during the build: both bots' runbooks already tell Armaan to answer "yes" to
+  "altered or synthetic content" (AI voice), and that standing rule wins over the design's first guess.
 - The helper makes the Short public in Studio. The bot run stays upload-only: its database function can only start
   uploads as private, even though the token itself could do more.
 - If the Mac is off, Shorts wait; nothing goes public without the helper.

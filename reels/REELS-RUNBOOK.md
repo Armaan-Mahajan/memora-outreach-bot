@@ -275,6 +275,24 @@ Before replying, check every reel's text:
   what will be pasted) and run `python3 ~/ob/reels/plan/yt_meta.py ~/reels-run/history/yt-<n>.json`. Fix whatever it flags and
   run it again until it passes.
 
+**Upload to YouTube, private.** For each approved reel, once its `yt-<n>.json` passes, upload it and put it on the waiting
+list; Armaan's `/publish-shorts` (on his Mac) waits for Studio's checks, sets the related video and makes it public. `D` is the
+IST date in the file names, `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` (quote it: it has a space), `H` is
+`~/reels-run/history`, and `U` is `python3 ~/ob/reels/plan/yt_upload.py`:
+1. If `$H/video-<n>.json` already exists, this reel is uploaded: go to step 5.
+2. `$U start-sql $H/yt-<n>.json "<mp4>" --bot outreach --date $D --post <n>`, run the printed SQL with `execute_sql`
+   exactly as printed, and save the whole result to `$H/start-<n>.txt`. If it fails with `already uploaded: <id>`, the reel
+   is on the list already: say so in the reply and move on. Any other error: don't upload this reel; say why in the reply
+   (Armaan uploads it by hand).
+3. `$U save-url $H/start-<n>.txt $H/url-<n>` (it prints only `saved`). The URL file is a one-time upload link: never print,
+   `cat` or quote it.
+4. `$U put $H/url-<n> "<mp4>" --out $H/video-<n>.json`. Exit 3 (the link expired): back to step 2. Exit 5 (the connection
+   kept dropping): run the same `put` again; it picks up where it stopped. Exit 4: YouTube refused the file; stop and put its
+   message in the reply. If `video-<n>.json` says `"privacy"` is anything but `"private"`, stop and tell Armaan.
+5. `$U queue-sql $H/video-<n>.json $H/yt-<n>.json --bot outreach --date $D --post <n> --slug <slug>` and run the printed
+   SQL with `execute_sql` exactly as printed.
+Never start a second upload for a reel: a `put` that exited 0 is done, even if a later step failed.
+
 Reply in the chat itself, never as an attached file (no `SendUserFile`, no `.txt` attachments). For each approved reel, a
 one-line heading with its file name, then:
 
@@ -287,7 +305,9 @@ one-line heading with its file name, then:
 - the title, in a fenced `txt` block, with its character count after the block;
 - the description, in a fenced `txt` block;
 - the tags, in a fenced `txt` block, with yt_meta's count after the block;
-- *AI label: answer "yes" to "altered or synthetic content".*
+- *Uploaded as private: `<video id>`. Run `/publish-shorts` on your Mac to publish it.* (Or why it wasn't uploaded.)
+
+The upload sets the YouTube audience itself: not made for kids, no age restriction, "altered or synthetic content" = yes.
 
 Each block holds exactly what gets pasted (the chat shows a copy button on each): no headings, quotes or notes inside it. For
 example:
@@ -323,7 +343,7 @@ Learn it, then actually remember it: the-memora.com
 ai study tool, ai course generator, revision, memora
 ```
 (52/500 as YouTube counts)
-*AI label: answer "yes" to "altered or synthetic content".*
+*Uploaded as private: `AbCdEfGhIjK`. Run `/publish-shorts` on your Mac to publish it.*
 ````
 Anything else you want to say (what you changed after a check-caption flag, say) goes outside the blocks.
 
@@ -343,7 +363,8 @@ or his mind, write the new verdict and run it again.
 If the reels went out by branch (stage 9 step 2), also commit the same text as `<date>/captions.md` on that branch and push
 it (if the session was restored after being idle and `~/reels-out` is gone, redo stage 1's lookup and
 `git checkout claude/reels-<date>` first).
-Nothing gets posted: Armaan uploads the reels, thumbnails and text himself; the only thing stored is the `outreach_reels` record.
+Instagram: Armaan posts the reel, cover and text himself. YouTube: the Short is uploaded as private and waits on the list
+until Armaan runs `/publish-shorts`; nothing is ever made public from here.
 If he asks for changes, revise and reply again.
 
 ## Hard limits
@@ -351,14 +372,16 @@ If he asks for changes, revise and reply again.
   that's expected and never committed). The only push allowed is stage 9's fallback `claude/reels-<date>` branch of `memora-reels`
   (and its `captions.md`), and only when no file-sending tool exists. Your own files live in `~/reels-run/`.
 - Database: only stage 0's `get_project`, stage 3's three history `select`s, and the SQL that
-  `reel_sql.py` prints (stage 9's insert, the verdict's updates). No other SQL, ever: no DDL, no DELETE, nothing on any other table.
+  `reel_sql.py` prints (stage 9's insert, the verdict's updates), and the SQL `yt_upload.py` prints (After review's
+  upload and waiting list). No other SQL, ever: no DDL, no DELETE, nothing on any other table.
   Never apply `reels/supabase/*.sql`: Armaan runs schema changes himself. (Until `outreach_reels_course_type.sql` is applied,
   `reel_sql.py` records course reels as `agent`; it detects the change itself.) The stage 3 `teaching_posts` select is
   read-only and allowed.
 - Secrets: never read the Vault, never write a secret to disk, never print the environment (stage 2).
-- No posting anywhere: not Instagram, not YouTube, the outreach dashboard (`outreach_drafts` is read-only to you), or Supabase storage.
+- No posting anywhere, except After review's private YouTube uploads with `yt_upload.py`: not Instagram, never a public or
+  unlisted YouTube video, not the outreach dashboard (`outreach_drafts` is read-only to you), or Supabase storage.
 - Shell: stage 1's lookup and links; `bash ~/ob/reels/plan.sh <phase> …`; `python3 ~/ob/reels/plan/history.py …` and
-  `python3 ~/ob/reels/plan/reel_sql.py …`, `python3 ~/ob/reels/plan/yt_meta.py …` and `python3 ~/ob/reels/plan/voice_lint.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `sleep`,
+  `python3 ~/ob/reels/plan/reel_sql.py …`, `python3 ~/ob/reels/plan/yt_meta.py …`, `python3 ~/ob/reels/plan/yt_upload.py …` and `python3 ~/ob/reels/plan/voice_lint.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `sleep`,
   `cat`, `tail`, `ls`, `mkdir`, `readlink`. No curl, wget, package installs, or
   running the pipeline's inner scripts directly. Write plan files with the file tools.
 - The recording drives only the local demo app (`validate_capture.py` enforces it). Never point anything at the live site.

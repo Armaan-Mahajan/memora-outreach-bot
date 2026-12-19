@@ -133,8 +133,9 @@ def test_start_upload_sends_fixed_fields_and_returns_location(db):
     assert req.header('Authorization') == 'Bearer TOKEN'
     assert req.header('X-Upload-Content-Length') == '17638750' and req.header('X-Upload-Content-Type') == 'video/mp4'
     body = json.loads(req.content)
+    # containsSyntheticMedia: the runbooks' standing rule, 'altered or synthetic content' = yes (AI voice)
     assert body['status'] == {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False,
-                              'containsSyntheticMedia': False}
+                              'containsSyntheticMedia': True}
     assert 'contentDetails' not in body
     assert body['snippet'] == {'title': "It's 8 km/s #shorts", 'description': 'Line one\nLine two \U0001F642',
                                'tags': ['orbits', 'memora'], 'categoryId': '27', 'defaultLanguage': 'en',

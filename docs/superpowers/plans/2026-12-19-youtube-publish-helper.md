@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md`
 
 ## Global Constraints
-- Every upload is `privacyStatus: private`, `categoryId: 27`, `defaultLanguage`/`defaultAudioLanguage: en`, `selfDeclaredMadeForKids: false`, `containsSyntheticMedia: false`, and no `contentRating.ytRating` (no age restriction). Fixed in SQL, not taken from the caller.
+- Every upload is `privacyStatus: private`, `categoryId: 27`, `defaultLanguage`/`defaultAudioLanguage: en`, `selfDeclaredMadeForKids: false`, `containsSyntheticMedia: true` (ruling, Task 2: the runbooks' standing AI-label rule), and no `contentRating.ytRating` (no age restriction). Fixed in SQL, not taken from the caller.
 - No secret leaves the database; no new OAuth client or flow; never print Vault values or the environment.
 - Never apply SQL: `reels/supabase/youtube_publish.sql` is proposed; Armaan applies it.
 - No Supabase Storage.
@@ -62,7 +62,7 @@ def test_start_upload_sends_fixed_fields_and_returns_location(db):
     assert req.method == "POST" and "uploadType=resumable" in req.uri and "part=snippet,status" in req.uri
     assert req.header("X-Upload-Content-Length") == "17638750" and req.header("X-Upload-Content-Type") == "video/mp4"
     body = json.loads(req.content)
-    assert body["status"] == {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": False}
+    assert body["status"] == {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
     assert "contentDetails" not in body
     assert body["snippet"] == {"title": "It's 8 km/s #shorts", "description": "Line one\nLine two 🙂", "tags": ["orbits", "memora"],
                                "categoryId": "27", "defaultLanguage": "en", "defaultAudioLanguage": "en"}
