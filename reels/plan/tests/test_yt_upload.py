@@ -233,3 +233,26 @@ def test_series_sql():
     p = run('series-sql', 'koch-snowflake')
     assert p.returncode == 0 and p.stdout.strip() == "select public.youtube_series_previous('koch-snowflake');"
     assert run('series-sql', "x'; drop table t; --").returncode == 2
+
+
+def test_put_says_when_the_network_blocks_youtube(files, tmp_path):
+    """A proxy that refuses the tunnel (the environment doesn't allow www.googleapis.com) is not a dropped connection."""
+    tmp, yt, mp4 = files
+
+    class Refuse(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+
+        def do_CONNECT(self):
+            self.send_response(403); self.send_header('Content-Length', '0'); self.end_headers()
+
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), Refuse)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        (tmp / 'url').write_text(GOOGLE)
+        proxy = f'http://127.0.0.1:{srv.server_address[1]}'
+        p = run('put', tmp / 'url', mp4, '--out', tmp / 'video.json',
+                env={'HTTPS_PROXY': proxy, 'https_proxy': proxy, 'NO_PROXY': '', 'no_proxy': ''})
+    finally:
+        srv.shutdown()
+    assert p.returncode == 6 and 'www.googleapis.com' in p.stderr and 'upload_id' not in p.stderr
+    assert not (tmp / 'video.json').exists()

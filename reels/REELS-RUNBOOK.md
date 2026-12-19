@@ -287,8 +287,9 @@ IST date in the file names, `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4`
 3. `$U save-url $H/start-<n>.txt $H/url-<n>` (it prints only `saved`). The URL file is a one-time upload link: never print,
    `cat` or quote it.
 4. `$U put $H/url-<n> "<mp4>" --out $H/video-<n>.json`. Exit 3 (the link expired): back to step 2. Exit 5 (the connection
-   kept dropping): run the same `put` again; it picks up where it stopped. Exit 4: YouTube refused the file; stop and put its
-   message in the reply. If `video-<n>.json` says `"privacy"` is anything but `"private"`, stop and tell Armaan.
+   kept dropping): run the same `put` once more; it picks up where it stopped. If that fails too, stop and say so. Exit 4:
+   YouTube refused the file; stop and put its message in the reply. Exit 6: this environment doesn't allow
+   `www.googleapis.com`; stop uploading and tell Armaan to add it to the environment's allowed hosts. If `video-<n>.json` says `"privacy"` is anything but `"private"`, stop and tell Armaan.
 5. `$U queue-sql $H/video-<n>.json $H/yt-<n>.json --bot outreach --date $D --post <n> --slug <slug>` and run the printed
    SQL with `execute_sql` exactly as printed.
 Never start a second upload for a reel: a `put` that exited 0 is done, even if a later step failed.

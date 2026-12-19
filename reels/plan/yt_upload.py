@@ -13,7 +13,8 @@ the database hands back a one-time upload URL for this one file, and `put` sends
   yt_upload.py put <url-file> <mp4> --out <video.json>
       sends the file in 8 MiB pieces, picking up from what YouTube says it has after a dropped connection or a 5xx
       (5 tries in a row, 2-32 s apart). Writes {"video_id", "privacy"} to --out. Exit 3: the URL expired (start again
-      from start-sql). Never prints the URL.
+      from start-sql). Exit 4: YouTube refused the file. Exit 5: it kept dropping (run put again once). Exit 6: the
+      environment's network doesn't allow www.googleapis.com. Never prints the URL.
   yt_upload.py queue-sql <video.json> <yt.json> --bot --date --post --slug S [--topic-slug T] [--related VIDEO_ID]
       prints `select public.youtube_queue_add(...)`.
   yt_upload.py state-sql <video_id>...
@@ -157,7 +158,10 @@ def put(a):
                     data = f.read(CHUNK)
                     status, headers, body = _put(opener, url, data, f'bytes {offset}-{offset + len(data) - 1}/{size}')
             except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
-                status, headers, body = None, {}, str(getattr(e, 'reason', e) or type(e).__name__).encode()
+                why = str(getattr(e, 'reason', e) or type(e).__name__)
+                if 'Tunnel connection failed' in why:       # the proxy refused: not a drop, retrying won't help
+                    die(f'the network blocks www.googleapis.com ({why}): add it to the environment\'s allowed hosts', 6)
+                status, headers, body = None, {}, why.encode()
             if status in (200, 201):
                 try:
                     v = json.loads(body)
