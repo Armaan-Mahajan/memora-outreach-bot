@@ -27,14 +27,18 @@ checks, gets the previously posted video as its "related video", and goes public
 - The helper signs in to Google itself.
 
 ## Constraints found
-- The bots' YouTube access is a read-only OAuth client in Vault (`yt_client_id`, `yt_client_secret`,
+- The bots' YouTube access is an OAuth client in Vault (`yt_client_id`, `yt_client_secret`,
   `yt_refresh_token`), used only inside `SECURITY DEFINER` functions (`private.yt_access_token()`, `private.yt_get()`,
-  via the `http` extension).
+  via the `http` extension). Checked 2026-12-19 (scopes only, through Google's tokeninfo inside SQL): its token already
+  carries `youtube`, `youtube.upload` and `youtube.force-ssl`, so uploading needs **no re-consent**.
 - The Data API has no field for a Short's related video, and no field for Studio's copyright / ad-suitability checks.
   It does have `status.uploadStatus`, `rejectionReason`, `processingDetails` and `contentDetails.licensedContent`.
 - Uploads: a dedicated bucket, 1 unit a call, 100 uploads a day per project (videos.insert page, read 2026-12-19). The same
-  page set says unverified projects' uploads are no longer forced private; older copies said they were. The first real
-  upload proves which.
+  page set says unverified projects' uploads are no longer forced private; older copies said they were. The first
+  complete upload proves which.
+- **Proven 2026-12-19:** an upload session started inside the database (token never left it) accepted the first 2 MiB of
+  a real reel sent from a cloud container **with no `Authorization` header** (HTTP 308, `range: bytes=0-2097151`). The
+  session was left unfinished, so no video was created.
 - The desktop app's built-in browser is not available in cloud sessions, so the bot runs cannot do the Studio steps.
 - The bot runs' environment ("Memora Reels") allows `*.supabase.co` but not `www.googleapis.com`.
 - A 20-50 MB MP4 cannot go through `execute_sql` (the image path's base64 chunks are far too slow for video).
@@ -52,13 +56,14 @@ checks, gets the previously posted video as its "related video", and goes public
 - For each approved Short, after its `yt-<n>.json` passes `yt_meta.py`:
   1. The run calls a new database function that starts a **resumable upload** with the metadata and returns the one-time
      upload URL. Fixed in the function, not left to the caller: `privacyStatus: private`, `categoryId: 27` (Education),
-     `defaultLanguage`/`defaultAudioLanguage: en`, `selfDeclaredMadeForKids: false`, `containsSyntheticMedia: false`.
+     `defaultLanguage`/`defaultAudioLanguage: en`, `selfDeclaredMadeForKids: false` (not made for kids),
+     `containsSyntheticMedia: false`, and **no age restriction** (no `contentRating.ytRating`, so viewers under 18 can
+     watch; Armaan, 2026-12-19).
   2. A script sends the MP4 to that URL (resumable, resumes on a dropped connection), and reads back the video id.
   3. The run adds the Short to the **waiting list** and records the video id with the post's verdict.
 - The upload URL is single-use and scoped to that one upload; it goes to a file, not into the chat or the report.
-- **Unverified (spike first):** whether the upload URL accepts the bytes without an `Authorization` header. If it does not,
-  fall back to: the run puts the MP4 in Supabase Storage and a small Edge Function streams it to YouTube with a token it gets
-  from the database. The rest of the design is unchanged.
+- The upload URL accepts the bytes without a bearer header (proven, see Constraints). No Supabase Storage: Armaan doesn't
+  want the space used, and it isn't needed.
 
 ### 2. Database (proposed SQL; Armaan applies it, as always)
 - `public.youtube_publish_queue`: video id (unique), bot (`outreach` / `teaching`), slug, title, `related_video_id`
@@ -67,8 +72,7 @@ checks, gets the previously posted video as its "related video", and goes public
   existing Vault token, returns the upload URL. `service_role` only, like the other YouTube functions.
 - Reads of a video's state (processing, upload status, rejection, licensed content, privacy) reuse `private.yt_get` in a
   small function next to `youtube_uploads()`.
-- No new OAuth client: the existing one is re-consented with `youtube.upload` **added to** its current read scopes, so
-  the improvement bot keeps working.
+- No new OAuth client and no re-consent: the existing token already allows uploads.
 
 ### 3. The helper: `/publish-shorts` on Armaan's Mac
 - A project skill in memora-outreach-bot (`.claude/skills/publish-shorts/`), run in a local session in a clone of the repo
@@ -79,9 +83,10 @@ checks, gets the previously posted video as its "related video", and goes public
   2. **Checks are done and clean.** Also confirm through the API: processed, not rejected, not claimed. If checks are still
      running, wait a few minutes, then leave it `waiting` for the next run. If anything is flagged, mark it `stuck` with
      Studio's words and leave it private.
-  3. **Related video is set** to the series' previous part, or else the channel's most recent public Short. Read it back.
-  4. **Visibility is Public and saved.** Confirm in the content list and through the API.
-  5. Mark it `public` with the time.
+  3. **Audience is right:** "No, it's not made for kids" and no age restriction. Fix it if Studio shows otherwise.
+  4. **Related video is set** to the series' previous part, or else the channel's most recent public Short. Read it back.
+  5. **Visibility is Public and saved.** Confirm in the content list and through the API.
+  6. Mark it `public` with the time.
 - **Stop rules** (do nothing more, report): a Google sign-in or verification page; a page it can't make sense of; any step
   that would change a video not on the list; a related video it can't identify with certainty.
 - Ends with a short report: published, still waiting, stuck (with reasons).
@@ -93,18 +98,16 @@ checks, gets the previously posted video as its "related video", and goes public
   `youtube_uploads()` for parts uploaded by hand).
 
 ### 5. Armaan's one-time setup
-1. Re-consent the existing YouTube client with the current read scopes plus `youtube.upload`, and replace
-   `yt_refresh_token` in Vault with the new token.
-2. Apply the proposed SQL.
-3. Add `www.googleapis.com` to the "Memora Reels" environment's allowed hosts.
-4. Clone memora-outreach-bot on the Mac; open a local session there and sign in to Studio in the built-in browser.
-5. In both routine prompts, replace "Never post anything" with "Never post anything except uploading approved Shorts as
+1. Apply the proposed SQL.
+2. Add `www.googleapis.com` to the "Memora Reels" environment's allowed hosts.
+3. Clone memora-outreach-bot on the Mac; open a local session there and sign in to Studio in the built-in browser.
+4. In both routine prompts, replace "Never post anything" with "Never post anything except uploading approved Shorts as
    private, as the runbook says".
 
 ## Order of work
 1. Write the proposed SQL, the upload script and the helper skill, with tests for everything that runs offline.
-2. Armaan does setup steps 1-3, then, with his OK, **one test upload** (private, a real reel) proves the upload URL
-   works without a bearer header. If it doesn't, build the Storage + Edge Function fallback before anything else.
+2. Armaan does setup steps 1-2. The first complete upload (private) shows whether YouTube locks API uploads as private
+   for this project; if it does, stop and tell Armaan (it needs YouTube's API audit).
 3. Wire both runbooks, then a first real run end to end, with Armaan watching `/publish-shorts`.
 
 ## How the pieces talk (as today)
@@ -120,6 +123,6 @@ checks, gets the previously posted video as its "related video", and goes public
 ## Calls made on Armaan's behalf (check these)
 - `containsSyntheticMedia: false`: the narration is an AI voice, but YouTube's disclosure is for *realistic* altered or
   synthetic content, and these are explainer animations.
-- The helper makes the Short public in Studio. The bot run stays upload-only, which keeps the YouTube permission to
-  uploads (`youtube.upload`) rather than full video editing.
+- The helper makes the Short public in Studio. The bot run stays upload-only: its database function can only start
+  uploads as private, even though the token itself could do more.
 - If the Mac is off, Shorts wait; nothing goes public without the helper.
