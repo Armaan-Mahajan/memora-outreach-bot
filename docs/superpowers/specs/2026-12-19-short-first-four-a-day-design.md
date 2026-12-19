@@ -26,7 +26,7 @@ One noisy week on a small channel: a strong hint, not proof.
 
 ## Decisions (my calls, stated to Armaan)
 - Learning bot: `history.py assign --n` default 2; one long post on dates whose ordinal is even, none on odd dates;
-  `config.json` short = 25–40 s and 60–90 words (long unchanged: 60–125 s, 150–260 words). RUNBOOK/FORMAT updated.
+  `config.json` short = 25–40 s and 55–80 words (long unchanged: 60–125 s, 150–260 words). RUNBOOK/FORMAT updated.
 - Outreach bot: `history.py assign --n` default 2 (feature rotation already takes the least recently sent first);
   `teach_rules.SECONDS` = (35, 45); the worked example trimmed to fit; KIT/runbook updated.
 - Schedules: both routines daily at 22:30 UTC. They were created outside this tool, so Armaan changes the cron
