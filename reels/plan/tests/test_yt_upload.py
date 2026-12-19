@@ -227,3 +227,9 @@ def test_put_refuses_a_url_that_is_not_a_youtube_upload(files, tmp_path):
     (tmp / 'url').write_text('https://example.com/upload?upload_id=1')
     p = run('put', tmp / 'url', mp4, '--out', tmp / 'video.json')
     assert p.returncode == 2 and 'example.com' not in p.stderr
+
+
+def test_series_sql():
+    p = run('series-sql', 'koch-snowflake')
+    assert p.returncode == 0 and p.stdout.strip() == "select public.youtube_series_previous('koch-snowflake');"
+    assert run('series-sql', "x'; drop table t; --").returncode == 2

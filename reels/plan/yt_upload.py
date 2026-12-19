@@ -18,6 +18,8 @@ the database hands back a one-time upload URL for this one file, and `put` sends
       prints `select public.youtube_queue_add(...)`.
   yt_upload.py state-sql <video_id>...
       prints `select public.youtube_video_state(...)`.
+  yt_upload.py series-sql <previous part's topic slug>
+      prints `select public.youtube_series_previous(...)`: the previous series part's video id, or null.
 
 Exit 2: bad input (nothing printed on stdout).
 """
@@ -199,6 +201,12 @@ def state_sql(a):
     print("select public.youtube_video_state(ARRAY[" + ', '.join(q(i) for i in ids) + "]::text[]);")
 
 
+def series_sql(a):
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', a.slug):
+        die(f'{a.slug!r} is not a topic slug')
+    print(f"select public.youtube_series_previous({q(a.slug)});")
+
+
 def date(s):
     if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', s):
         raise argparse.ArgumentTypeError('YYYY-MM-DD')
@@ -222,6 +230,7 @@ def main():
     p.add_argument('--slug', required=True); p.add_argument('--topic-slug'); p.add_argument('--related')
     p.set_defaults(fn=queue_sql)
     p = sub.add_parser('state-sql'); p.add_argument('ids', nargs='+'); p.set_defaults(fn=state_sql)
+    p = sub.add_parser('series-sql'); p.add_argument('slug'); p.set_defaults(fn=series_sql)
     a = ap.parse_args()
     a.fn(a)
 
