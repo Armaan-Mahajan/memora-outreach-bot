@@ -9,7 +9,7 @@ teach_problems(plan, content_text, data) -> list of problems (empty = fine):
     line 1 or the title)
   - numbers: every number spoken outside the app part is in the content the app shows (content/*.json) and in data.json
     (compute.py's checked values), spelled or written: "ninety percent" = 90% = 0.9, "a third" = 1/3 = 0.333
-  - seconds within 45-75; the cover (thumbnail) is a scene frame: hook or teach*
+  - seconds within 35-45; the cover (thumbnail) is a scene frame: hook or teach*
   - shape: the learning bot's shapes, their signature checked on the teach lines
 """
 import re
@@ -17,7 +17,7 @@ from voice_lint import untag
 
 FEATURES = ('course', 'quiz', 'flashcards')
 SHAPES = ['puzzle', 'build-up', 'wrong-guess', 'picture-first', 'backwards']   # the learning bot's (its FORMAT.md "Shapes")
-SECONDS = (45, 75)
+SECONDS = (35, 45)   # Armaan, 2026-12-19: short-first (54-61 s reels lost viewers on YouTube); was 45-75
 
 STOP = set("""about above after again against also because been before being below between both came come could does doing
 down during each even every from further have having here into itself just like made make many more most much must never only

@@ -3,8 +3,8 @@
  "feature": "course",
  "shape": "build-up",
  "seconds": [
-  50,
-  70
+  38,
+  45
  ],
  "topic": {
   "slug": "orbital-mechanics-not-zero-gravity",
@@ -53,7 +53,7 @@
   "lines": [
    {
     "id": "hook",
-    "text": "Astronauts in orbit aren't floating. They're falling, the whole time.",
+    "text": "Astronauts aren't floating. They're falling, the whole time.",
     "at": "seg:hook+0.3",
     "shows": "the station circling the Earth on its amber orbit, title card"
    },
@@ -71,49 +71,49 @@
    },
    {
     "id": "turn",
-    "text": "Now that I've learnt it from Memora, let me take you through it.",
+    "text": "I've learnt it from Memora. Let me take you through it.",
     "at": "seg:turn+0.1",
     "shows": "the course's flashcard flips, then lesson 1.2 Why Astronauts Float"
    },
    {
     "id": "gravity",
-    "text": "Up at the space station, gravity is still about ninety percent as strong.",
+    "text": "Up at the station, gravity's still about ninety percent.",
     "at": "seg:teach+0.3",
     "shows": "Earth with the station's height marked, readout 90% and 8.7 m/s²"
    },
    {
     "id": "cannon",
-    "text": "Picture a cannon on a mountain that high, firing sideways.",
+    "text": "Picture a cannon up that high, firing sideways.",
     "at": "next",
     "shows": "a mountain rises to the station's height, a cannon on top"
    },
    {
     "id": "slow",
-    "text": "Fire it slowly, and the ball curves down and lands.",
+    "text": "Fire it slowly, and it lands.",
     "at": "next",
     "shows": "the 3 km/s shot curves down and lands close by"
    },
    {
     "id": "faster",
-    "text": "Faster, and it lands further round.",
+    "text": "Faster, it lands further round.",
     "at": "next",
     "shows": "the 5 and 6.5 km/s shots land further round the Earth"
    },
    {
     "id": "curve",
-    "text": "But the Earth is round, so the ground curves away beneath it.",
+    "text": "But the ground curves away beneath it.",
     "at": "next",
     "shows": "camera swings round; the ground curving away under the last shot"
    },
    {
     "id": "fast",
-    "text": "At about eight kilometres a second, it curves away as fast as the ball falls.",
+    "text": "At eight kilometres a second, it curves away as fast as it falls.",
     "at": "next",
     "shows": "the 7.7 km/s shot goes all the way round, speed readout"
    },
    {
     "id": "payoff",
-    "text": "So it's falling, and it never lands. That's an orbit.",
+    "text": "So it's falling, and never lands. That's an orbit.",
     "at": "next",
     "shows": "the full circle glows amber: Falling, forever"
    }

@@ -24,7 +24,7 @@ A planned reel is a folder `~/reels-run/plans/<slug>/`:
  "feature": "course",                      // course | quiz | flashcards (the assigned one)
  "shape": "build-up",                      // the assigned shape (see Shapes)
  "topic": {"slug": "<assigned topic slug>", "topic": "Orbits: falling, not floating", "subject": "Physics", "level": "upper"},
- "seconds": [50, 70],                      // inside 45-75; the final length must land inside
+ "seconds": [38, 45],                      // inside 35-45; the final length must land inside
  "kicker": "Orbits",                       // the title block: a small caps topic word,
  "title": "Orbit is *falling*",            //   a claim (never a question; *word* is the highlight),
  "subtitle": "you just keep missing the ground",   // an italic line under it,
@@ -57,7 +57,7 @@ A planned reel is a folder `~/reels-run/plans/<slug>/`:
 - an `ask` line asks Memora in the first person ("I asked Memora…"), and the `turn` line names Memora;
 - the line with id `payoff` is in the teach part and calls back to line 1 or the title (shares its key words);
 - every number said outside the ask and turn lines is in `data.json` and in `content/` (spelled-out numbers count);
-- 5-20 lines, ≤ 1000 characters, 45-75 s; the shape's own check (see Shapes).
+- 5-20 lines, ≤ 1000 characters, 35-45 s; the shape's own check (see Shapes).
 
 **Anchors** name a moment in the recording: `rec_start`, `rec_end`, any `mark` you put on a capture step, or `click:<as>`;
 then optional `#n` (n-th occurrence) and `+s`/`-s`. `resolve_plan.py` lists the known anchors when one is wrong.
@@ -151,7 +151,8 @@ whole script, say which in the report, and if Armaan hears the tone overacted, c
 
 **Voice**: 5-20 lines, ≤ 1000 characters, every line with an `id`. **Budget 2.4 words per second** (the roster voices on
 eleven_v4 measure 2.4-2.6); `validate` prints each line's estimate and refuses a script that leaves under ~6 s of the reel
-without words (the app's own moments and the outro need them). Time the teach lines with `"next"` and the teach scene grows
+without words (the app's own moments and the outro need them): at 35-45 s that is about **70-90 words in all**, so the
+teach part gets one idea and the few lines that land it. Time the teach lines with `"next"` and the teach scene grows
 to fit them (`"dur": "fit"`), so the picture and the voice never fight over length.
 
 **Thumbnail**: one frame is the Instagram cover **and** the YouTube Shorts thumbnail: the **payoff picture** with the title

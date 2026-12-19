@@ -15,7 +15,7 @@ TOPICS = {'topics': [
 def assign(tmp_path, reels=(), skip=None, n=2, date='2026-12-14'):
     t = tmp_path / 'topics.json'; json.dump(TOPICS, open(t, 'w'))
     r = tmp_path / 'reels.json'; json.dump(list(reels), open(r, 'w'))
-    cmd = [sys.executable, TOOL, 'assign', '--reels', str(r), '--topics', str(t), '--date', date, '--n', str(n)]
+    cmd = [sys.executable, TOOL, 'assign', '--reels', str(r), '--topics', str(t), '--date', date] + ([] if n is None else ['--n', str(n)])
     if skip is not None:
         s = tmp_path / 'skip.json'; json.dump(skip, open(s, 'w')); cmd += ['--skip-topics', str(s)]
     p = subprocess.run(cmd, capture_output=True, text=True)
@@ -69,12 +69,25 @@ def test_old_agent_reels_count_as_course(tmp_path):
     assert {a['type'], b['type']} == {'quiz', 'flashcards'}
 
 
-def test_a_run_makes_three_reels_one_per_feature(tmp_path):
-    """Armaan, 2026-12-13: 3 reels per run. Without --n, assign gives 3: course, quiz and flashcards, three subjects."""
+def test_three_reels_are_one_per_feature(tmp_path):
+    """--n 3 (a routine may still ask for 3): course, quiz and flashcards, three subjects. The default is 2 (2026-12-19)."""
     t = tmp_path / 'topics.json'; json.dump(TOPICS, open(t, 'w'))
     r = tmp_path / 'reels.json'; json.dump([], open(r, 'w'))
-    p = subprocess.run([sys.executable, TOOL, 'assign', '--reels', str(r), '--topics', str(t), '--date', '2026-12-14'], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, TOOL, 'assign', '--reels', str(r), '--topics', str(t), '--date', '2026-12-14', '--n', '3'], capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     a = json.loads(p.stdout)['reels']
     assert len(a) == 3 and {x['type'] for x in a} == {'course', 'quiz', 'flashcards'}
     assert len({x['topic']['subject'] for x in a}) == 3 and [x['slug_prefix'] for x in a] == ['r1-', 'r2-', 'r3-']
+
+
+def test_default_is_two_reels(tmp_path):
+    # Armaan, 2026-12-19: 2 reels a run, one run a day (was 3 every other day)
+    assert len(assign(tmp_path, n=None)) == 2
+
+
+def test_features_cycle_across_daily_runs(tmp_path):
+    # with 2 reels a run, the feature left out today leads tomorrow
+    a = assign(tmp_path, date='2026-12-20')
+    reels = [{'run_date': '2026-12-20', 'reel_type': e['type']} for e in a]
+    b = assign(tmp_path, reels, date='2026-12-21')
+    assert ({'course', 'quiz', 'flashcards'} - {e['type'] for e in a}) <= {e['type'] for e in b}

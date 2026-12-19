@@ -6,7 +6,7 @@ from teach_rules import teach_problems, spoken_numbers, numbers_in
 
 S = lambda t: f'{t} on screen'
 BASE = {
-    'slug': 'r1-orbit-falling', 'feature': 'course', 'shape': 'build-up', 'seconds': [50, 70],
+    'slug': 'r1-orbit-falling', 'feature': 'course', 'shape': 'build-up', 'seconds': [38, 45],
     'topic': {'topic': 'Orbits', 'subject': 'Physics', 'level': 'upper'},
     'kicker': 'Orbits', 'title': 'Orbit is *falling*', 'subtitle': 'you just keep missing the ground', 'reveal': 'Falling, *forever*',
     'timeline': [{'id': 'hook', 'kind': 'scene', 'dur': 3.5}, {'id': 'ask', 'kind': 'footage', 'from': 'rec_start', 'to': 'results_open', 'max': 8},
@@ -95,8 +95,11 @@ def test_spelled_numbers_normalised():
 
 
 def test_seconds_bounds():
-    assert any('seconds' in x for x in teach_problems(plan(seconds=[30, 50]), CONTENT, None))
-    assert any('seconds' in x for x in teach_problems(plan(seconds=[60, 90]), CONTENT, None))
+    # Armaan, 2026-12-19: outreach reels are 35-45 s (they ran 54-61 s and lost viewers)
+    for bad in ([30, 40], [50, 70], [60, 90]):
+        p = [x for x in teach_problems(plan(seconds=bad), CONTENT, None) if 'seconds' in x]
+        assert p and '35-45' in p[0], bad
+    assert not [x for x in teach_problems(plan(seconds=[36, 44]), CONTENT, None) if 'seconds' in x]
 
 
 def test_scene_thumbnail_allowed_footage_refused():

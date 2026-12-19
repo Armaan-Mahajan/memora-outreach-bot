@@ -261,7 +261,7 @@ def check_caption(args):
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('assign'); a.add_argument('--reels'); a.add_argument('--drafts'); a.add_argument('--topics', required=True)
-    a.add_argument('--date', required=True); a.add_argument('--n', type=int, default=3)   # reels per run (Armaan, 2026-12-13: 3, one per feature)
+    a.add_argument('--date', required=True); a.add_argument('--n', type=int, default=2)   # reels per run (Armaan, 2026-12-19: 2 a run, one run a day; features rotate)
     a.add_argument('--skip-topics', help='JSON array of the learning bot\'s posted topic slugs (teaching_posts), never assigned here')
     c = sub.add_parser('check-plan'); c.add_argument('plan_dir'); c.add_argument('assignment')
     k = sub.add_parser('check-caption'); k.add_argument('caption_file'); k.add_argument('assignment')

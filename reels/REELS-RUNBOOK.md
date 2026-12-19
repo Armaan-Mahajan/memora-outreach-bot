@@ -17,8 +17,9 @@ Creative freedom stops at facts and safety. Every claim must be true of the prod
 wrong that this runbook doesn't cover, stop and report. Posting nothing is better than posting something wrong.
 
 ## What a run produces
-**3 reels** (unless the routine's prompt says otherwise; `history.py assign` gives 3, one per feature), delivered as
-`<ISO date>-reel 1.mp4` … `<ISO date>-reel 3.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
+**2 reels** a run, one run a day (unless the routine's prompt says otherwise; `history.py assign` gives 2, and the features
+course, quiz and flashcards rotate across runs, least recently sent first), delivered as
+`<ISO date>-reel 1.mp4` … `<ISO date>-reel 2.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
 if the plan has one), in this session's chat for Armaan to review (stage 9). Nothing goes to the outreach dashboard, Supabase
 storage, Instagram or YouTube: Armaan posts reels himself. Later in the same session he says which reels are approved, and you
 write their Instagram and YouTube text (see "After review").
@@ -69,7 +70,7 @@ shape the teach part shows, asserts each claim, and writes `data.json` (`plan.sh
 and in the generated content (spelled-out numbers count). This is the accuracy layer: if a claim can't be computed and
 asserted, don't make it.
 
-**Length.** 45–75 s (`seconds`), 5–20 voice lines, at most 1000 characters, every line with an `id`.
+**Length.** 35–45 s (`seconds`; short-first since 2026-12-19: longer reels lost viewers on YouTube), 5–20 voice lines, at most 1000 characters, every line with an `id`.
 
 ## Voices
 ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`. One voice per reel, rotating: reel *i* (in slug order)
