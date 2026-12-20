@@ -3,20 +3,20 @@
  "updated": null,
  "weights": {
   "type": {
-   "agent": 1,
-   "adaptive": 1,
-   "quiz": 1,
-   "overview": 1,
-   "flashcards": 1,
-   "autopilot": 1
+   "agent": 1.0,
+   "adaptive": 1.0,
+   "quiz": 1.0,
+   "overview": 1.0,
+   "flashcards": 1.0,
+   "autopilot": 1.0
   },
   "shape": {
-   "cold-open": 1,
-   "question": 1,
-   "walkthrough": 1,
-   "reaction": 1,
-   "mistake": 1,
-   "challenge": 1
+   "cold-open": 1.0,
+   "question": 1.0,
+   "walkthrough": 1.0,
+   "reaction": 1.0,
+   "mistake": 1.0,
+   "challenge": 1.0
   }
  }
 }
