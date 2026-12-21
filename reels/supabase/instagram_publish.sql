@@ -59,6 +59,7 @@ grant all on table public.instagram_posts to service_role;
 -- the account id, looked up once (GET /me returns {} for a system-user token; this edge is the documented way)
 create table if not exists private.ig_account (id text primary key, username text not null, checked_at timestamptz
                                                not null default now());
+alter table private.ig_account enable row level security;   -- no policies: only the functions below read it
 revoke all on table private.ig_account from public, anon, authenticated;
 
 -- ── private helpers ─────────────────────────────────────────────────────────────────────────────────────────────────

@@ -414,3 +414,7 @@ def test_only_service_role_executes(db):
             assert db.one(f"select has_function_privilege('service_role', '{f}', 'EXECUTE')") == 't', f
     assert db.one("select has_function_privilege('anon', 'ig_gate.slot_open(text)', 'EXECUTE')") == 't'
     assert db.one("select has_schema_privilege('anon', 'private', 'USAGE')") == 'f'
+
+
+def test_account_cache_has_rls(db):
+    assert db.one("select relrowsecurity from pg_class where oid = 'private.ig_account'::regclass") == 't'
