@@ -61,7 +61,8 @@ When every Short on the list has been handled (or left waiting), go to **Instagr
 ## Instagram backlog
 The Shorts that went public before Instagram posting was automated are posted to Instagram (@get_memora), oldest first,
 **2 per run**, so a new account doesn't get them all in one afternoon. New reels don't come through here: the bots post them
-at approval. Design: `docs/superpowers/specs/2026-12-21-instagram-autopost-design.md`. No browser needed: the database
+at approval. The backlog shares Instagram's **12 posts a day** (the IST calendar day) with both bots; on a full day it
+waits for a later run. Design: `docs/superpowers/specs/2026-12-21-instagram-autopost-design.md`. No browser needed: the database
 makes every Instagram call; you only stage each video in the private `ig-staging` bucket for a few minutes.
 
 `G` is `python3 reels/plan/ig_post.py` (in this repo), `F` is `~/Documents/Projects/Memora/instagram-backlog` (Armaan's unzipped Google
@@ -84,7 +85,10 @@ Go down that list in order until 2 are posted (or the list ends):
    and skip it. **Never guess**: no closest match, no picking by date or size.
 2. **Caption.** The list's `caption`; if it's null, the title without its hashtags, then a blank line, `Link in bio.`, a
    blank line and `#memora`. Write it to `F/.caption.txt` with the file tool.
-3. `$G reserve-sql --backlog <youtube_video_id> --caption-file F/.caption.txt` → the staging name `S`. `already posted`:
+3. `$G reserve-sql --backlog <youtube_video_id> --caption-file F/.caption.txt` → the staging name `S`, or `no room today`.
+   `no room today`: today's 12 Instagram posts are used up. The video stays on the list (it isn't dropped); stop posting
+   the backlog for this run (no more videos, nothing to fail or delete), report "Instagram backlog: no room today (12 posts
+   a day); it goes on a later run", and go on to the comments sweep below. `already posted`:
    it's live already, skip it. `…check the profile…`: an earlier try may have gone live: tell Armaan to check the profile
    and skip it. Any other error: report it and skip.
 4. `$G put S "<file>" --key-file ~/.ig-key --out F/.urls.json` (no cover: Instagram uses a frame of the video). Exit 5:

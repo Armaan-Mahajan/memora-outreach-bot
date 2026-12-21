@@ -147,3 +147,11 @@ def test_runbook_hard_limits_allow_the_image_posts():
         assert must in s, must
     assert re.search(r'`outreach_drafts`[^\n]*only[^\n]*verdict-sql', s)
     assert 'read-only to you' not in s
+
+
+def test_skill_stops_the_backlog_when_the_day_is_full():
+    s = section(text(), 'Instagram backlog')
+    i = s.index('no room today')
+    assert s.index('reserve-sql --backlog') < i
+    assert re.search(r'no room today[^\n]*(stop|no more)', s, re.I)
+    assert re.search(r'12 (Instagram )?posts a day', s)
