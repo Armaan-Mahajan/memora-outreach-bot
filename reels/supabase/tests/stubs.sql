@@ -55,7 +55,8 @@ language sql as $$ select coalesce((select doc from stub.uploads limit 1), '{"vi
 create table public.teaching_posts (
   id bigint generated always as identity primary key,
   run_date date not null, post_no int not null, slug text not null, topic_slug text not null,
-  status text not null default 'sent', platforms jsonb, caption text, hashtags text[]);
+  status text not null default 'sent', platforms jsonb, caption text, hashtags text[],
+  posted_as text[] not null default '{}');
 
 -- Instagram (instagram_publish.sql): Vault, Storage and the outreach post table, as much of each as it touches
 create schema vault;

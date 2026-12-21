@@ -1,0 +1,518 @@
+-- FIXTURE: instagram_publish.sql exactly as Armaan applied it on 2026-12-21 (first version, reels only). Used to test
+-- that the current file upgrades it in place. Never apply this file.
+-- PROPOSED, not applied: Armaan applies it in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg),
+-- after youtube_publish.sql. Tested locally against reels/supabase/tests/stubs.sql
+-- (reels/supabase/tests/test_instagram_publish_sql.py).
+--
+-- Posting approved reels to Instagram, @get_memora (docs/superpowers/specs/2026-12-21-instagram-autopost-design.md).
+-- Both bots post each approved reel right after its verdict; /publish-shorts on the Mac drips the YouTube backlog.
+--
+-- Same shape as youtube_publish.sql: SECURITY DEFINER, empty search_path, executable by service_role only. The token
+-- (Vault: ig_access_token, a system-user token that never expires) is read and used only in here and never returned.
+-- Every Graph call goes to https://graph.facebook.com/v27.0 with Authorization: Bearer.
+--
+-- The bot's machine only moves bytes: it uploads <staging>.mp4 (and <staging>.jpg, the cover) to the private ig-staging
+-- bucket with the project's publishable (anon) key, then hands instagram_start 1-hour signed URLs. The Storage policies
+-- at the end let that key insert, read (to sign) and delete only the two objects of an open reservation; nothing else,
+-- and no listing.
+--
+--   public.instagram_posts                               one row per Instagram post (new posts and the backlog)
+--   public.instagram_reserve(bot, run_date, post_no, slug, caption, youtube_video_id)
+--                                                        -> staging name (uuid). Refuses unless the post is approved,
+--                                                        or already posted / still processing
+--   public.instagram_start(staging, video_url, cover_url) -> container id (checks the daily quota first)
+--   public.instagram_status(staging)                     -> {status_code, status} of the container
+--   public.instagram_publish(staging)                    -> {media_id, permalink}; only once the container is FINISHED
+--   public.instagram_mark_failed(staging, note)
+--   public.instagram_backlog_fill()                      -> how many public Shorts were added to the backlog
+--   public.instagram_backlog_next(n)                     -> the n oldest backlog posts still to go
+--   public.instagram_staging_leftovers()                 -> ig-staging objects with no open reservation
+--   ig_gate.slot_open(name)                              the Storage policies' check (the only thing anon can run)
+
+-- ── the post list ───────────────────────────────────────────────────────────────────────────────────────────────────
+create table if not exists public.instagram_posts (
+  id               bigint      generated always as identity primary key,
+  bot              text        check (bot in ('outreach', 'teaching')),
+  run_date         date,                                     -- IST date of the run that made it
+  post_no          int         check (post_no >= 1),         -- outreach reel_no / teaching post_no
+  slug             text,
+  youtube_video_id text        unique check (youtube_video_id ~ '^[A-Za-z0-9_-]{11}$'),
+  yt_title         text,                                     -- backlog: the YouTube title (for matching the file)
+  yt_published_at  timestamptz,                              -- backlog: posted oldest first
+  staging          text        unique check (staging ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+  caption          text,
+  container_id     text,
+  media_id         text,
+  permalink        text,
+  status           text        not null default 'waiting'
+                               check (status in ('waiting', 'reserved', 'processing', 'published', 'failed')),
+  note             text,
+  reserved_at      timestamptz,
+  published_at     timestamptz,
+  created_at       timestamptz not null default now(),
+  unique (bot, run_date, post_no),
+  -- a new post names its bot, date and number; only a backlog post may lack them, and then it has a video id
+  check ((bot is not null and run_date is not null and post_no is not null) or youtube_video_id is not null)
+);
+alter table public.instagram_posts enable row level security;   -- no policies: service_role and postgres only
+revoke all on table public.instagram_posts from public, anon, authenticated;
+grant all on table public.instagram_posts to service_role;
+
+-- the account id, looked up once (GET /me returns {} for a system-user token; this edge is the documented way)
+create table if not exists private.ig_account (id text primary key, username text not null, checked_at timestamptz
+                                               not null default now());
+alter table private.ig_account enable row level security;   -- no policies: only the functions below read it
+revoke all on table private.ig_account from public, anon, authenticated;
+
+-- ── private helpers ─────────────────────────────────────────────────────────────────────────────────────────────────
+create or replace function private.ig_access_token()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare t text;
+begin
+  select s.decrypted_secret into t from vault.decrypted_secrets s where s.name = 'ig_access_token';
+  if t is null or t = '' then raise exception 'instagram: no ig_access_token in Vault'; end if;
+  return t;
+end $$;
+
+-- a Graph API error as one line, never the token
+create or replace function private.ig_error(r extensions.http_response)
+returns text
+language plpgsql
+set search_path = ''
+as $$
+declare m text;
+begin
+  begin
+    m := (r.content::jsonb)#>>'{error,message}';
+  exception when others then
+    m := null;
+  end;
+  return 'instagram: ' || r.status || ' ' || coalesce(m, left(coalesce(r.content, ''), 200));
+end $$;
+
+create or replace function private.ig_get(path text, tok text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare r extensions.http_response;
+begin
+  r := extensions.http(('GET', 'https://graph.facebook.com/v27.0/' || path,
+                        array[extensions.http_header('Authorization', 'Bearer ' || tok)], null, null)::extensions.http_request);
+  if r.status <> 200 then raise exception '%', private.ig_error(r); end if;
+  return r.content::jsonb;
+end $$;
+
+create or replace function private.ig_post(path text, body jsonb, tok text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare r extensions.http_response;
+begin
+  r := extensions.http(('POST', 'https://graph.facebook.com/v27.0/' || path,
+                        array[extensions.http_header('Authorization', 'Bearer ' || tok)],
+                        'application/json; charset=UTF-8', body::text)::extensions.http_request);
+  if r.status <> 200 then raise exception '%', private.ig_error(r); end if;
+  return r.content::jsonb;
+end $$;
+
+create or replace function private.ig_user_id(tok text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_id text; v jsonb;
+begin
+  select a.id into v_id from private.ig_account a where a.username = 'get_memora';
+  if v_id is not null then return v_id; end if;
+  v := private.ig_get('me/assigned_instagram_accounts?fields=id,username', tok);
+  select x->>'id' into v_id from jsonb_array_elements(coalesce(v->'data', '[]')) x where x->>'username' = 'get_memora';
+  if v_id is null or v_id !~ '^[0-9]+$' then
+    raise exception 'instagram: the token is not assigned to @get_memora';
+  end if;
+  insert into private.ig_account (id, username) values (v_id, 'get_memora') on conflict (id) do nothing;
+  return v_id;
+end $$;
+
+create or replace function private.ig_row(staging text)
+returns public.instagram_posts
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v public.instagram_posts;
+begin
+  select * into v from public.instagram_posts p where p.staging = ig_row.staging;
+  if not found then raise exception 'instagram: % is not on the post list', staging; end if;
+  return v;
+end $$;
+
+-- ── reserve ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+create or replace function public.instagram_reserve(bot text, run_date date, post_no int, slug text, caption text,
+                                                    youtube_video_id text default null)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_cap text := caption;
+  v_tags int;
+  v_status text;
+  v_row public.instagram_posts;
+  v_staging text := gen_random_uuid()::text;
+begin
+  if v_cap is null or btrim(v_cap) = '' then raise exception 'instagram_reserve: the caption is empty'; end if;
+  if char_length(v_cap) > 2200 then
+    raise exception 'instagram_reserve: the caption is % characters, Instagram allows 2,200', char_length(v_cap);
+  end if;
+  select count(*) into v_tags from regexp_matches(v_cap, '#[[:alnum:]_]+', 'g');
+  if v_tags > 30 then raise exception 'instagram_reserve: % hashtags, Instagram allows 30', v_tags; end if;
+  if v_cap ~ '[<>]' then raise exception 'instagram_reserve: the caption has < or >'; end if;
+  if youtube_video_id is not null and youtube_video_id !~ '^[A-Za-z0-9_-]{11}$' then
+    raise exception 'instagram_reserve: not a video id: %', youtube_video_id;
+  end if;
+
+  if bot is null then
+    -- the backlog: a public Short already on the list
+    if youtube_video_id is null then raise exception 'instagram_reserve: a backlog post needs its video id'; end if;
+    select * into v_row from public.instagram_posts p where p.youtube_video_id = instagram_reserve.youtube_video_id;
+    if not found then
+      raise exception 'instagram_reserve: % is not on the backlog list (run instagram_backlog_fill)', youtube_video_id;
+    end if;
+  else
+    if bot not in ('outreach', 'teaching') then raise exception 'instagram_reserve: bot must be outreach or teaching'; end if;
+    if run_date is null or post_no is null or post_no < 1 then
+      raise exception 'instagram_reserve: run_date and post_no (>= 1) are required';
+    end if;
+    if bot = 'outreach' then
+      select r.status into v_status from public.outreach_reels r
+       where r.run_date = instagram_reserve.run_date and r.reel_no = instagram_reserve.post_no;
+    else
+      select t.status into v_status from public.teaching_posts t
+       where t.run_date = instagram_reserve.run_date and t.post_no = instagram_reserve.post_no;
+    end if;
+    if v_status is distinct from 'approved' then
+      raise exception 'instagram_reserve: % post % of % is not approved (%)', bot, post_no, run_date,
+        coalesce(v_status, 'no such post');
+    end if;
+    select * into v_row from public.instagram_posts p
+     where p.bot = instagram_reserve.bot and p.run_date = instagram_reserve.run_date
+       and p.post_no = instagram_reserve.post_no;
+  end if;
+
+  if v_row.id is not null then
+    if v_row.status = 'published' then
+      raise exception 'instagram_reserve: already posted: %', coalesce(v_row.permalink, v_row.media_id, 'yes');
+    end if;
+    if v_row.status = 'processing' then
+      raise exception 'instagram_reserve: an earlier try was still processing; check the profile '
+                      '(instagram.com/get_memora) before anything else, and mark it failed only if it is not there';
+    end if;
+    update public.instagram_posts p
+       set staging = v_staging, caption = v_cap, status = 'reserved', reserved_at = now(), container_id = null,
+           note = null, slug = coalesce(instagram_reserve.slug, p.slug)
+     where p.id = v_row.id;
+  else
+    insert into public.instagram_posts (bot, run_date, post_no, slug, youtube_video_id, staging, caption, status,
+                                        reserved_at)
+    values (bot, run_date, post_no, slug,
+            case when not exists (select 1 from public.instagram_posts q
+                                   where q.youtube_video_id = instagram_reserve.youtube_video_id)
+                 then youtube_video_id end,
+            v_staging, v_cap, 'reserved', now());
+  end if;
+  return v_staging;
+end $$;
+
+-- ── start: create the container ─────────────────────────────────────────────────────────────────────────────────────
+create or replace function public.instagram_start(staging text, video_url text, cover_url text default null)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row public.instagram_posts := private.ig_row(staging);
+  v_prefix text := 'https://dtyiuknezuzqohdxicbg.supabase.co/storage/v1/object/sign/ig-staging/' || staging;
+  tok text;
+  v_ig text;
+  v jsonb;
+  v_body jsonb;
+  v_id text;
+begin
+  if v_row.status <> 'reserved' then
+    raise exception 'instagram_start: % is %, not reserved', staging, v_row.status;
+  end if;
+  -- the files must be this reservation's own signed objects: Instagram fetches these URLs
+  if video_url is null or left(video_url, char_length(v_prefix) + 11) <> v_prefix || '.mp4?token='
+     or video_url ~ '\s' then
+    raise exception 'instagram_start: video_url is not the signed URL of %.mp4 in ig-staging', staging;
+  end if;
+  if cover_url is not null and (left(cover_url, char_length(v_prefix) + 11) <> v_prefix || '.jpg?token='
+                                or cover_url ~ '\s') then
+    raise exception 'instagram_start: cover_url is not the signed URL of %.jpg in ig-staging', staging;
+  end if;
+
+  tok := private.ig_access_token();
+  v_ig := private.ig_user_id(tok);
+  v := private.ig_get(v_ig || '/content_publishing_limit?fields=quota_usage,config', tok);
+  v := coalesce(v->'data'->0, v);
+  if coalesce((v->>'quota_usage')::int, 0) >= coalesce((v#>>'{config,quota_total}')::int, 100) then
+    raise exception 'instagram_start: the daily posting quota is used up (% of %)', v->>'quota_usage',
+      coalesce(v#>>'{config,quota_total}', '100');
+  end if;
+
+  -- fixed here, never taken from the caller: a reel, on the grid, with Meta's AI info label (it can't be added later)
+  v_body := jsonb_build_object('media_type', 'REELS', 'share_to_feed', true, 'is_ai_generated', true,
+                               'caption', v_row.caption, 'video_url', video_url);
+  if cover_url is not null then v_body := v_body || jsonb_build_object('cover_url', cover_url); end if;
+  v := private.ig_post(v_ig || '/media', v_body, tok);
+  v_id := v->>'id';
+  if v_id is null or v_id !~ '^[0-9A-Za-z_]+$' then raise exception 'instagram_start: Instagram returned no container id'; end if;
+
+  update public.instagram_posts p set status = 'processing', container_id = v_id where p.id = v_row.id;
+  return v_id;
+end $$;
+
+-- ── status / publish / failed ───────────────────────────────────────────────────────────────────────────────────────
+create or replace function public.instagram_status(staging text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_row public.instagram_posts := private.ig_row(staging); v jsonb;
+begin
+  if v_row.container_id is null then raise exception 'instagram_status: % has no container yet', staging; end if;
+  v := private.ig_get(v_row.container_id || '?fields=status_code,status', private.ig_access_token());
+  return jsonb_build_object('status_code', v->>'status_code', 'status', v->>'status');
+end $$;
+
+create or replace function public.instagram_publish(staging text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row public.instagram_posts := private.ig_row(staging);
+  tok text;
+  v_ig text;
+  v jsonb;
+  v_media text;
+  v_link text;
+  r extensions.http_response;
+begin
+  if v_row.status = 'published' then
+    raise exception 'instagram_publish: already posted: %', coalesce(v_row.permalink, v_row.media_id);
+  end if;
+  if v_row.status <> 'processing' or v_row.container_id is null then
+    raise exception 'instagram_publish: % is %, not processing', staging, v_row.status;
+  end if;
+  tok := private.ig_access_token();
+  v := private.ig_get(v_row.container_id || '?fields=status_code', tok);
+  if v->>'status_code' is distinct from 'FINISHED' then
+    raise exception 'instagram_publish: the container is %, not FINISHED', coalesce(v->>'status_code', 'unknown');
+  end if;
+  v_ig := private.ig_user_id(tok);
+  v := private.ig_post(v_ig || '/media_publish', jsonb_build_object('creation_id', v_row.container_id), tok);
+  v_media := v->>'id';
+  if v_media is null then raise exception 'instagram_publish: Instagram returned no media id'; end if;
+
+  -- it is live from here on: nothing below may raise, or the mark would roll back and the row stay processing
+  update public.instagram_posts p set status = 'published', media_id = v_media, published_at = now()
+   where p.id = v_row.id;
+  begin
+    r := extensions.http(('GET', 'https://graph.facebook.com/v27.0/' || v_media || '?fields=permalink',
+                          array[extensions.http_header('Authorization', 'Bearer ' || tok)], null,
+                          null)::extensions.http_request);
+    if r.status = 200 then v_link := (r.content::jsonb)->>'permalink'; end if;
+  exception when others then
+    v_link := null;
+  end;
+  if v_link is not null then
+    update public.instagram_posts p set permalink = v_link where p.id = v_row.id;
+  end if;
+  return jsonb_build_object('media_id', v_media, 'permalink', v_link);
+end $$;
+
+create or replace function public.instagram_mark_failed(staging text, note text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_row public.instagram_posts := private.ig_row(staging);
+begin
+  if v_row.status = 'published' then
+    raise exception 'instagram_mark_failed: % is already published', staging;
+  end if;
+  update public.instagram_posts p set status = 'failed', note = instagram_mark_failed.note
+   where p.id = v_row.id returning * into v_row;
+  return jsonb_build_object('staging', v_row.staging, 'status', v_row.status, 'note', v_row.note,
+                            'bot', v_row.bot, 'run_date', v_row.run_date, 'post_no', v_row.post_no);
+end $$;
+
+-- ── the backlog ─────────────────────────────────────────────────────────────────────────────────────────────────────
+-- Every public Short (<= 3 min) not yet on the list. Its post is found through the YouTube waiting list (bot uploads),
+-- else by its exact YouTube title on an approved post. A post that already has a row (posted, failed or in progress)
+-- only gets the video id recorded: it is never queued a second time, and a failure is never retried from here.
+create or replace function public.instagram_backlog_fill()
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  u jsonb;
+  x jsonb;
+  v_bot text; v_date date; v_no int; v_slug text; v_cap text;
+  v_existing bigint;
+  n int := 0;
+begin
+  u := public.youtube_uploads(current_date - 400);
+  if u ? 'error' then raise exception 'instagram_backlog_fill: %', u; end if;
+  for x in select e from jsonb_array_elements(coalesce(u->'videos', '[]')) e
+            where e->>'privacy' = 'public' and private.iso_seconds(e->>'duration') <= 180
+              and (e->>'video') ~ '^[A-Za-z0-9_-]{11}$'
+              and not exists (select 1 from public.instagram_posts p where p.youtube_video_id = e->>'video')
+  loop
+    v_bot := null; v_date := null; v_no := null; v_slug := null; v_cap := null;
+    select q.bot, q.run_date, q.post_no, q.slug into v_bot, v_date, v_no, v_slug
+      from public.youtube_publish_queue q where q.video_id = x->>'video';
+    if v_bot is null then
+      select 'teaching', t.run_date, t.post_no, t.slug into v_bot, v_date, v_no, v_slug
+        from public.teaching_posts t
+       where t.status = 'approved' and t.platforms#>>'{youtube,title}' = x->>'title'
+       order by t.run_date desc limit 1;
+    end if;
+    if v_bot is null then
+      select 'outreach', r.run_date, r.reel_no, r.slug into v_bot, v_date, v_no, v_slug
+        from public.outreach_reels r
+       where r.status = 'approved' and r.platforms#>>'{youtube,title}' = x->>'title'
+       order by r.run_date desc limit 1;
+    end if;
+
+    if v_bot is not null then
+      select p.id into v_existing from public.instagram_posts p
+       where p.bot = v_bot and p.run_date = v_date and p.post_no = v_no;
+      if v_existing is not null then
+        update public.instagram_posts p set youtube_video_id = x->>'video' where p.id = v_existing;
+        v_existing := null;
+        continue;
+      end if;
+      -- the stored Instagram caption, else the post's caption; then its hashtags without #shorts
+      select case when nullif(btrim(coalesce(c.platforms#>>'{instagram,caption}', c.caption)), '') is not null then
+             concat_ws(E'\n\n', coalesce(c.platforms#>>'{instagram,caption}', c.caption),
+                       nullif(array_to_string(array(select h from unnest(c.tags) h where lower(h) <> '#shorts'), ' '), ''))
+             end
+        into v_cap
+        from (select t.platforms, t.caption,
+                     coalesce(array(select jsonb_array_elements_text(t.platforms#>'{instagram,hashtags}')), t.hashtags) tags
+                from public.teaching_posts t where v_bot = 'teaching' and t.run_date = v_date and t.post_no = v_no
+              union all
+              select r.platforms, r.caption,
+                     coalesce(array(select jsonb_array_elements_text(r.platforms#>'{instagram,hashtags}')), r.hashtags)
+                from public.outreach_reels r where v_bot = 'outreach' and r.run_date = v_date and r.reel_no = v_no) c
+       limit 1;
+    end if;
+
+    insert into public.instagram_posts (bot, run_date, post_no, slug, youtube_video_id, yt_title, yt_published_at,
+                                        caption, status)
+    values (v_bot, v_date, v_no, v_slug, x->>'video', x->>'title', (x->>'published')::timestamptz, v_cap, 'waiting');
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+create or replace function public.instagram_backlog_next(n int)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('youtube_video_id', p.youtube_video_id, 'title', p.yt_title,
+                                               'published', p.yt_published_at, 'bot', p.bot, 'slug', p.slug,
+                                               'caption', p.caption) order by p.yt_published_at, p.id), '[]')
+    from (select * from public.instagram_posts q
+           where q.status in ('waiting', 'reserved') and q.yt_published_at is not null
+           order by q.yt_published_at, q.id limit greatest(least(n, 10), 0)) p
+$$;
+
+-- ── Storage: what the publishable key may touch ─────────────────────────────────────────────────────────────────────
+-- Its own schema, so anon needs no access to private. Open = <staging>.mp4 / .jpg of a reserved or processing row
+-- reserved less than 2 hours ago.
+create schema if not exists ig_gate;
+revoke all on schema ig_gate from public;
+grant usage on schema ig_gate to anon, authenticated, service_role;
+
+create or replace function ig_gate.slot_open(object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select object_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|jpg)$'
+     and exists (select 1 from public.instagram_posts p
+                  where p.staging = left(object_name, 36)
+                    and p.status in ('reserved', 'processing')
+                    and p.reserved_at > now() - interval '2 hours')
+$$;
+
+create or replace function public.instagram_staging_leftovers()
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(o.name order by o.name), '[]') from storage.objects o
+   where o.bucket_id = 'ig-staging' and not ig_gate.slot_open(o.name)
+$$;
+
+update storage.buckets set allowed_mime_types = array['video/mp4', 'image/jpeg'] where id = 'ig-staging';
+
+drop policy if exists "ig-staging: upload to an open slot" on storage.objects;
+drop policy if exists "ig-staging: read an open slot" on storage.objects;
+drop policy if exists "ig-staging: delete an open slot" on storage.objects;
+create policy "ig-staging: upload to an open slot" on storage.objects for insert to anon
+  with check (bucket_id = 'ig-staging' and ig_gate.slot_open(name));
+create policy "ig-staging: read an open slot" on storage.objects for select to anon
+  using (bucket_id = 'ig-staging' and ig_gate.slot_open(name));
+create policy "ig-staging: delete an open slot" on storage.objects for delete to anon
+  using (bucket_id = 'ig-staging' and ig_gate.slot_open(name));
+
+-- ── who may run them ────────────────────────────────────────────────────────────────────────────────────────────────
+revoke all on function private.ig_access_token() from public, anon, authenticated;
+revoke all on function private.ig_error(extensions.http_response) from public, anon, authenticated;
+revoke all on function private.ig_get(text, text) from public, anon, authenticated;
+revoke all on function private.ig_post(text, jsonb, text) from public, anon, authenticated;
+revoke all on function private.ig_user_id(text) from public, anon, authenticated;
+revoke all on function private.ig_row(text) from public, anon, authenticated;
+revoke all on function public.instagram_reserve(text, date, int, text, text, text) from public, anon, authenticated;
+revoke all on function public.instagram_start(text, text, text) from public, anon, authenticated;
+revoke all on function public.instagram_status(text) from public, anon, authenticated;
+revoke all on function public.instagram_publish(text) from public, anon, authenticated;
+revoke all on function public.instagram_mark_failed(text, text) from public, anon, authenticated;
+revoke all on function public.instagram_backlog_fill() from public, anon, authenticated;
+revoke all on function public.instagram_backlog_next(int) from public, anon, authenticated;
+revoke all on function public.instagram_staging_leftovers() from public, anon, authenticated;
+revoke all on function ig_gate.slot_open(text) from public;
+grant execute on function public.instagram_reserve(text, date, int, text, text, text) to service_role;
+grant execute on function public.instagram_start(text, text, text) to service_role;
+grant execute on function public.instagram_status(text) to service_role;
+grant execute on function public.instagram_publish(text) to service_role;
+grant execute on function public.instagram_mark_failed(text, text) to service_role;
+grant execute on function public.instagram_backlog_fill() to service_role;
+grant execute on function public.instagram_backlog_next(int) to service_role;
+grant execute on function public.instagram_staging_leftovers() to service_role;
+grant execute on function ig_gate.slot_open(text) to anon, authenticated, service_role;

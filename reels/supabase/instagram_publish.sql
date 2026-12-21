@@ -15,10 +15,11 @@
 -- and no listing.
 --
 --   public.instagram_posts                               one row per Instagram post (new posts and the backlog)
---   public.instagram_reserve(bot, run_date, post_no, slug, caption, youtube_video_id)
+--   public.instagram_reserve(bot, run_date, post_no, slug, caption, youtube_video_id, kind)
 --                                                        -> staging name (uuid). Refuses unless the post is approved,
 --                                                        or already posted / still processing
 --   public.instagram_start(staging, video_url, cover_url) -> container id (checks the daily quota first)
+--   public.instagram_start_photos(staging, image_urls)   -> container id of a single image or a carousel (learning bot)
 --   public.instagram_status(staging)                     -> {status_code, status} of the container
 --   public.instagram_publish(staging)                    -> {media_id, permalink}; only once the container is FINISHED
 --   public.instagram_mark_failed(staging, note)
@@ -48,10 +49,21 @@ create table if not exists public.instagram_posts (
   reserved_at      timestamptz,
   published_at     timestamptz,
   created_at       timestamptz not null default now(),
-  unique (bot, run_date, post_no),
+  kind             text        not null default 'reel' check (kind in ('reel', 'carousel', 'image')),
+  constraint instagram_posts_post_kind_key unique (bot, run_date, post_no, kind),
   -- a new post names its bot, date and number; only a backlog post may lack them, and then it has a video id
   check ((bot is not null and run_date is not null and post_no is not null) or youtube_video_id is not null)
 );
+-- 2026-12-21, second version: carousels and single images. On a database that has the first version, add the kind and
+-- make a post's reel and its carousel separate rows.
+alter table public.instagram_posts add column if not exists kind text not null default 'reel'
+  check (kind in ('reel', 'carousel', 'image'));
+alter table public.instagram_posts drop constraint if exists instagram_posts_bot_run_date_post_no_key;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'instagram_posts_post_kind_key') then
+    alter table public.instagram_posts add constraint instagram_posts_post_kind_key unique (bot, run_date, post_no, kind);
+  end if;
+end $$;
 alter table public.instagram_posts enable row level security;   -- no policies: service_role and postgres only
 revoke all on table public.instagram_posts from public, anon, authenticated;
 grant all on table public.instagram_posts to service_role;
@@ -154,8 +166,9 @@ begin
 end $$;
 
 -- ── reserve ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+drop function if exists public.instagram_reserve(text, date, int, text, text, text);   -- the first version, without kind
 create or replace function public.instagram_reserve(bot text, run_date date, post_no int, slug text, caption text,
-                                                    youtube_video_id text default null)
+                                                    youtube_video_id text default null, kind text default 'reel')
 returns text
 language plpgsql
 security definer
@@ -165,6 +178,7 @@ declare
   v_cap text := caption;
   v_tags int;
   v_status text;
+  v_as text[];
   v_row public.instagram_posts;
   v_staging text := gen_random_uuid()::text;
 begin
@@ -178,10 +192,14 @@ begin
   if youtube_video_id is not null and youtube_video_id !~ '^[A-Za-z0-9_-]{11}$' then
     raise exception 'instagram_reserve: not a video id: %', youtube_video_id;
   end if;
+  if kind is null or kind not in ('reel', 'carousel', 'image') then
+    raise exception 'instagram_reserve: kind must be reel, carousel or image';
+  end if;
 
   if bot is null then
     -- the backlog: a public Short already on the list
     if youtube_video_id is null then raise exception 'instagram_reserve: a backlog post needs its video id'; end if;
+    if kind <> 'reel' then raise exception 'instagram_reserve: the backlog is reels only'; end if;
     select * into v_row from public.instagram_posts p where p.youtube_video_id = instagram_reserve.youtube_video_id;
     if not found then
       raise exception 'instagram_reserve: % is not on the backlog list (run instagram_backlog_fill)', youtube_video_id;
@@ -192,19 +210,25 @@ begin
       raise exception 'instagram_reserve: run_date and post_no (>= 1) are required';
     end if;
     if bot = 'outreach' then
+      if kind <> 'reel' then raise exception 'instagram_reserve: the outreach bot posts reels only'; end if;
       select r.status into v_status from public.outreach_reels r
        where r.run_date = instagram_reserve.run_date and r.reel_no = instagram_reserve.post_no;
     else
-      select t.status into v_status from public.teaching_posts t
+      select t.status, t.posted_as into v_status, v_as from public.teaching_posts t
        where t.run_date = instagram_reserve.run_date and t.post_no = instagram_reserve.post_no;
     end if;
     if v_status is distinct from 'approved' then
       raise exception 'instagram_reserve: % post % of % is not approved (%)', bot, post_no, run_date,
         coalesce(v_status, 'no such post');
     end if;
+    -- a carousel or an image only when the verdict approved the post in that form
+    if kind <> 'reel' and not (kind = any(coalesce(v_as, '{}'))) then
+      raise exception 'instagram_reserve: % post % of % is not approved as %', bot, post_no, run_date,
+        case kind when 'image' then 'an image' else 'a ' || kind end;
+    end if;
     select * into v_row from public.instagram_posts p
      where p.bot = instagram_reserve.bot and p.run_date = instagram_reserve.run_date
-       and p.post_no = instagram_reserve.post_no;
+       and p.post_no = instagram_reserve.post_no and p.kind = instagram_reserve.kind;
   end if;
 
   if v_row.id is not null then
@@ -221,12 +245,12 @@ begin
      where p.id = v_row.id;
   else
     insert into public.instagram_posts (bot, run_date, post_no, slug, youtube_video_id, staging, caption, status,
-                                        reserved_at)
+                                        reserved_at, kind)
     values (bot, run_date, post_no, slug,
             case when not exists (select 1 from public.instagram_posts q
                                    where q.youtube_video_id = instagram_reserve.youtube_video_id)
                  then youtube_video_id end,
-            v_staging, v_cap, 'reserved', now());
+            v_staging, v_cap, 'reserved', now(), kind);
   end if;
   return v_staging;
 end $$;
@@ -247,6 +271,9 @@ declare
   v_body jsonb;
   v_id text;
 begin
+  if v_row.kind <> 'reel' then
+    raise exception 'instagram_start: % is a %; use instagram_start_photos', staging, v_row.kind;
+  end if;
   if v_row.status <> 'reserved' then
     raise exception 'instagram_start: % is %, not reserved', staging, v_row.status;
   end if;
@@ -277,6 +304,76 @@ begin
   v_id := v->>'id';
   if v_id is null or v_id !~ '^[0-9A-Za-z_]+$' then raise exception 'instagram_start: Instagram returned no container id'; end if;
 
+  update public.instagram_posts p set status = 'processing', container_id = v_id where p.id = v_row.id;
+  return v_id;
+end $$;
+
+-- ── start a single image or a carousel (learning bot) ──────────────────────────────────────────────────────────────
+-- image_urls: the signed URLs of <staging>-01.jpg, -02.jpg, … in posting order (1 for an image, 2-10 for a carousel).
+-- No AI label (Armaan, 2026-12-21): the slides are diagrams drawn by code, not generated imagery.
+create or replace function public.instagram_start_photos(staging text, image_urls text[])
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row public.instagram_posts := private.ig_row(staging);
+  v_prefix text := 'https://dtyiuknezuzqohdxicbg.supabase.co/storage/v1/object/sign/ig-staging/' || staging;
+  n int := coalesce(cardinality(image_urls), 0);
+  i int;
+  u text;
+  tok text;
+  v_ig text;
+  v jsonb;
+  v_children text[] := '{}';
+  v_id text;
+begin
+  if v_row.kind = 'reel' then
+    raise exception 'instagram_start_photos: % is a reel; use instagram_start', staging;
+  end if;
+  if v_row.status <> 'reserved' then
+    raise exception 'instagram_start_photos: % is %, not reserved', staging, v_row.status;
+  end if;
+  if (v_row.kind = 'image' and n <> 1) or (v_row.kind = 'carousel' and (n < 2 or n > 10)) then
+    raise exception 'instagram_start_photos: an % takes % image_url(s), got %', v_row.kind,
+      case v_row.kind when 'image' then '1' else '2-10' end, n;
+  end if;
+  for i in 1..n loop
+    u := image_urls[i];
+    if u is null or left(u, char_length(v_prefix) + 14) <> v_prefix || '-' || lpad(i::text, 2, '0') || '.jpg?token='
+       or u ~ '\s' then
+      raise exception 'instagram_start_photos: image_url % is not the signed URL of %-%.jpg in ig-staging', i, staging,
+        lpad(i::text, 2, '0');
+    end if;
+  end loop;
+
+  tok := private.ig_access_token();
+  v_ig := private.ig_user_id(tok);
+  v := private.ig_get(v_ig || '/content_publishing_limit?fields=quota_usage,config', tok);
+  v := coalesce(v->'data'->0, v);
+  if coalesce((v->>'quota_usage')::int, 0) >= coalesce((v#>>'{config,quota_total}')::int, 100) then
+    raise exception 'instagram_start_photos: the daily posting quota is used up (% of %)', v->>'quota_usage',
+      coalesce(v#>>'{config,quota_total}', '100');
+  end if;
+
+  if v_row.kind = 'image' then
+    v := private.ig_post(v_ig || '/media', jsonb_build_object('image_url', image_urls[1], 'caption', v_row.caption), tok);
+  else
+    for i in 1..n loop
+      v := private.ig_post(v_ig || '/media', jsonb_build_object('image_url', image_urls[i], 'is_carousel_item', true), tok);
+      if v->>'id' is null or (v->>'id') !~ '^[0-9A-Za-z_]+$' then
+        raise exception 'instagram_start_photos: Instagram returned no id for slide %', i;
+      end if;
+      v_children := v_children || (v->>'id');
+    end loop;
+    v := private.ig_post(v_ig || '/media', jsonb_build_object('media_type', 'CAROUSEL',
+                         'children', array_to_string(v_children, ','), 'caption', v_row.caption), tok);
+  end if;
+  v_id := v->>'id';
+  if v_id is null or v_id !~ '^[0-9A-Za-z_]+$' then
+    raise exception 'instagram_start_photos: Instagram returned no container id';
+  end if;
   update public.instagram_posts p set status = 'processing', container_id = v_id where p.id = v_row.id;
   return v_id;
 end $$;
@@ -402,7 +499,7 @@ begin
 
     if v_bot is not null then
       select p.id into v_existing from public.instagram_posts p
-       where p.bot = v_bot and p.run_date = v_date and p.post_no = v_no;
+       where p.bot = v_bot and p.run_date = v_date and p.post_no = v_no and p.kind = 'reel';
       if v_existing is not null then
         update public.instagram_posts p set youtube_video_id = x->>'video' where p.id = v_existing;
         v_existing := null;
@@ -447,7 +544,8 @@ as $$
 $$;
 
 -- ── Storage: what the publishable key may touch ─────────────────────────────────────────────────────────────────────
--- Its own schema, so anon needs no access to private. Open = <staging>.mp4 / .jpg of a reserved or processing row
+-- Its own schema, so anon needs no access to private. Open = <staging>.mp4 / .jpg (a reel and its cover) or
+-- <staging>-01.jpg … -10.jpg (a single image or a carousel's slides) of a reserved or processing row
 -- reserved less than 2 hours ago.
 create schema if not exists ig_gate;
 revoke all on schema ig_gate from public;
@@ -460,7 +558,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select object_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|jpg)$'
+  select object_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.(mp4|jpg)|-(0[1-9]|10)\.jpg)$'
      and exists (select 1 from public.instagram_posts p
                   where p.staging = left(object_name, 36)
                     and p.status in ('reserved', 'processing')
@@ -496,7 +594,8 @@ revoke all on function private.ig_get(text, text) from public, anon, authenticat
 revoke all on function private.ig_post(text, jsonb, text) from public, anon, authenticated;
 revoke all on function private.ig_user_id(text) from public, anon, authenticated;
 revoke all on function private.ig_row(text) from public, anon, authenticated;
-revoke all on function public.instagram_reserve(text, date, int, text, text, text) from public, anon, authenticated;
+revoke all on function public.instagram_reserve(text, date, int, text, text, text, text) from public, anon, authenticated;
+revoke all on function public.instagram_start_photos(text, text[]) from public, anon, authenticated;
 revoke all on function public.instagram_start(text, text, text) from public, anon, authenticated;
 revoke all on function public.instagram_status(text) from public, anon, authenticated;
 revoke all on function public.instagram_publish(text) from public, anon, authenticated;
@@ -505,7 +604,8 @@ revoke all on function public.instagram_backlog_fill() from public, anon, authen
 revoke all on function public.instagram_backlog_next(int) from public, anon, authenticated;
 revoke all on function public.instagram_staging_leftovers() from public, anon, authenticated;
 revoke all on function ig_gate.slot_open(text) from public;
-grant execute on function public.instagram_reserve(text, date, int, text, text, text) to service_role;
+grant execute on function public.instagram_reserve(text, date, int, text, text, text, text) to service_role;
+grant execute on function public.instagram_start_photos(text, text[]) to service_role;
 grant execute on function public.instagram_start(text, text, text) to service_role;
 grant execute on function public.instagram_status(text) to service_role;
 grant execute on function public.instagram_publish(text) to service_role;

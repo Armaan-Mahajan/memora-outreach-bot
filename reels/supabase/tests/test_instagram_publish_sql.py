@@ -36,8 +36,15 @@ class IGDB(DB):
         return self.json(f"select to_jsonb(p) from public.instagram_posts p where staging = '{staging}'")
 
 
+V1_SQL = os.path.join(HERE, 'instagram_publish_v1.sql')
+
+
 @pytest.fixture(scope='module')
 def cluster():
+    yield from make_cluster((STUBS, YT_SQL, IG_SQL))
+
+
+def make_cluster(files):
     if not BINS or not shutil.which('psql'):
         pytest.skip('no local Postgres')
     bin_ = BINS[-1]
@@ -53,7 +60,7 @@ def cluster():
                             '-o', f"-k {sock} -c listen_addresses=''", 'start'], check=True, capture_output=True)
     db = IGDB(sock)
     try:
-        for f in (STUBS, YT_SQL, IG_SQL):
+        for f in files:
             p = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', sock, '-U', 'postgres', '-d',
                                 'postgres', '-f', f], capture_output=True, text=True)
             assert p.returncode == 0, f + ': ' + p.stderr
@@ -69,7 +76,8 @@ def db(cluster):
     return cluster
 
 
-def approve(db, bot='outreach', date='2026-12-21', no=1, status='approved', title=None, caption=None, ig=None):
+def approve(db, bot='outreach', date='2026-12-21', no=1, status='approved', title=None, caption=None, ig=None,
+            posted_as=('reel',)):
     plat = {}
     if title:
         plat['youtube'] = {'title': title}
@@ -81,17 +89,19 @@ def approve(db, bot='outreach', date='2026-12-21', no=1, status='approved', titl
                f"values ('{date}', {no}, 'slug-{no}', '{status}', {cap}, array['#physics','#shorts','#memora'], "
                f"{lit(json.dumps(plat))}::jsonb)")
     else:
+        pa = "array[" + ", ".join(f"'{k}'" for k in posted_as) + "]::text[]"
         db.run(f"insert into public.teaching_posts (run_date, post_no, slug, topic_slug, status, caption, hashtags, "
-               f"platforms) values ('{date}', {no}, 'slug-{no}', 'topic-{no}', '{status}', {cap}, "
-               f"array['#maths','#memora'], {lit(json.dumps(plat))}::jsonb)")
+               f"platforms, posted_as) values ('{date}', {no}, 'slug-{no}', 'topic-{no}', '{status}', {cap}, "
+               f"array['#maths','#memora'], {lit(json.dumps(plat))}::jsonb, {pa})")
 
 
-def reserve(bot='outreach', date='2026-12-21', no=1, caption=CAPTION, video=None):
+def reserve(bot='outreach', date='2026-12-21', no=1, caption=CAPTION, video=None, kind=None):
     b = f"'{bot}'" if bot else 'null'
     d = f"'{date}'" if date else 'null'
     n = str(no) if no else 'null'
     v = f"'{video}'" if video else 'null'
-    return f"select public.instagram_reserve({b}, {d}, {n}, 'slug-{no}', {lit(caption)}, {v})"
+    k = f", '{kind}'" if kind else ''
+    return f"select public.instagram_reserve({b}, {d}, {n}, 'slug-{no}', {lit(caption)}, {v}{k})"
 
 
 def urls(staging, cover=True):
@@ -418,3 +428,153 @@ def test_only_service_role_executes(db):
 
 def test_account_cache_has_rls(db):
     assert db.one("select relrowsecurity from pg_class where oid = 'private.ig_account'::regclass") == 't'
+
+
+# ── carousels and single images (learning bot) ──────────────────────────────────────────────────────────────────────
+def photo_urls(staging, n):
+    return [f"{BASE}{staging}-{i:02d}.jpg?token=t{i}" for i in range(1, n + 1)]
+
+
+def start_photos(staging, urls):
+    return ("select public.instagram_start_photos('" + staging + "', array[" +
+            ", ".join(lit(u) for u in urls) + "]::text[])")
+
+
+def test_reserve_photo_kinds_need_that_approval(db):
+    approve(db, bot='teaching', posted_as=('reel',))
+    assert 'not approved as a carousel' in db.err(reserve(bot='teaching', kind='carousel'))
+    assert 'not approved as an image' in db.err(reserve(bot='teaching', kind='image'))
+    db.run("update public.teaching_posts set posted_as = array['reel','carousel']")
+    s = db.one(reserve(bot='teaching', kind='carousel'))
+    assert db.row(s)['kind'] == 'carousel'
+    approve(db, bot='outreach')
+    assert 'reels only' in db.err(reserve(bot='outreach', kind='carousel'))
+    assert 'kind' in db.err(reserve(bot='teaching', kind='story'))
+
+
+def test_reel_and_carousel_of_one_post_are_separate(db):
+    approve(db, bot='teaching', posted_as=('reel', 'carousel'))
+    r = db.one(reserve(bot='teaching'))
+    c = db.one(reserve(bot='teaching', kind='carousel'))
+    assert r != c and db.row(r)['kind'] == 'reel' and db.row(c)['kind'] == 'carousel'
+    db.run(f"update public.instagram_posts set status = 'published', permalink = 'https://www.instagram.com/p/C/' "
+           f"where staging = '{c}'")
+    assert 'already posted' in db.err(reserve(bot='teaching', kind='carousel'))
+    assert len(db.one(reserve(bot='teaching'))) == 36      # the reel is still free to post
+
+
+def test_start_photos_single_image(db):
+    approve(db, bot='teaching', posted_as=('image',))
+    s = db.one(reserve(bot='teaching', kind='image'))
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    db.respond(200, content=json.dumps({'id': 'I1'}))
+    assert db.one(start_photos(s, photo_urls(s, 1))) == 'I1'
+    last = db.last_request()
+    assert last.method == 'POST' and last.uri == f'{GRAPH}/{IG}/media'
+    assert json.loads(last.content) == {'image_url': photo_urls(s, 1)[0], 'caption': CAPTION}
+    row = db.row(s)
+    assert row['status'] == 'processing' and row['container_id'] == 'I1'
+
+
+def test_start_photos_carousel(db):
+    approve(db, bot='teaching', posted_as=('carousel',))
+    s = db.one(reserve(bot='teaching', kind='carousel'))
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    for i in range(1, 4):
+        db.respond(200, content=json.dumps({'id': f'K{i}'}))
+    db.respond(200, content=json.dumps({'id': 'P1'}))
+    assert db.one(start_photos(s, photo_urls(s, 3))) == 'P1'
+    posts = [r for r in db.all_requests() if r['method'] == 'POST']
+    assert [json.loads(r['content']) for r in posts[:3]] == [
+        {'image_url': u, 'is_carousel_item': True} for u in photo_urls(s, 3)]
+    assert json.loads(posts[3]['content']) == {'media_type': 'CAROUSEL', 'children': 'K1,K2,K3', 'caption': CAPTION}
+    assert all(r['uri'] == f'{GRAPH}/{IG}/media' for r in posts)
+    assert db.row(s)['container_id'] == 'P1'
+    # then the same status / publish as a reel
+    db.respond(200, content=json.dumps({'status_code': 'FINISHED'}))
+    db.respond(200, content=json.dumps({'id': 'M9'}))
+    db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/p/XYZ/'}))
+    assert db.json(f"select public.instagram_publish('{s}')") == {'media_id': 'M9',
+                                                                   'permalink': 'https://www.instagram.com/p/XYZ/'}
+
+
+@pytest.mark.parametrize('kind, n, mangle', [
+    ('image', 2, None), ('carousel', 1, None), ('carousel', 11, None),
+    ('carousel', 3, 'swap'), ('carousel', 3, 'foreign'), ('carousel', 3, 'png'),
+])
+def test_start_photos_refuses_bad_urls(db, kind, n, mangle):
+    approve(db, bot='teaching', posted_as=(kind,))
+    s = db.one(reserve(bot='teaching', kind=kind))
+    urls = photo_urls(s, n)
+    if mangle == 'swap':
+        urls[0], urls[1] = urls[1], urls[0]
+    elif mangle == 'foreign':
+        urls[2] = 'https://evil.example.com/x.jpg'
+    elif mangle == 'png':
+        urls[1] = urls[1].replace('.jpg?', '.png?')
+    assert 'image_url' in db.err(start_photos(s, urls))
+    assert db.requests() == 0 and db.row(s)['status'] == 'reserved'
+
+
+def test_start_photos_refuses_at_quota(db):
+    approve(db, bot='teaching', posted_as=('carousel',))
+    s = db.one(reserve(bot='teaching', kind='carousel'))
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=json.dumps({'data': [{'quota_usage': 100, 'config': {'quota_total': 100}}]}))
+    assert 'quota' in db.err(start_photos(s, photo_urls(s, 3)))
+    assert not any(r['method'] == 'POST' for r in db.all_requests())
+
+
+def test_each_start_takes_only_its_kind(db):
+    approve(db, bot='teaching', posted_as=('reel', 'carousel'))
+    r = db.one(reserve(bot='teaching'))
+    c = db.one(reserve(bot='teaching', kind='carousel'))
+    assert 'carousel' in db.err(urls(c))
+    assert 'reel' in db.err(start_photos(r, photo_urls(r, 3)))
+    assert db.requests() == 0
+
+
+def test_slot_open_photo_names(db):
+    approve(db, bot='teaching', posted_as=('carousel',))
+    s = db.one(reserve(bot='teaching', kind='carousel'))
+    open_ = lambda name: db.one(f"select ig_gate.slot_open('{name}')") == 't'
+    assert all(open_(f'{s}-{i:02d}.jpg') for i in range(1, 11))
+    for bad in ('-00.jpg', '-11.jpg', '-1.jpg', '-01.png', '-01.jpg.mp4'):
+        assert not open_(s + bad), bad
+
+
+def test_backlog_ignores_photo_posts(db):
+    approve(db, bot='teaching', date='2026-12-04', no=2, title='Old one #shorts', posted_as=('reel', 'carousel'))
+    c = db.one(reserve(bot='teaching', date='2026-12-04', no=2, kind='carousel'))
+    db.run(f"update public.instagram_posts set status = 'published' where staging = '{c}'")
+    db.uploads([{'video': VID, 'title': 'Old one #shorts', 'privacy': 'public', 'duration': 'PT40S',
+                 'published': '2026-12-04T10:00:00Z'}])
+    # the carousel being live says nothing about the reel: the Short still goes on the backlog
+    assert db.one('select public.instagram_backlog_fill()') == '1'
+    assert db.row(c)['youtube_video_id'] is None
+
+
+def test_upgrades_the_applied_first_version_in_place():
+    """Armaan applied the reels-only version on 2026-12-21; the current file runs on top of it, keeps its rows, and can
+    then be run again."""
+    gen = make_cluster((STUBS, YT_SQL, V1_SQL))
+    db = next(gen)
+    try:
+        db.__class__ = IGDB
+        approve(db)
+        old = db.one("select public.instagram_reserve('outreach', '2026-12-21', 1, 'slug-1', 'Old caption #memora', null)")
+        for _ in range(2):
+            p = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', db.sock, '-U', 'postgres', '-d',
+                                'postgres', '-f', IG_SQL], capture_output=True, text=True)
+            assert p.returncode == 0, p.stderr
+        row = db.row(old)
+        assert row['kind'] == 'reel' and row['status'] == 'reserved' and row['caption'] == 'Old caption #memora'
+        assert db.one("select count(*) from pg_proc where proname = 'instagram_reserve'") == '1'
+        assert db.one("select count(*) from pg_constraint where conname = 'instagram_posts_bot_run_date_post_no_key'") == '0'
+        approve(db, bot='teaching', posted_as=('reel', 'carousel'))
+        assert len(db.one(reserve(bot='teaching', kind='carousel'))) == 36
+        assert len(db.one(reserve(bot='teaching'))) == 36
+    finally:
+        gen.close()
