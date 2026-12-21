@@ -34,3 +34,52 @@ def test_publish_skill_names_real_functions_and_rules():
 def test_publish_skill_has_no_click_paths():
     s = text()
     assert not re.search(r'(querySelector|xpath|css selector|#[a-z-]+-button|\.ytcp-)', s, re.I)
+
+
+# ── Instagram (docs/superpowers/specs/2026-12-21-instagram-autopost-design.md) ─────────────────────────────────────
+RUNBOOK = os.path.join(ROOT, 'reels', 'REELS-RUNBOOK.md')
+
+
+def section(doc, title):
+    m = re.search(rf'^#+ {re.escape(title)}\n(.*?)(?=^## |\Z)', doc, re.S | re.M)
+    assert m, title
+    return m.group(1)
+
+
+def test_skill_drips_the_instagram_backlog():
+    s = section(text(), 'Instagram backlog')
+    for must in ('backlog-fill-sql', 'backlog-next-sql 10', 'first **2**', '~/Memora/instagram-backlog', 'never guess',
+                 'reserve-sql --backlog', 'leftovers-sql', 'Link in bio.'):
+        assert must.lower() in s.lower(), must
+    assert '--cover' not in s
+    order = ['backlog-fill-sql', 'backlog-next-sql 10', 'reserve-sql --backlog', 'put ', 'start-sql', 'status-sql',
+             'delete S', 'publish-sql S', 'local file', 'leftovers-sql']
+    pos = [s.index(x) for x in order]
+    assert pos == sorted(pos), dict(zip(order, pos))
+    assert re.search(r'only after[^\n]*publish', s, re.I)
+    assert re.search(r'\*\*always\*\*[^\n]*delete', s, re.I)
+
+
+def test_skill_reaches_the_backlog_when_nothing_waits_on_youtube():
+    s = section(text(), 'Read the list')
+    assert 'Instagram backlog' in s
+
+
+def test_runbook_posts_to_instagram_after_the_verdict():
+    doc = open(RUNBOOK, encoding='utf-8').read()
+    assert doc.index('reel_sql.py verdict') < doc.index('### Post to Instagram') < doc.index('## Hard limits')
+    s = section(doc, 'Post to Instagram')
+    order = ['get_publishable_keys', '$G reserve-sql --bot outreach', '$G put S', '$G start-sql S', '$G status-sql S',
+             '$G delete S', '$G publish-sql S', '$G fail-sql S', '$G leftovers-sql']
+    pos = [s.index(x) for x in order]
+    assert pos == sorted(pos), dict(zip(order, pos))
+    assert '-thumbnail.jpg' in s and '~/reels-run/history/ig-<n>.txt' in s
+    assert 'Posted to Instagram' in s and 'Instagram failed' in s and 'check the profile' in s
+    assert re.search(r'\*\*always\*\*[^\n]*delete', s, re.I)
+
+
+def test_runbook_hard_limits_allow_instagram_posting():
+    s = section(open(RUNBOOK, encoding='utf-8').read(), 'Hard limits')
+    assert 'ig_post.py' in s and 'get_publishable_keys' in s
+    assert not re.search(r'except After review.s private YouTube uploads with `yt_upload.py`: not Instagram', s)
+    assert re.search(r'posts?\s+approved\s+reels\s+to\s+Instagram', s)
