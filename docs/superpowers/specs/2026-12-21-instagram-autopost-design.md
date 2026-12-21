@@ -17,7 +17,8 @@ reputable sources", "in both YT and Insta").
 ## Goals
 
 - Approved reels from both bots go live on Instagram with no manual step, in the same run that uploads them to YouTube.
-- Every Instagram post carries the AI info label (`is_ai_generated`; Meta says it can't be added after publishing).
+- Every Instagram reel carries the AI info label (`is_ai_generated`; Meta says it can't be added after publishing).
+  Carousels and single images carry none (Armaan's call, Dec 21).
 - The backlog: every public Short not yet on Instagram is posted, oldest first, 1–2 per `/publish-shorts` run.
 - Learning reels: reputable `sources` appear in both descriptions; unreputable ones are left out silently; no sources,
   no section.
@@ -25,7 +26,6 @@ reputable sources", "in both YT and Insta").
 
 ## Non-goals
 
-- Carousels and single images (the learning bot's other formats) stay manual for now.
 - Scheduling posts for "best times": posts go out at approval. (A delayed slot would need a second cloud task and files
   sitting in Storage.)
 - Instagram insights/analytics for the improvement bot. Later, separate.
@@ -163,3 +163,13 @@ backlog posts have no cover file and use Instagram's default frame.
 
 Exact column types, function signatures and error strings; where the IG user id is cached; the polling loop's timing;
 the allow-list's exact entries beyond those named; how the backlog matcher normalises titles.
+
+## Addendum (Dec 21): carousels and single images
+
+The learning bot also posts approved carousels and single images, after the verdict, the same way as reels: one
+`instagram_posts` row per post and format (`kind` reel/carousel/image; a post approved as a reel and a carousel is two
+Instagram posts), approval checked against `teaching_posts.posted_as`. `ig_post.py put-photos` turns each slide (the
+delivered `-carousel.zip`, 2–10 slides in name order) or the `-image.png` into a JPEG, stages it as `<staging>-NN.jpg`
+and signs it; `instagram_start_photos` builds the item or carousel containers with no AI label. Status, publish, delete
+and fail are shared with reels. The outreach bot and the backlog stay reels only. Re-applying
+`reels/supabase/instagram_publish.sql` upgrades the first version in place.
