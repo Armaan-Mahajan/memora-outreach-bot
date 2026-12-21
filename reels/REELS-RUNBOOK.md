@@ -1,8 +1,9 @@
 # Reels RUNBOOK — the daily reels routine
 
-This is the complete brief for the daily Claude Code routine (claude.ai/code/routines) that produces Memora's short videos:
-each reel is posted as an Instagram Reel **and** a YouTube Short (the same 1080×1920 MP4, with a thumbnail for both). Read it in full, then read
-`reels/APP-MAP.md` and `reels/KIT.md`, before doing anything.
+This is the complete brief for the daily Claude Code routine (claude.ai/code/routines) that produces Memora's short videos
+and its image posts: each reel is posted as an Instagram Reel **and** a YouTube Short (the same 1080×1920 MP4, with a
+thumbnail for both), and each image post as an Instagram image or carousel. Read it in full, then read
+`reels/APP-MAP.md` and `reels/KIT.md`, before doing anything (the root `RUNBOOK.md`, for the image posts, when you get to them).
 
 **You are the planner.** Each reel is planned by you, at run time: what to show, in what order, what the voice says, how the edit
 looks. `reels/plan.sh` does the mechanical work (recording the real demo app, voice, checking, rendering) and refuses anything
@@ -20,9 +21,12 @@ wrong that this runbook doesn't cover, stop and report. Posting nothing is bette
 **2 reels** a run, one run a day (unless the routine's prompt says otherwise; `history.py assign` gives 2, and the features
 course, quiz and flashcards rotate across runs, least recently sent first), delivered as
 `<ISO date>-reel 1.mp4` … `<ISO date>-reel 2.mp4` (date in IST), each with its thumbnail `<ISO date>-reel <n>-thumbnail.jpg` (and `-thumbnail-alt.jpg`
-if the plan has one), in this session's chat for Armaan to review (stage 9). Nothing goes to the outreach dashboard, Supabase
-storage, Instagram or YouTube: Armaan posts reels himself. Later in the same session he says which reels are approved, and you
-write their Instagram and YouTube text (see "After review").
+if the plan has one), in this session's chat for Armaan to review (stage 9). Then **5 image posts**: 3 single images and 2
+carousels (slideshows), made with the root `RUNBOOK.md`'s stages and delivered to the same chat ("Image posts"). Nothing is
+posted anywhere before Armaan's verdict. Later in the same session he says which reels and images are approved; you write the
+reels' Instagram and YouTube text, record both verdicts, upload the approved Shorts to YouTube as private, and post the
+approved reels and images to Instagram (see "After review"). Instagram takes at most 12 posts a day across both Memora bots;
+the database drops anything over that, and you say so.
 
 ## Which reels today — and never repeating a posted one
 Every reel sent for review is recorded in the `outreach_reels` table (memora-outreach Supabase) with its type, topic, hook and
@@ -89,7 +93,7 @@ Memora is in beta: confident, never implying more scale or polish than exists.
 way."; `<TeachReel endLine>` for your own, never pressure) and the address, on screen.
 
 ## Retrying temporary failures
-- **Your Supabase calls** (stage 0 `get_project`, stage 3's history `select`s, stage 9's SQL): on a *connection* problem (timeout, "connection
+- **Your Supabase calls** (stage 0 `get_project`, stage 3's history `select`s, stage 9's SQL, the image posts' SQL): on a *connection* problem (timeout, "connection
   terminated", reset/refused, "fetch failed", 5xx), `sleep 60` and retry, then `sleep 180` and retry once more. Any other error
   stops the run: permission errors, refusals, a paused project.
 - **Inside `plan.sh`**: clone, installs, demo reset, recordings, TTS and renders retry themselves a bounded number of times;
@@ -108,11 +112,14 @@ The routine attaches three repositories, each already cloned on its default bran
 fallback delivery place if this session can't send files into the chat). Find their folders and give them fixed names:
 ```bash
 for d in "$PWD" "$PWD"/.. ~ /home/*; do for r in "$d"/*/; do u=$(git -C "$r" remote get-url origin 2>/dev/null) || continue
-  case "$u" in *memora-outreach-bot*) ln -sfn "${r%/}" ~/ob;; *memora-web*) ln -sfn "${r%/}" ~/mw;; *memora-reels*) ln -sfn "${r%/}" ~/reels-out;; esac; done; done
-ls -l ~/ob ~/mw ~/reels-out
+  case "$u" in *memora-outreach-bot*) ln -sfn "${r%/}" ~/ob;; *memora-web*) ln -sfn "${r%/}" ~/mw;; *memora-reels*) ln -sfn "${r%/}" ~/reels-out;;
+    *memora-outreach-render-previews*) ln -sfn "${r%/}" ~/previews;; esac; done; done
+ls -l ~/ob ~/mw ~/reels-out ~/previews
 ```
 If `memora-outreach-bot` or `memora-web` is missing, stop and report which (the routine's repository list needs fixing);
-`memora-reels` is only needed for stage 9's fallback. Never clone anything yourself.
+`memora-reels` is only needed for stage 9's fallback. `memora-outreach-render-previews` (private: the render worker pushes a
+copy of every image post's render there) is needed for the image posts: if it's missing, make the reels, skip the image
+posts and say so in the report. Never clone anything yourself.
 
 ### 2. Secrets (nothing to fetch)
 The routine's cloud environment supplies both, and you never handle either value:
@@ -233,13 +240,39 @@ Run that SQL exactly as printed with `execute_sql` (never hand-write it). It ret
 Report: one line per reel — `reel <n>`: type, topic, voice, length, OK or FLAGGED (what you saw), and its thumbnail's grid-crop
 line from `check/<slug>/thumbnail.txt` (e.g. "thumbnail: hook inside the 3:4 crop, y 727–920"); dropped reels with reasons;
 total run time; the `hardware` line from summary.json; every retry (yours + summary.json `retries`, with `run_attempt` if 2), or
-"no retries". End with: "Tell me which reels are approved and I'll write their Instagram and YouTube text."
+"no retries". Then go straight on to the image posts (next section); the request for a verdict comes at their end.
 
-**No fallback reels.** If `prepare` fails outright, report the failure and stop. (`run.sh`, the old fixed pipeline, would only
-re-send the same four reels every day, so it is not a daily fallback.)
+**No fallback reels.** If `prepare` fails outright, report the failure, then still make the image posts. (`run.sh`, the old
+fixed pipeline, would only re-send the same four reels every day, so it is not a daily fallback.)
+
+## Image posts
+Once the reels are delivered, make today's image posts with the root `RUNBOOK.md` (read it in full first): its **Stages 0–8**
+for each post, one post at a time, **3 single images** (posts 1–3, `--format single_image`), then **2 carousels** (posts 4–5,
+`--format slideshow`; a slideshow is posted as a carousel). Run its commands from `~/ob` and keep its files under `~/work`, as
+it says. Its own rules hold inside its stages: a fresh **Sonnet** subagent per post for the Stage 3 fact-check and another for
+the Stage 8 upload check, every caption through `voice_lint.py caption` in Stage 2 before the draft is queued (the draft's
+caption is exactly what Instagram gets, and it can't be changed later), and one failing post doesn't stop the others. Each
+post ends at Stage 8 with its draft queued as `pending` and its id in `~/work/post-<n>/draft_id.txt`. That file is how the
+verdict and the posting find the draft: never write anything else to it. (The old Stage 9 report and review dashboard are gone:
+Armaan reviews image posts here.)
+
+**Deliver** each queued image post to this chat, **one file message per image post**: copy its JPEGs from
+`~/previews/preview/<render_requests id>/` (`1.jpg` for a single image, `1.jpg` … `<n>.jpg` for a carousel, in order) into your
+scratchpad directory as `<ISO date>-image <n>-<k>.jpg`, then one `SendUserFile` call per post with all of its files
+(`status: proactive`, `display: render`) and a `caption` holding: `image <n>`, single image or carousel, the layout or topic,
+any Stage 3 / Stage 7 flags, then the caption and its 5 hashtags exactly as queued. (If no file-sending tool exists, put the
+same text in the report and say the images are in `memora-outreach-render-previews` under `preview/<render_requests id>/`.)
+
+Report: one line per image post: `image <n>`: single image or carousel, layout or topic, headline, its draft id, and
+**queued**, **queued with flags** (what was flagged) or **failed** (the stage and the reason). End the report with: "Tell me
+which reels and images are approved (e.g. "reels 1, 2; images 1, 3, 4"), and I'll write the reels' Instagram and YouTube text
+and post the approved ones."
 
 ## After review: Instagram and YouTube text
-Armaan replies in this session with the approved reels (e.g. "1 and 3"). Every approved reel goes out twice: as an Instagram
+Armaan replies in this session with the approved reels and images (e.g. "reels 1, 2; images 1, 3, 4"); every reel and image
+post sent today is approved or rejected, and one he doesn't name is rejected. If the reply is unclear about any post, ask
+before recording anything. The image posts' text was written before review (see "The image posts' verdict" below); the rest of
+this part is about the reels. Every approved reel goes out twice: as an Instagram
 Reel and as a YouTube Short. Every word on both follows the content rules: only what the reel itself shows (its plan.json,
 voiceover and on-screen copy), never a feature, number or claim it doesn't support; no user counts, no urgency, minor-safe.
 Read the caption rules in the repo's root `RUNBOOK.md` (the hashtag rule under "Hard rules" and the caption paragraph under the
@@ -347,6 +380,8 @@ ai study tool, ai course generator, revision, memora
 (52/500 as YouTube counts)
 *Uploaded as private: `AbCdEfGhIjK`. Run `/publish-shorts` on your Mac to publish it.*
 ````
+Then, for each approved image post, one line: `image <n>` (single image or carousel): *Posting to Instagram by itself after
+the verdict* (its caption is in its delivery message).
 Anything else you want to say (what you changed after a check-caption flag, say) goes outside the blocks.
 
 Then record the verdict: write `~/reels-run/history/verdict.json` (every reel sent today is either approved or rejected):
@@ -365,14 +400,33 @@ or his mind, write the new verdict and run it again.
 If the reels went out by branch (stage 9 step 2), also commit the same text as `<date>/captions.md` on that branch and push
 it (if the session was restored after being idle and `~/reels-out` is gone, redo stage 1's lookup and
 `git checkout claude/reels-<date>` first).
-Instagram: you post each approved reel yourself, right after the verdict (Post to Instagram below). YouTube: the Short is
+Instagram: you post each approved reel and image post yourself, right after the verdicts (Post to Instagram below). YouTube: the Short is
 uploaded as private and waits on the list until Armaan runs `/publish-shorts`; nothing is ever made public from here.
 If he asks for changes, revise and reply again (a reel already on Instagram keeps its caption: Armaan edits it there).
 
+### The image posts' verdict
+Write `~/work/images-verdict.json` with the file tool: `{"approved": ["<draft id>", …], "rejected": ["<draft id>", …]}`,
+every image post queued today in exactly one list, each by the id in its `~/work/post-<n>/draft_id.txt` (a failed post has no
+draft and is in neither). Then:
+```bash
+cd ~/ob && python3 pipeline/publish.py verdict-sql --verdict ~/work/images-verdict.json > ~/work/verdict.sql
+```
+(Exit 2 means the file is wrong: it says why; fix the file.) `Read` `verdict.sql` and run it with `execute_sql` **exactly as
+written**. It sets each draft to `approved` or `rejected` and returns **one row per draft** it changed. Count them: fewer rows
+than ids means some drafts weren't `pending` any more (a verdict was already recorded for them); name those in the reply, and
+post only drafts whose returned status is `approved`. This is the only way a draft's status changes in this run, and it's
+final: if Armaan changes his mind afterwards, tell him it can't be changed from here. An image post's caption can't be
+changed either: he can reject it, or approve it and edit the caption on Instagram once it's posted.
+(If the session was restored after being idle and `~/work` is gone, the draft ids are in the image posts' report lines: write
+each `draft_id.txt` again from there.)
+
 ### Post to Instagram
-Each approved reel is posted by you, now, once its verdict is recorded (the database refuses a reel that isn't approved).
-The database holds the Instagram key and makes every Instagram call; you only stage the files. Every post goes up as a reel
-on the grid with the AI label ("AI info") on and comments off: that's fixed in the database, not up to you.
+Each approved reel and image post is posted by you, now, once its verdict is recorded (the database refuses one that isn't
+approved). Post in this order: **reels, then carousels, then single images**. Instagram takes at most **12 posts a day** (the
+IST calendar day) across both Memora bots and the old-Shorts backlog, counted as each post is reserved, so on a full day the
+order decides what goes up. The database holds the Instagram key and makes every Instagram call; for a reel you only stage the
+files, for an image post not even that. A reel goes up on the grid with the AI label ("AI info") on and comments off; an image
+post without the AI label, comments off. That's fixed in the database, not up to you.
 
 `G` is `python3 ~/ob/reels/plan/ig_post.py`, `H` is `~/reels-run/history`, `D` is the IST date in the file names,
 `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` and `<cover>` is `~/reels-run/out/deliver/$D-reel <n>-thumbnail.jpg`
@@ -383,7 +437,11 @@ on the grid with the AI label ("AI info") on and comments off: that's fixed in t
    `~/.ig-key` with the file tool, then `chmod 600 ~/.ig-key`. It is a public key that can only touch the files of an open
    reservation, but don't print or quote it anyway.
 1. `$G reserve-sql --bot outreach --date $D --post <n> --slug <slug> --caption-file ~/reels-run/history/ig-<n>.txt`, run
-   the printed SQL with `execute_sql` exactly as printed. It returns the staging name `S` (a uuid).
+   the printed SQL with `execute_sql` exactly as printed. It returns the staging name `S` (a uuid), or `dropped`.
+   - `dropped`: today's 12 Instagram posts are used up. The database has recorded this reel as dropped and it is never
+     posted: skip the rest of the steps for it (nothing to put, fail or delete) and don't try it again. Its line says
+     *Dropped: over today's limit of 12*. Its YouTube Short is unaffected. (The error `dropped: over today's limit` means
+     the same: it was dropped earlier.)
    - `already posted: <link>`: it's on Instagram already; say so and move on.
    - `…still processing; check the profile…`: an earlier try may have gone live. Don't post; tell Armaan to check
      the profile (instagram.com/get_memora).
@@ -408,28 +466,58 @@ on the grid with the AI label ("AI info") on and comments off: that's fixed in t
 After the last reel: `$G leftovers-sql` with `execute_sql`. If it lists any names (other than `.emptyFolderPlaceholder`, which the dashboard leaves; ignore it), tell Armaan to delete them from the
 `ig-staging` bucket in the Supabase dashboard.
 
-Then add a line per reel to the chat: *Posted to Instagram: <permalink>*, or *Instagram failed: <reason>; nothing was
-posted* (or *posted, but a staged file was left over*, or *posted, but comments still on: turn them off in the app*).
-Instagram can't be told it's AI after posting, so a failed reel is posted by hand with "AI info" on and comments off.
+#### Image posts on Instagram
+Then each approved image post: the carousels (posts 4–5) first, then the single images (posts 1–3). The database takes the
+caption and the images from the approved draft itself (the render worker's public JPEGs), so there's nothing to upload and
+nothing to delete. `<draft>` is the uuid in `~/work/post-<n>/draft_id.txt`.
+1. `$G reserve-draft-sql --draft <draft> --date $D --post <n>`, run the printed SQL with `execute_sql` exactly as printed.
+   It returns the staging name `S`, or `dropped` (handled as for a reel: *Dropped: over today's limit of 12*, nothing else
+   to do). `already posted`, `still processing`, `not approved` and any other error: as for a reel.
+2. `$G start-draft-sql S` with `execute_sql` (it checks the daily quota, then hands Instagram the images: one container for a
+   single image, one per slide and then the carousel). It returns the container id. An error: `fail-sql` (step 4), stop for
+   this post.
+   Then `$G status-sql S` with `execute_sql`, about once a minute (`sleep 60` between), at most 5 times, until
+   `status_code` is `FINISHED` or `ERROR`.
+3. `FINISHED`: `$G publish-sql S` with `execute_sql` → `{media_id, permalink, comments_off}`, and the database marks the draft
+   `posted`. `comments_off` false: say *comments still on* in its line. If publishing errors, **don't** run `fail-sql` and
+   don't try again: it may be live. Tell Armaan to check the profile.
+4. `ERROR`, or still not finished after 5 checks: `$G fail-sql S --note "<status, or 'still processing after 5 minutes'>"`
+   with `execute_sql`. Nothing was posted. Never reserve this post again in this run.
+
+Then add a line per reel and per image post to the chat: *Posted to Instagram: <permalink>*, *Dropped: over today's limit of
+12*, or *Instagram failed: <reason>; nothing was posted* (or *posted, but a staged file was left over*, or *posted, but
+comments still on: turn them off in the app*). Instagram can't be told it's AI after posting, so a failed reel is posted by
+hand with "AI info" on and comments off; a failed image post by hand with comments off. A dropped post is not posted by hand
+unless Armaan decides to.
 
 ## Hard limits
-- Never edit, commit or push `memora-outreach-bot` or `memora-web` (`plan.sh` changes memora-web's working copy for recording;
-  that's expected and never committed). The only push allowed is stage 9's fallback `claude/reels-<date>` branch of `memora-reels`
+- Never edit, commit or push `memora-outreach-bot`, `memora-web` or `memora-outreach-render-previews` (`plan.sh` changes
+  memora-web's working copy for recording; that's expected and never committed; the image posts' Stage 5 only fetches and
+  checks out `origin main` in `~/previews`). The only push allowed is stage 9's fallback `claude/reels-<date>` branch of `memora-reels`
   (and its `captions.md`), and only when no file-sending tool exists. Your own files live in `~/reels-run/`.
 - Database: only stage 0's `get_project`, stage 3's three history `select`s, and the SQL that
   `reel_sql.py` prints (stage 9's insert, the verdict's updates), the SQL `yt_upload.py` prints (After review's
-  upload and waiting list), the SQL `ig_post.py` prints and `get_publishable_keys` (Post to Instagram). No other SQL, ever: no DDL, no DELETE, nothing on any other table.
+  upload and waiting list), the SQL `ig_post.py` prints and `get_publishable_keys` (Post to Instagram), and for the image posts
+  exactly the SQL the root `RUNBOOK.md` names (its Stage 0 `select`s on `outreach_drafts`, the `render_requests` insert from
+  `pipeline/publish.py` and its status poll, the `storage.objects` size check, the draft insert from `pipeline/publish.py` and
+  its read-back) plus the image verdict from `publish.py verdict-sql`.
+  `outreach_drafts` gets new rows only from that insert, and a draft's status changes only through `verdict-sql`.
+  No other SQL, ever: no DDL, no DELETE, nothing on any other table.
   Never apply `reels/supabase/*.sql`: Armaan runs schema changes himself. (Until `outreach_reels_course_type.sql` is applied,
   `reel_sql.py` records course reels as `agent`; it detects the change itself.) The stage 3 `teaching_posts` select is
   read-only and allowed.
-- Secrets: never read the Vault, never write a secret to disk, never print the environment (stage 2). (The publishable key
+- Secrets: never read the Vault (not even for the image posts' previews), never write a secret to disk, never print the environment (stage 2). (The publishable key
   in `~/.ig-key` is not a secret, but it is never printed either.)
 - No posting anywhere, except After review's: it uploads approved Shorts as private with `yt_upload.py` and posts approved
-  reels to Instagram with `ig_post.py` (Post to Instagram; its staged files in Supabase storage are deleted each time).
-  Never a public or unlisted YouTube video, never a reel posted twice, nothing else on Instagram, not the outreach
-  dashboard (`outreach_drafts` is read-only to you).
+  reels to Instagram with `ig_post.py` (Post to Instagram; its staged files in Supabase storage are deleted each time), and
+  the approved image posts from their drafts. Never a public or unlisted YouTube video, never a post on Instagram twice,
+  nothing Armaan didn't approve in this chat, nothing the database dropped, nothing else on Instagram.
+- Subagents: stage 3's one fact-check for the reels, and for each image post a fresh **Sonnet** subagent for its Stage 3
+  fact-check and another for its Stage 8 upload check (never one subagent for two posts).
 - Shell: stage 1's lookup and links; `bash ~/ob/reels/plan.sh <phase> …`; `python3 ~/ob/reels/plan/history.py …` and
-  `python3 ~/ob/reels/plan/reel_sql.py …`, `python3 ~/ob/reels/plan/yt_meta.py …`, `python3 ~/ob/reels/plan/yt_upload.py …`, `python3 ~/ob/reels/plan/ig_post.py …` and `python3 ~/ob/reels/plan/voice_lint.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `chmod 600 ~/.ig-key`; `sleep`,
+  `python3 ~/ob/reels/plan/reel_sql.py …`, `python3 ~/ob/reels/plan/yt_meta.py …`, `python3 ~/ob/reels/plan/yt_upload.py …`, `python3 ~/ob/reels/plan/ig_post.py …` and `python3 ~/ob/reels/plan/voice_lint.py …`; `node ~/ob/reels/voice/check.mjs`; stage 9's git commands in `~/reels-out`; `chmod 600 ~/.ig-key`;
+  for the image posts, from `~/ob`, `python3 pipeline/history.py|assign.py|checks.py|publish.py` as the root `RUNBOOK.md`
+  shows them and its Stage 5 `git -C ~/previews fetch`/`checkout`; `cp` of files to deliver into your scratchpad; `cd`, `sleep`,
   `cat`, `tail`, `ls`, `mkdir`, `readlink`. No curl, wget, package installs, or
   running the pipeline's inner scripts directly. Write plan files with the file tools.
 - The recording drives only the local demo app (`validate_capture.py` enforces it). Never point anything at the live site.

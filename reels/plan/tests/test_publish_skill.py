@@ -87,3 +87,63 @@ def test_runbook_hard_limits_allow_instagram_posting():
     assert 'ig_post.py' in s and 'get_publishable_keys' in s
     assert not re.search(r'except After review.s private YouTube uploads with `yt_upload.py`: not Instagram', s)
     assert re.search(r'posts?\s+approved\s+reels\s+to\s+Instagram', s)
+
+
+# ── One run: reels and image posts (docs/superpowers/specs/2026-12-21-outreach-one-run-design.md) ──────────────────
+IMAGES = os.path.join(ROOT, 'RUNBOOK.md')
+
+
+def runbook():
+    return open(RUNBOOK, encoding='utf-8').read()
+
+
+def test_reels_runbook_makes_the_image_posts():
+    doc = runbook()
+    assert doc.index('### 9. Deliver') < doc.index('## Image posts') < doc.index('## After review')
+    s = section(doc, 'Image posts')
+    for must in ('RUNBOOK.md', '3 single images', '2 carousels', '~/work/post-<n>/draft_id.txt', 'Sonnet',
+                 '~/previews/preview/', 'voice_lint.py caption'):
+        assert must in s, must
+    assert re.search(r'one file message per image post', s, re.I)
+    assert 'Stage 9' in s  # the image stages end at Stage 8: no dashboard report
+    assert 'github_preview_token' not in doc
+    assert 'memora-outreach-render-previews' in section(doc, '1. Find the code')
+
+
+def test_after_review_records_the_image_verdict():
+    s = section(runbook(), 'After review: Instagram and YouTube text')
+    assert 'publish.py verdict-sql' in s and '~/work/images-verdict.json' in s
+    assert re.search(r'"reels? [^"\n]*; images? [^"\n]*"', s), 'example reply names reels and images'
+    assert re.search(r'one row per (draft|image post)', s, re.I)
+
+
+def test_post_to_instagram_order_and_limit():
+    s = section(runbook(), 'Post to Instagram')
+    pos = [s.index(x) for x in ('$G reserve-sql --bot outreach', '$G leftovers-sql', 'reserve-draft-sql', 'start-draft-sql')]
+    assert pos == sorted(pos), pos
+    after = s[pos[3]:]
+    assert all(x in after for x in ('$G status-sql S', '$G publish-sql S', '$G fail-sql S'))
+    assert 'reels, then carousels, then single images' in s
+    assert "Dropped: over today's limit of 12" in s and '`dropped`' in s
+    draft = s[s.index('#### Image posts on Instagram'):]
+    assert '$G put' not in draft and '$G delete' not in draft and 'put-photos' not in s
+    assert 'draft_id.txt' in draft
+
+
+def test_image_runbook_has_no_dashboard():
+    doc = open(IMAGES, encoding='utf-8').read()
+    assert 'npm run dev' not in doc and 'Pending** tab' not in doc and 'localhost:3000' not in doc
+    assert 'github_preview_token' not in doc
+    intro = doc[:doc.index('\n## ')]
+    assert 'reels/REELS-RUNBOOK.md' in intro and re.search(r'not a routine of its own', intro)
+    assert 'voice_lint.py caption' in section(doc, 'Stage 2 — Write the content (you, Claude)')
+    assert 'draft_id.txt' in section(doc, 'Stage 8 — Verify, then queue the draft')
+    assert '### Stage 9' not in doc
+
+
+def test_runbook_hard_limits_allow_the_image_posts():
+    s = section(runbook(), 'Hard limits')
+    for must in ('pipeline/publish.py', 'Sonnet', '~/previews', 'verdict-sql', 'render_requests', 'storage.objects'):
+        assert must in s, must
+    assert re.search(r'`outreach_drafts`[^\n]*only[^\n]*verdict-sql', s)
+    assert 'read-only to you' not in s

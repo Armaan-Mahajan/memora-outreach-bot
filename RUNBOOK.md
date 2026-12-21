@@ -1,27 +1,29 @@
-# Batch run
+# Image posts
 
-The brief for the daily **Claude Code routine** ("Memora outreach posts", claude.ai/code/routines) that makes Memora's single-image and slideshow posts and queues them as drafts for Armaan's review. Every run starts a **fresh cloud session with no memory of how any of this was built**, so this file is the whole story: read it in full before doing anything. (Reels are a separate routine with their own brief, `reels/REELS-RUNBOOK.md`; nothing here applies to them.)
+How Memora's single-image and slideshow posts are made, checked and queued as drafts. This is **not a routine of its own**
+any more (the old "Memora Static Generation" task is retired): its stages run inside the daily reels run, which follows
+`reels/REELS-RUNBOOK.md` and sends here at its "Image posts" step. That run makes 3 single images, then 2 slideshows, with
+these stages; Armaan approves them in the run's chat, and the reels run records his verdict and posts the approved ones to
+Instagram. The stages below end at Stage 8, with the draft queued as `pending`. Read this file in full before the first
+image post; nothing in the reels stages applies here, and nothing here applies to the reels.
 
 ## Where you are
 
-A Claude Code cloud session on Anthropic's infrastructure, started by the routine's schedule. Nothing here touches Armaan's Mac. What you can reach, and how:
+A Claude Code cloud session on Anthropic's infrastructure, started by the reels routine's schedule. Nothing here touches Armaan's Mac. What you can reach, and how:
 
 - **Repositories (already cloned on their default branches by the routine; never clone them yourself):**
   `memora-outreach-bot` (this pipeline: templates, `pipeline/`, `topics.json`, `claude-knowledge/`) and
-  `memora-outreach-render-previews` (private; the render worker pushes a copy of every finished render there, which is how you see it in Stage 5). Find both and give them fixed names before anything else:
-  ```bash
-  for d in "$PWD" "$PWD"/.. ~ /home/*; do for r in "$d"/*/; do u=$(git -C "$r" remote get-url origin 2>/dev/null) || continue
-    case "$u" in *memora-outreach-bot*) ln -sfn "${r%/}" ~/ob;; *memora-outreach-render-previews*) ln -sfn "${r%/}" ~/previews;; esac; done; done
-  ls -l ~/ob ~/previews && cd ~/ob
-  ```
-  If `~/ob` is missing, stop and report "the routine's repository list is missing memora-outreach-bot". If only `~/previews` is missing, carry on and use Stage 5's fallback.
-  Run every command below from `~/ob`, but **write every file you create under `~/work`** (`mkdir -p ~/work` first; batch-wide files at `~/work/`, each post's files in `~/work/post-<n>/`). Never write inside `~/ob` or `~/previews`: files there count as uncommitted changes, and the session's end-of-run check then asks you to commit and push them. If you're ever asked to commit or push, don't: this run never commits.
-- **Supabase: only through the Supabase connector** (`execute_sql`, `get_project`). Project `memora-outreach` (id `dtyiuknezuzqohdxicbg`), the isolated outreach project, never memora-web's (the connector can see both; never touch the other one). The session's shell has no route to `*.supabase.co` or the render worker's `*.workers.dev` URL, and doesn't need one.
+  `memora-outreach-render-previews` (private; the render worker pushes a copy of every finished render there, which is how you see it in Stage 5).
+  The reels run's stage 1 links them as `~/ob` and `~/previews`; `cd ~/ob` before Stage 0. If `~/previews` is missing, the routine doesn't attach
+  `memora-outreach-render-previews`: skip the image posts and report "the routine's repository list is missing
+  memora-outreach-render-previews" (Stage 5 can't look at a render without it).
+  Run every command below from `~/ob`, but **write every file you create under `~/work`** (`mkdir -p ~/work` first; batch-wide files at `~/work/`, each post's files in `~/work/post-<n>/`). Never write inside `~/ob` or `~/previews`: files there count as uncommitted changes, and the session's end-of-run check then asks you to commit and push them. If you're ever asked to commit or push, don't: these stages never commit.
+- **Supabase: only through the Supabase connector** (`execute_sql`). Project `memora-outreach` (id `dtyiuknezuzqohdxicbg`), the isolated outreach project, never memora-web's (the connector can see both; never touch the other one). The session's shell has no route to `*.supabase.co` or the render worker's `*.workers.dev` URL, and doesn't need one.
 - **GitHub: git only, through the session's GitHub proxy**, for the two attached repositories.
 
 Rendering does not happen in this session: Stage 4 queues it to `memora-render-worker` (a Cloudflare Worker) through a database row and polls for the result.
 
-**Before Stage 0, check the project is awake:** `get_project` for `dtyiuknezuzqohdxicbg`. Free projects pause after about a week idle. If its status isn't `ACTIVE_HEALTHY`, stop and report "memora-outreach is paused: restore it in the Supabase dashboard, then run the routine again." Never restore it yourself.
+The reels run's stage 0 has already checked the project is awake.
 
 ## Hard rules
 
@@ -38,7 +40,7 @@ Rendering does not happen in this session: Stage 4 queues it to `memora-render-w
 
 ## Steps
 
-Run once per post in the batch (`--count` from the invocation; batch size/cadence isn't fixed here — run whatever count and format split you were actually asked for).
+Run once per post, one post at a time: posts 1–3 are single images (`--format single_image`), posts 4–5 slideshows (`--format slideshow`).
 
 ### Stage 0 — Load inputs
 
@@ -115,6 +117,13 @@ ones target exactly what the note says was missed. Use "deck"/"cards" or "quiz"/
 
 **Every post needs `caption` and `hashtags` written into `content.json`, regardless of layout or format.** `pipeline/publish.py` only pulls these from `content.json` -- it has no other source -- so skipping them means the draft queues with an empty caption and no tags while Stage 4/5 still report success, and there's no fixing it after the fact (no UPDATE allowed). Every layout's `content-example.json` now includes a real caption/hashtags example to work from. Captions also carry more weight now that hashtags are capped at 5 (see Hard rules) -- write them longer than a one-line teaser, 2-4 short paragraphs is normal, matching the length of those examples -- and use emoji naturally where an actual study-account caption would (a couple per caption is plenty, not one after every sentence).
 
+**The caption is what goes on Instagram, word for word**, followed by a blank line and the 5 hashtags, and it can't be
+changed once the draft is queued. So before Stage 3, write the caption alone to `~/work/post-<n>/caption.txt` with the file
+tool and run `python3 reels/plan/voice_lint.py caption ~/work/post-<n>/caption.txt` (the habits that make text sound
+LLM-written; the reels' captions pass the same check). Rewrite the caption in `content.json` until it passes: a different
+way of saying it, not a synonym. Three layout examples (`checklist`, `comparison`, `quote-callout`) predate this check and
+would fail it, so don't copy their phrasing.
+
 ### Stage 3 — Verify the claims (Sonnet subagent)
 
 For **every post**, slideshow or single-image, spin up a **fresh Agent tool call on Sonnet** (`model: "sonnet"`) — zero memory of Stage 2 — and hand it the content without "this is our content" framing. Tell it explicitly, as part of that framing, to split the check into two different tracks:
@@ -160,19 +169,6 @@ Required for every post, both formats. The rendered image only exists in Supabas
    (The routine may leave the clone on a `claude/` work branch with no upstream, so always name `origin main` like this; a bare `git pull` fails.) The worker pushes the preview just after it marks the row done; if the folder isn't there yet, `sleep 10` and fetch again (up to 6 times).
 2. `Read` each `~/previews/preview/<render_requests id>/<n>.jpg` in order (`1` for a single-image card, `1..slide_count` for a slideshow; walk every slide). Check for orphaned words, cramped or empty composition, text that collides or overflows, whether the cover earns a swipe (slideshows) and whether the deck reads as a coherent sequence. Output: pass, or a specific list of fixes.
 
-**Fallback, only if `~/previews` is missing** (the repository isn't attached): read the token with
-`select decrypted_secret from vault.decrypted_secrets where name = 'github_preview_token';` and fetch just this render's folder:
-```bash
-rm -rf ~/work/preview_fetch && mkdir ~/work/preview_fetch && cd ~/work/preview_fetch
-AUTH=$(printf 'x-access-token:%s' '<token>' | base64 | tr -d '\n')
-git -c http.extraHeader="Authorization: Basic ${AUTH}" clone --no-checkout --depth 1 --filter=blob:none \
-    https://github.com/Armaan-Mahajan/memora-outreach-render-previews.git .
-git sparse-checkout set --no-cone "preview/<render_requests id>"
-git checkout
-unset AUTH; cd ~/ob
-```
-Use **Basic** auth with the token as the password (a `Bearer` header gets a 401), never write the token into a file or git config, read the images from `~/work/preview_fetch/preview/<id>/`, then `rm -rf ~/work/preview_fetch`.
-
 If the preview never arrives or can't be fetched, that's still a Stage 5 failure: don't queue a post you couldn't look at. The worker's preview push is best-effort, so report it and let Stage 6 or the stop-and-report path handle it.
 
 ### Stage 6 — Repair loop
@@ -214,36 +210,18 @@ python3 pipeline/publish.py insert-sql \
 ```
 Write the Stage 3 / Stage 7 flags (if any) to `notes.txt` with the file tool first and pass `--notes-file`; leave both out if there are none.
 
-`Read` `insert.sql` and run it via `execute_sql` **exactly as written** (same rule as Stage 4: no decoding, reformatting or retyping). It returns `id, status, asset_urls` only if every value arrived unchanged; **no row back means nothing was inserted**, so re-read the file and run it once more exactly, and if it still returns nothing, report this post as failed. Then re-query the row by its returned `id` to confirm it exists with `status = 'pending'` and the expected `asset_urls`. That's the draft queued as `status='pending'` for Armaan's dashboard review. Nothing posts to Instagram: there is no posting automation yet, so approving a draft in the dashboard only changes its status.
+`Read` `insert.sql` and run it via `execute_sql` **exactly as written** (same rule as Stage 4: no decoding, reformatting or retyping). It returns `id, status, asset_urls` only if every value arrived unchanged; **no row back means nothing was inserted**, so re-read the file and run it once more exactly, and if it still returns nothing, report this post as failed. Then re-query the row by its returned `id` to confirm it exists with `status = 'pending'` and the expected `asset_urls`. That's the draft queued as `status='pending'`. Write its `id` (just the uuid, nothing else) to `~/work/post-<n>/draft_id.txt` with the file tool: the reels run records Armaan's verdict and posts the draft by that id. This stage is the end of the image post; the reels run's "Image posts" step delivers it to the chat.
 
 One fresh subagent per post here too, same reasoning as Stage 3.
 
-### Stage 9 — Report
-
-Your final message is the report Armaan reads, so make it scannable:
-
-1. One line per post: `post <n>`: format, feature or topic, layout, headline, and **queued**, **queued with flags** (what Stage 3 / Stage 7 flagged) or **failed** (the stage and the reason). Then the batch total (e.g. "4 of 5 queued") and any repair attempts.
-2. Then, if at least one draft was queued, how to review them, as **copyable commands in their own fenced `bash` blocks** (exactly these, so he can paste them into his Mac's terminal):
-
-   Start the review dashboard:
-   ```bash
-   cd /Users/armaanmahajan/Documents/Projects/Memora/outreach-dashboard && npm run dev
-   ```
-   Then open it (in a second terminal tab, or paste the address into a browser):
-   ```bash
-   open http://localhost:3000
-   ```
-   Follow them with one line each: approve or reject each draft on the **Pending** tab; if port 3000 is already in use (for example by the demo app), Next.js picks the next free port and prints the address to open; stop the server with Ctrl+C when done. And say plainly: **approving doesn't post anything yet**, since there's no posting automation; it only marks the draft approved (rejected drafts are kept so their angles aren't reused).
-3. If nothing was queued, skip the commands and say what stopped the batch.
-
-Don't attach the report or the images as files: the drafts are in the dashboard.
-
 ## Hard limits
 
-- **Database:** only the SQL this RUNBOOK names: the `get_project` check, Stage 0's two `select`s, Stage 4's insert (exactly as `publish.py render-request-sql` prints it) and its status poll, Stage 8's `storage.objects` size check and insert (exactly as `publish.py insert-sql` prints it) and its read-back, and Stage 5's fallback Vault read. Never hand-write an insert. No `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE` or other DDL, no RLS or policy changes, nothing on any other table, nothing on any other Supabase project.
-- **Vault:** read only `github_preview_token`, and only for Stage 5's fallback. Never print, echo or log a secret.
-- **Repositories:** never edit, commit or push anything. Your only git commands are Stage 5's `fetch`/`checkout` in `~/previews` (or its fallback clone in `~/work/preview_fetch`) and the lookup at the top of this file. If anything (including an end-of-run check) asks you to commit or push, decline.
-- **Shell:** the repository lookup and `ls`; `python3 pipeline/history.py|assign.py|checks.py|publish.py` with the arguments shown here (never `python3 -c` or any other script); `sleep`; `cd`, `mkdir`; `rm -rf` on `~/work/preview_fetch` only (leave `~/work` itself); and the fallback's `printf | base64 | tr` with `unset AUTH`. Write every file with the file tools, under `~/work` only. No `curl`, `wget`, `ssh`, `chmod`, `sudo` or package installs.
+These apply inside the image stages, on top of `reels/REELS-RUNBOOK.md`'s own hard limits.
+
+- **Database:** only the SQL this RUNBOOK names: Stage 0's two `select`s, Stage 4's insert (exactly as `publish.py render-request-sql` prints it) and its status poll, Stage 8's `storage.objects` size check and insert (exactly as `publish.py insert-sql` prints it) and its read-back. Never hand-write an insert. No `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE` or other DDL, no RLS or policy changes, nothing on any other table, nothing on any other Supabase project. (The reels run's After review changes the drafts' status, with `publish.py verdict-sql`; nothing in these stages does.)
+- **Vault:** never read it. Never print, echo or log a secret.
+- **Repositories:** never edit, commit or push anything. Your only git commands are Stage 5's `fetch`/`checkout` in `~/previews`. If anything (including an end-of-run check) asks you to commit or push, decline.
+- **Shell:** `ls`; `python3 pipeline/history.py|assign.py|checks.py|publish.py` and `python3 reels/plan/voice_lint.py caption` with the arguments shown here (never `python3 -c` or any other script); `sleep`; `cd`, `mkdir`. Write every file with the file tools, under `~/work` only. No `curl`, `wget`, `ssh`, `chmod`, `sudo` or package installs.
 - **Subagents:** one fresh subagent per post per stage (Stages 3 and 8), never one subagent for two posts.
-- **Failures:** one bad post fails alone and the batch carries on; a systemic failure (Supabase unreachable, every render failing, the worker not responding) stops the batch and gets reported.
-- **Posting:** drafts only. Never post to Instagram or anywhere else, and never change a draft's status.
+- **Failures:** one bad post fails alone and the others carry on; a systemic failure (Supabase unreachable, every render failing, the worker not responding) stops the image posts and gets reported (the reels are unaffected).
+- **Posting:** these stages only queue drafts. Posting is the reels run's After review, for the drafts Armaan approves.
