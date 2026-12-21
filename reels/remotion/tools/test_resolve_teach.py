@@ -34,7 +34,7 @@ def run(tmp_path, clip, timeline, lines, durs, **extra):
                   open(tts / f'line-{n}.json', 'w'))
         man.append({'n': n, 'file': f'line-{n}.mp3'})
     json.dump({'lines': man}, open(tts / 'manifest.json', 'w'))
-    plan = {'slug': 'r1-test-reel', 'feature': 'course', 'timeline': timeline, 'vo': {'voice': 'Justin Case', 'lines': lines},
+    plan = {'slug': 'r1-test-reel', 'feature': 'course', 'timeline': timeline, 'vo': {'voice': 'Clyde', 'lines': lines},
             'thumbnail': {'seg': 'ask', 'at': 0.8}, **extra}
     plan = {k: v for k, v in plan.items() if v is not None}
     json.dump(plan, open(plan_dir / 'plan.json', 'w'))

@@ -12,7 +12,7 @@ BASE = {
     'timeline': [{'id': 'hook', 'kind': 'scene', 'dur': 3.5}, {'id': 'ask', 'kind': 'footage', 'from': 'rec_start', 'to': 'results_open', 'max': 8},
                  {'id': 'turn', 'kind': 'footage', 'from': 'results_open', 'to': 'rec_end'}, {'id': 'teach', 'kind': 'scene', 'dur': 'fit'},
                  {'id': 'outro', 'kind': 'scene', 'dur': 3}],
-    'vo': {'voice': 'Justin Case', 'tone': 'matter-of-fact', 'lines': [
+    'vo': {'voice': 'Clyde', 'tone': 'matter-of-fact', 'lines': [
         {'id': 'hook', 'text': 'Astronauts in orbit are falling the whole time.', 'at': 'seg:hook+0.3', 'shows': S('station')},
         {'id': 'ask', 'text': 'So I asked Memora to teach me orbits.', 'at': 'seg:ask+0.2', 'shows': S('the prompt')},
         {'id': 'turn', 'text': "Now that I've learnt it from Memora, let me take you through it.", 'at': 'seg:turn', 'shows': S('lesson')},

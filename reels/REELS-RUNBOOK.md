@@ -73,10 +73,10 @@ asserted, don't make it.
 **Length.** 35–45 s (`seconds`; short-first since 2026-12-19: longer reels lost viewers on YouTube), 5–20 voice lines, at most 1000 characters, every line with an `id`.
 
 ## Voices
-ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`. One voice per reel, rotating: reel *i* (in slug order)
-gets roster entry `(day_of_year + i) mod 2`, so a run has one of each. Male voices only. Write lines that suit the voice:
-Justin Case is calm and explanatory, which suits deadpan; Lucan Rock is excited. The attitude (KIT.md "Attitude") stays dry
-whichever voice reads it: with Lucan Rock, put the dryness in the words and keep those lines short.
+ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`: one voice, **Clyde** (male, British, deep,
+deadpan), the same voice as the learning bot, so every Memora reel sounds like one channel (Armaan, 2026-12-21). Every
+reel uses it (`"voice": "Clyde"`); no rotation. Male voices only. Clyde is dry by nature, which suits the attitude
+(KIT.md "Attitude"): let the words carry the joke and keep the delivery matter-of-fact.
 The voiceover is spoken as **one take** of all the lines in order, then cut into lines (`voice/take.mjs`), so the voice
 keeps one pitch and pace from start to finish. Write the lines so they read as one performance in that order.
 

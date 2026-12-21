@@ -61,14 +61,9 @@
  "voice_model": "eleven_v4",
  "voices": [
   {
-   "name": "Justin Case",
-   "id": "DtQLDxHbTiQTpVVanTy1",
-   "feel": "male, calm, educational \u2014 less hype"
-  },
-  {
-   "name": "Lucan Rock",
-   "id": "15CVCzDByBinCIoCblXo",
-   "feel": "male, excited"
+   "name": "Clyde",
+   "id": "wyWA56cQNU2KqUW4eCsI",
+   "feel": "male, British, deep, deadpan and knowledgeable (the learning bot's voice)"
   }
  ],
  "daily_reels": 2

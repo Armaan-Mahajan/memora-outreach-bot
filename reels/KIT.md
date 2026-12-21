@@ -38,7 +38,7 @@ A planned reel is a folder `~/reels-run/plans/<slug>/`:
  ],
  "thumbnail": {"seg": "hook", "at": 0.5},  // the cover: a hook or teach frame (see Thumbnail)
  "beats": [{"ev": "click:card", "region": "WIDE"}],   // optional camera framing for the footage (see Beats)
- "vo": {"voice": "Justin Case", "tone": "matter-of-fact", "lines": [
+ "vo": {"voice": "Clyde", "tone": "matter-of-fact", "lines": [
    {"id": "hook",   "text": "Astronauts in orbit aren't floating. They're falling, the whole time.", "at": "seg:hook+0.3", "shows": "…"},
    {"id": "ask",    "text": "So I asked Memora to teach me orbits.", "at": "seg:ask+0.2", "shows": "…"},
    {"id": "turn",   "text": "Now that I've learnt it from Memora, let me take you through it.", "at": "seg:turn+0.1", "shows": "…"},

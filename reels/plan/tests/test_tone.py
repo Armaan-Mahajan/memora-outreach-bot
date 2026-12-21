@@ -6,7 +6,7 @@ from tone import TONES, DEFAULT, tone_of, tone_problems
 
 
 def vo(*texts, **kw):
-    return {'voice': 'Justin Case', 'lines': [{'text': t} for t in texts], **kw}
+    return {'voice': 'Clyde', 'lines': [{'text': t} for t in texts], **kw}
 
 
 def test_default_tone_is_matter_of_fact():
