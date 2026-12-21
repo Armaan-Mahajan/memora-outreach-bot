@@ -86,7 +86,7 @@ private `ig-staging` bucket, signed URL, deleted after publishing**, so the toke
     (`outreach_reels` / `teaching_posts`) is `approved`, so the runbooks record the verdict before posting.
   - `instagram_start(staging_name, video_url)` → container id. Checks `content_publishing_limit` first and refuses at
     the quota. Sends `media_type=REELS`, `video_url`, `caption`, `share_to_feed=true`, `is_ai_generated=true`,
-    `thumb_offset`.
+    `cover_url` (the reel's designed thumbnail, uploaded beside the MP4).
   - `instagram_status(staging_name)` → `status_code` (+ message on `ERROR`).
   - `instagram_publish(staging_name)` → `media_id`, `permalink`; marks `published`. Refuses unless the container is
     `FINISHED` and the row isn't already `published`.
@@ -112,8 +112,9 @@ private `ig-staging` bucket, signed URL, deleted after publishing**, so the toke
    posted* (or *posted, but …* if only the cleanup failed).
 
 Caption: the Instagram caption + hashtags the runbooks already write at approval (outreach `REELS-RUNBOOK.md`
-"After review", learning `RUNBOOK.md` verdict `instagram.caption` + `hashtags`), plus sources (below). Cover:
-`thumb_offset` = the time of the reel's chosen thumbnail frame (both bots already pick one).
+"After review", learning `RUNBOOK.md` verdict `instagram.caption` + `hashtags`), plus sources (below). Cover: the reel's
+`-thumbnail.jpg` (both bots already render it as the Instagram cover), staged beside the MP4 as `<uuid>.jpg`;
+backlog posts have no cover file and use Instagram's default frame.
 
 ### Backlog (Mac, `/publish-shorts`)
 
@@ -138,8 +139,8 @@ Caption: the Instagram caption + hashtags the runbooks already write at approval
   left out** (fine for checking a fact, not for citing it). A source not on the list is dropped, not flagged.
 - YouTube description: a `Sources:` block of `– <claim, short> <url>` lines, placed before the site line (`yt_meta.py`
   keeps the hashtags-on-the-last-line rule; the 5,000-byte cap is checked).
-- Instagram caption: the same block, but `– <claim, short> (<publisher/site, year>)` without raw URLs (links in captions
-  aren't clickable and long DOIs read badly); counted in the 2,200-character limit.
+- Instagram caption: the same block as `– <claim>` lines without URLs (links in captions aren't clickable and long DOIs
+  read badly; the claims already name the work and year); counted in the 2,200-character limit.
 - Both are produced by the tool from `script.json`, not written by hand, so the bot can't invent a citation.
 
 ### Runbooks and routine prompts
