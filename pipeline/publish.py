@@ -50,6 +50,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 
@@ -316,6 +317,40 @@ def cmd_insert_sql(args):
                          "id, status, asset_urls"))
 
 
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def _verdict_die(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
+def cmd_verdict_sql(args):
+    """Armaan's verdict on today's image drafts, given in the run's chat: one UPDATE that moves each named draft from
+    pending to approved or rejected. Only pending drafts change, so re-running it is harmless; the run compares the
+    rows it returns with the ids it named."""
+    try:
+        with open(args.verdict, encoding="utf-8") as f:
+            v = json.load(f)
+    except (OSError, ValueError) as e:
+        _verdict_die(f"{args.verdict}: {e}")
+    if not isinstance(v, dict) or not isinstance(v.get("approved"), list) or not isinstance(v.get("rejected"), list):
+        _verdict_die(f'{args.verdict}: expected {{"approved": [draft ids], "rejected": [draft ids]}}')
+    pairs = [(i, "approved") for i in v["approved"]] + [(i, "rejected") for i in v["rejected"]]
+    if not pairs:
+        _verdict_die(f"{args.verdict}: no drafts named")
+    ids = [i for i, _ in pairs]
+    bad = [i for i in ids if not isinstance(i, str) or not UUID.match(i)]
+    if bad:
+        _verdict_die(f"{args.verdict}: not a draft id (lowercase uuid): {bad[0]!r}")
+    if len(set(ids)) != len(ids):
+        _verdict_die(f"{args.verdict}: a draft is named twice")
+    values = ", ".join(f"('{i}'::uuid, '{st}')" for i, st in pairs)
+    print("update outreach_drafts d set status = v.status, updated_at = now() "
+          f"from (values {values}) v(id, status) "
+          "where d.id = v.id and d.status = 'pending' returning d.id, d.status;")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -359,6 +394,10 @@ def main():
     ins.add_argument("--notes", help="Stage 3/7 flags to seed the notes column with")
     ins.add_argument("--notes-file", help="read the notes from this text file instead (preferred: no shell quoting to get wrong)")
     ins.set_defaults(func=cmd_insert_sql)
+
+    vs = sub.add_parser("verdict-sql", help="build the UPDATE that records the chat verdict on today's image drafts")
+    vs.add_argument("--verdict", required=True, help='JSON file: {"approved": [draft ids], "rejected": [draft ids]}')
+    vs.set_defaults(func=cmd_verdict_sql)
 
     args = parser.parse_args()
     args.func(args)
