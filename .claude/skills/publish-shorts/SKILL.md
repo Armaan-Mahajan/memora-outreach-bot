@@ -64,9 +64,9 @@ The Shorts that went public before Instagram posting was automated are posted to
 at approval. Design: `docs/superpowers/specs/2026-12-21-instagram-autopost-design.md`. No browser needed: the database
 makes every Instagram call; you only stage each video in the private `ig-staging` bucket for a few minutes.
 
-`G` is `python3 reels/plan/ig_post.py` (in this repo), `F` is `~/Memora/instagram-backlog` (Armaan's unzipped Google
+`G` is `python3 reels/plan/ig_post.py` (in this repo), `F` is `~/Documents/Projects/Memora/instagram-backlog` (Armaan's unzipped Google
 Takeout export: YouTube → videos). Run every printed SQL with `execute_sql` exactly as printed.
-1. If `F` doesn't exist or holds no videos: say "Instagram backlog: unzip the Takeout export into ~/Memora/instagram-backlog
+1. If `F` doesn't exist or holds no videos: say "Instagram backlog: unzip the Takeout export into ~/Documents/Projects/Memora/instagram-backlog
    first" and skip this part.
 2. `$G backlog-fill-sql`: it adds every public Short not yet on Instagram to the list (a reel the bots already posted is
    never added). If it errors because `instagram_backlog_fill` doesn't exist: say "instagram_publish.sql isn't applied

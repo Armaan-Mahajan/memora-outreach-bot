@@ -118,7 +118,7 @@ backlog posts have no cover file and use Instagram's default frame.
 
 ### Backlog (Mac, `/publish-shorts`)
 
-- Once: Armaan downloads the Google Takeout export (YouTube → videos) and unzips it into `~/Memora/instagram-backlog`.
+- Once: Armaan downloads the Google Takeout export (YouTube → videos) and unzips it into `~/Documents/Projects/Memora/instagram-backlog`.
   The skill fills the backlog list from `youtube_uploads` (public Shorts not yet on Instagram) and matches each Takeout
   file to its video by title (an unmatched video is reported, never guessed).
 - Each run, after the YouTube part: post the next **2** (oldest first) the same way as above, then delete each local

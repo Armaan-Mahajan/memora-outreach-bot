@@ -48,7 +48,7 @@ def section(doc, title):
 
 def test_skill_drips_the_instagram_backlog():
     s = section(text(), 'Instagram backlog')
-    for must in ('backlog-fill-sql', 'backlog-next-sql 10', 'first **2**', '~/Memora/instagram-backlog', 'never guess',
+    for must in ('backlog-fill-sql', 'backlog-next-sql 10', 'first **2**', '~/Documents/Projects/Memora/instagram-backlog', 'never guess',
                  'reserve-sql --backlog', 'leftovers-sql', 'Link in bio.'):
         assert must.lower() in s.lower(), must
     assert '--cover' not in s

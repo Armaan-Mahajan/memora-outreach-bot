@@ -206,11 +206,11 @@ throwaway local Postgres and a local fake Storage server.
 **Interfaces:** Task 2's CLI.
 
 - [ ] **Step 1: Write failing tests** in `test_publish_skill.py`: the skill mentions `backlog-fill-sql`,
-  `backlog-next-sql 2`, `~/Memora/instagram-backlog`, "never guess" for an unmatched title, and deletes the local file
+  `backlog-next-sql 2`, `~/Documents/Projects/Memora/instagram-backlog`, "never guess" for an unmatched title, and deletes the local file
   only after `publish-sql` succeeds; the outreach runbook's Instagram section comes after `reel_sql.py verdict`.
 - [ ] **Step 2: Run** — Expected: FAIL.
 - [ ] **Step 3:** Write the runbook section (as Task 4) and the skill part: after the YouTube work, `backlog-fill-sql`;
-  `backlog-next-sql 2`; match each title to a file in `~/Memora/instagram-backlog` (lowercase, letters and digits only;
+  `backlog-next-sql 2`; match each title to a file in `~/Documents/Projects/Memora/instagram-backlog` (lowercase, letters and digits only;
   none or several → report and skip); caption = stored caption, else the YouTube title without hashtags + "\n\nLink in
   bio.\n\n#memora"; reserve with `--backlog`; `put` without a cover; then the same start/status/delete/publish steps;
   remove the local file after a successful publish; report each permalink. Also `leftovers-sql`: any name listed →
