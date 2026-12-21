@@ -1,0 +1,416 @@
+"""instagram_publish.sql against a throwaway local Postgres, with stubs.sql standing in for the http extension, Vault,
+Storage and youtube_uploads(). Skipped when no Postgres binaries are installed. Never touches the real database."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+
+import pytest
+
+from test_youtube_publish_sql import BINS, DB, SQL as YT_SQL, STUBS, lit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+IG_SQL = os.path.join(HERE, '..', 'instagram_publish.sql')
+
+IG = '17841463764450413'
+GRAPH = 'https://graph.facebook.com/v27.0'
+BASE = 'https://dtyiuknezuzqohdxicbg.supabase.co/storage/v1/object/sign/ig-staging/'
+VID, VID2, VID3 = 'abcdefghijk', 'bcdefghijkl', 'cdefghijklm'
+ACCOUNTS = json.dumps({'data': [{'id': '999', 'username': 'someone_else'}, {'id': IG, 'username': 'get_memora'}]})
+QUOTA_OK = json.dumps({'data': [{'quota_usage': 0, 'config': {'quota_total': 100, 'quota_duration': 86400}}]})
+CAPTION = "It's 8 km/s \u26a1\n\n\"Falling\" sideways.\n\nLink in bio.\n\n#physics #memora"
+
+
+class IGDB(DB):
+    def reset(self):
+        self.run("truncate stub.requests, stub.responses, stub.uploads, public.youtube_publish_queue, "
+                 "public.teaching_posts, public.outreach_reels, public.instagram_posts, storage.objects, "
+                 "private.ig_account restart identity")
+
+    def all_requests(self):
+        return self.json("select coalesce(json_agg(json_build_object('method', (req).method, 'uri', (req).uri, "
+                         "'content', (req).content) order by id), '[]') from stub.requests")
+
+    def row(self, staging):
+        return self.json(f"select to_jsonb(p) from public.instagram_posts p where staging = '{staging}'")
+
+
+@pytest.fixture(scope='module')
+def cluster():
+    if not BINS or not shutil.which('psql'):
+        pytest.skip('no local Postgres')
+    bin_ = BINS[-1]
+    tmp = tempfile.mkdtemp(prefix='igpub-')
+    data, sock = os.path.join(tmp, 'data'), os.path.join(tmp, 'sock')
+    os.makedirs(sock)
+    as_pg = ['runuser', '-u', 'postgres', '--'] if os.geteuid() == 0 else []
+    if as_pg:
+        shutil.chown(tmp, 'postgres'); shutil.chown(sock, 'postgres')
+    subprocess.run(as_pg + [f'{bin_}/initdb', '-D', data, '-U', 'postgres', '-A', 'trust'], check=True,
+                   capture_output=True)
+    subprocess.run(as_pg + [f'{bin_}/pg_ctl', '-D', data, '-w', '-l', os.path.join(tmp, 'log'),
+                            '-o', f"-k {sock} -c listen_addresses=''", 'start'], check=True, capture_output=True)
+    db = IGDB(sock)
+    try:
+        for f in (STUBS, YT_SQL, IG_SQL):
+            p = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', sock, '-U', 'postgres', '-d',
+                                'postgres', '-f', f], capture_output=True, text=True)
+            assert p.returncode == 0, f + ': ' + p.stderr
+        yield db
+    finally:
+        subprocess.run(as_pg + [f'{bin_}/pg_ctl', '-D', data, '-m', 'immediate', 'stop'], capture_output=True)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@pytest.fixture
+def db(cluster):
+    cluster.reset()
+    return cluster
+
+
+def approve(db, bot='outreach', date='2026-12-21', no=1, status='approved', title=None, caption=None, ig=None):
+    plat = {}
+    if title:
+        plat['youtube'] = {'title': title}
+    if ig:
+        plat['instagram'] = ig
+    cap = lit(caption) if caption is not None else 'null'
+    if bot == 'outreach':
+        db.run(f"insert into public.outreach_reels (run_date, reel_no, slug, status, caption, hashtags, platforms) "
+               f"values ('{date}', {no}, 'slug-{no}', '{status}', {cap}, array['#physics','#shorts','#memora'], "
+               f"{lit(json.dumps(plat))}::jsonb)")
+    else:
+        db.run(f"insert into public.teaching_posts (run_date, post_no, slug, topic_slug, status, caption, hashtags, "
+               f"platforms) values ('{date}', {no}, 'slug-{no}', 'topic-{no}', '{status}', {cap}, "
+               f"array['#maths','#memora'], {lit(json.dumps(plat))}::jsonb)")
+
+
+def reserve(bot='outreach', date='2026-12-21', no=1, caption=CAPTION, video=None):
+    b = f"'{bot}'" if bot else 'null'
+    d = f"'{date}'" if date else 'null'
+    n = str(no) if no else 'null'
+    v = f"'{video}'" if video else 'null'
+    return f"select public.instagram_reserve({b}, {d}, {n}, 'slug-{no}', {lit(caption)}, {v})"
+
+
+def urls(staging, cover=True):
+    v = f"{BASE}{staging}.mp4?token=abc"
+    c = f"'{BASE}{staging}.jpg?token=def'" if cover else 'null'
+    return f"select public.instagram_start('{staging}', '{v}', {c})"
+
+
+def started(db, cover=True):
+    """An approved outreach reel, reserved and started; returns its staging name."""
+    approve(db)
+    s = db.one(reserve())
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    db.respond(200, content=json.dumps({'id': 'C1'}))
+    assert db.one(urls(s, cover)) == 'C1'
+    return s
+
+
+# ── reserve ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+def test_reserve_requires_approved_row(db):
+    approve(db, status='sent')
+    assert 'not approved' in db.err(reserve())
+    assert 'not approved' in db.err(reserve(no=2))       # no row at all
+    db.run("update public.outreach_reels set status = 'approved'")
+    s = db.one(reserve())
+    assert len(s) == 36 and s.count('-') == 4
+    assert db.row(s)['status'] == 'reserved'
+    approve(db, bot='teaching', status='rejected')
+    assert 'not approved' in db.err(reserve(bot='teaching'))
+    assert db.requests() == 0
+
+
+def test_reserve_backlog_needs_waiting_row(db):
+    assert 'backlog' in db.err(reserve(bot=None, date=None, no=None, video=VID))
+    db.uploads([{'video': VID, 'title': 'Old one #shorts', 'privacy': 'public', 'duration': 'PT40S',
+                 'published': '2026-12-05T10:00:00Z'}])
+    assert db.one('select public.instagram_backlog_fill()') == '1'
+    s = db.one(reserve(bot=None, date=None, no=None, video=VID))
+    assert len(s) == 36 and db.row(s)['status'] == 'reserved' and db.row(s)['caption'] == CAPTION
+
+
+def test_reserve_refuses_published(db):
+    approve(db)
+    s = db.one(reserve())
+    db.run(f"update public.instagram_posts set status = 'published', permalink = 'https://www.instagram.com/reel/X/' "
+           f"where staging = '{s}'")
+    assert 'already posted: https://www.instagram.com/reel/X/' in db.err(reserve())
+
+
+def test_reserve_refuses_processing(db):
+    approve(db)
+    s = db.one(reserve())
+    db.run(f"update public.instagram_posts set status = 'processing' where staging = '{s}'")
+    assert 'check the profile' in db.err(reserve())
+
+
+def test_reserve_after_failed_gives_new_staging(db):
+    approve(db)
+    s = db.one(reserve())
+    db.run(f"update public.instagram_posts set status = 'failed', container_id = 'C0' where staging = '{s}'")
+    s2 = db.one(reserve())
+    assert s2 != s
+    row = db.row(s2)
+    assert row['status'] == 'reserved' and row['container_id'] is None
+    assert db.one('select count(*) from public.instagram_posts') == '1'
+
+
+@pytest.mark.parametrize('caption, word', [
+    ('x' * 2201, '2,200'),
+    (' '.join('#t%d' % i for i in range(31)), 'hashtags'),
+    ('a <b> c', '<'),
+    ('   ', 'caption'),
+])
+def test_reserve_validates_caption(db, caption, word):
+    approve(db)
+    assert word in db.err(reserve(caption=caption))
+
+
+def test_reserve_keeps_caption_byte_for_byte(db):
+    approve(db)
+    s = db.one(reserve())
+    assert db.row(s)['caption'] == CAPTION
+
+
+# ── start ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+def test_start_sends_fixed_fields(db):
+    s = started(db)
+    reqs = db.all_requests()
+    assert reqs[0]['method'] == 'GET' and reqs[0]['uri'].startswith(GRAPH + '/me/assigned_instagram_accounts')
+    assert reqs[1]['method'] == 'GET' and reqs[1]['uri'].startswith(f'{GRAPH}/{IG}/content_publishing_limit')
+    last = db.last_request()
+    assert last.method == 'POST' and last.uri == f'{GRAPH}/{IG}/media'
+    assert last.header('Authorization') == 'Bearer TOKEN-IG'
+    body = json.loads(last.content)
+    assert body == {'media_type': 'REELS', 'share_to_feed': True, 'is_ai_generated': True, 'caption': CAPTION,
+                    'video_url': f'{BASE}{s}.mp4?token=abc', 'cover_url': f'{BASE}{s}.jpg?token=def'}
+    row = db.row(s)
+    assert row['status'] == 'processing' and row['container_id'] == 'C1'
+
+
+def test_start_without_cover_and_account_cached(db):
+    s = started(db, cover=False)
+    assert 'cover_url' not in json.loads(db.last_request().content)
+    # a second post doesn't look the account up again
+    approve(db, no=2)
+    s2 = db.one(reserve(no=2))
+    db.respond(200, content=QUOTA_OK)
+    db.respond(200, content=json.dumps({'id': 'C2'}))
+    assert db.one(urls(s2)) == 'C2'
+    assert sum('assigned_instagram_accounts' in r['uri'] for r in db.all_requests()) == 1
+
+
+@pytest.mark.parametrize('video', [
+    'https://evil.example.com/x.mp4',
+    BASE + 'other-name.mp4?token=abc',
+    BASE.replace('https', 'http') + '{s}.mp4?token=abc',
+    BASE + '{s}.jpg?token=abc',
+])
+def test_start_refuses_foreign_url(db, video):
+    approve(db)
+    s = db.one(reserve())
+    assert 'video_url' in db.err(f"select public.instagram_start('{s}', '{video.format(s=s)}', null)")
+    assert 'cover_url' in db.err(f"select public.instagram_start('{s}', '{BASE}{s}.mp4?token=a', "
+                                 f"'https://evil.example.com/c.jpg')")
+    assert db.requests() == 0
+    assert db.row(s)['status'] == 'reserved'
+
+
+def test_start_refuses_at_quota(db):
+    approve(db)
+    s = db.one(reserve())
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=json.dumps({'data': [{'quota_usage': 100, 'config': {'quota_total': 100}}]}))
+    assert 'quota' in db.err(urls(s))
+    assert not any(r['uri'].endswith('/media') for r in db.all_requests())
+
+
+def test_start_refuses_unreserved(db):
+    s = started(db)
+    assert 'reserved' in db.err(urls(s))
+
+
+def test_start_reports_graph_error(db):
+    approve(db)
+    s = db.one(reserve())
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    db.respond(400, content=json.dumps({'error': {'message': 'Invalid parameter'}}))
+    e = db.err(urls(s))
+    assert 'instagram: 400 Invalid parameter' in e
+    assert db.row(s)['status'] == 'reserved'
+
+
+# ── status / publish / fail ─────────────────────────────────────────────────────────────────────────────────────────
+def test_status_reads_container(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'IN_PROGRESS', 'status': 'In Progress: 50%', 'id': 'C1'}))
+    assert db.json(f"select public.instagram_status('{s}')") == {'status_code': 'IN_PROGRESS',
+                                                                  'status': 'In Progress: 50%'}
+    assert db.last_request().uri.startswith(f'{GRAPH}/C1?fields=status_code')
+
+
+def test_publish_refuses_unless_finished(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'IN_PROGRESS', 'id': 'C1'}))
+    assert 'FINISHED' in db.err(f"select public.instagram_publish('{s}')")
+    assert db.row(s)['status'] == 'processing'
+    assert not any('media_publish' in r['uri'] for r in db.all_requests())
+
+
+def test_publish_marks_published(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'FINISHED', 'id': 'C1'}))
+    db.respond(200, content=json.dumps({'id': 'M1'}))
+    db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/reel/ABC/', 'id': 'M1'}))
+    out = db.json(f"select public.instagram_publish('{s}')")
+    assert out == {'media_id': 'M1', 'permalink': 'https://www.instagram.com/reel/ABC/'}
+    reqs = db.all_requests()
+    pub = next(r for r in reqs if 'media_publish' in r['uri'])
+    assert pub['method'] == 'POST' and pub['uri'] == f'{GRAPH}/{IG}/media_publish'
+    assert json.loads(pub['content']) == {'creation_id': 'C1'}
+    assert reqs[-1]['uri'].startswith(f'{GRAPH}/M1?fields=permalink')
+    row = db.row(s)
+    assert row['status'] == 'published' and row['published_at'] and row['media_id'] == 'M1'
+    assert 'already posted' in db.err(f"select public.instagram_publish('{s}')")
+
+
+def test_publish_keeps_published_when_permalink_read_fails(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'FINISHED', 'id': 'C1'}))
+    db.respond(200, content=json.dumps({'id': 'M1'}))
+    db.respond(500, content=json.dumps({'error': {'message': 'oops'}}))
+    out = db.json(f"select public.instagram_publish('{s}')")
+    assert out == {'media_id': 'M1', 'permalink': None}
+    assert db.row(s)['status'] == 'published'
+
+
+def test_mark_failed(db):
+    s = started(db)
+    out = db.json(f"select public.instagram_mark_failed('{s}', 'container ERROR')")
+    assert out['status'] == 'failed' and out['note'] == 'container ERROR'
+    db.run(f"update public.instagram_posts set status = 'published' where staging = '{s}'")
+    assert 'published' in db.err(f"select public.instagram_mark_failed('{s}', 'x')")
+
+
+# ── backlog ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+def test_backlog_fill_and_next(db):
+    db.uploads([
+        {'video': VID, 'title': 'Newer one #shorts', 'privacy': 'public', 'duration': 'PT45S',
+         'published': '2026-12-10T10:00:00Z'},
+        {'video': VID2, 'title': 'Older one #shorts #maths', 'privacy': 'public', 'duration': 'PT1M10S',
+         'published': '2026-12-04T10:00:00Z'},
+        {'video': VID3, 'title': 'Long one', 'privacy': 'public', 'duration': 'PT5M', 'published': '2026-12-03T10:00:00Z'},
+        {'video': 'dddddddddd1', 'title': 'Private', 'privacy': 'private', 'duration': 'PT30S',
+         'published': '2026-12-02T10:00:00Z'},
+    ])
+    approve(db, bot='teaching', date='2026-12-04', no=2, title='Older one #shorts #maths', caption='Old caption',
+            ig={'caption': 'IG caption \u2728\n\nLink in bio.', 'hashtags': ['#maths', '#shorts', '#memora']})
+    assert db.one('select public.instagram_backlog_fill()') == '2'
+    assert db.one('select public.instagram_backlog_fill()') == '0'
+    nxt = db.json('select public.instagram_backlog_next(1)')
+    assert nxt == [{'youtube_video_id': VID2, 'title': 'Older one #shorts #maths', 'published': '2026-12-04T10:00:00+00:00',
+                    'bot': 'teaching', 'slug': 'slug-2', 'caption': 'IG caption \u2728\n\nLink in bio.\n\n#maths #memora'}]
+    both = db.json('select public.instagram_backlog_next(5)')
+    assert [x['youtube_video_id'] for x in both] == [VID2, VID]
+    assert both[1]['bot'] is None and both[1]['caption'] is None
+
+
+def test_backlog_fill_skips_posts_already_on_instagram(db):
+    # today's reel was posted by the bot (no video id known); once its Short goes public it must not be posted again
+    s = started(db)
+    db.run(f"update public.instagram_posts set status = 'published' where staging = '{s}'")
+    db.run(f"select public.youtube_queue_add('{VID}', 'outreach', '2026-12-21', 1, 'slug-1', null, 'T #shorts', null)")
+    db.uploads([{'video': VID, 'title': 'T #shorts', 'privacy': 'public', 'duration': 'PT40S',
+                 'published': '2026-12-21T18:00:00Z'}])
+    assert db.one('select public.instagram_backlog_fill()') == '0'
+    assert db.row(s)['youtube_video_id'] == VID
+    assert db.json('select public.instagram_backlog_next(5)') == []
+
+
+def test_backlog_fill_leaves_failed_posts_failed(db):
+    s = started(db)
+    db.run(f"select public.instagram_mark_failed('{s}', 'ERROR')")
+    db.run(f"select public.youtube_queue_add('{VID}', 'outreach', '2026-12-21', 1, 'slug-1', null, 'T', null)")
+    db.uploads([{'video': VID, 'title': 'T', 'privacy': 'public', 'duration': 'PT40S',
+                 'published': '2026-12-21T18:00:00Z'}])
+    assert db.one('select public.instagram_backlog_fill()') == '0'
+    assert db.row(s)['status'] == 'failed'
+
+
+def test_staging_leftovers(db):
+    approve(db)
+    s = db.one(reserve())
+    db.run(f"insert into storage.objects (bucket_id, name) values ('ig-staging', '{s}.mp4'), "
+           f"('ig-staging', '00000000-0000-0000-0000-000000000000.mp4')")
+    assert db.json('select public.instagram_staging_leftovers()') == ['00000000-0000-0000-0000-000000000000.mp4']
+
+
+# ── storage access for the publishable key ──────────────────────────────────────────────────────────────────────────
+def test_slot_open_rules(db):
+    approve(db)
+    s = db.one(reserve())
+    open_ = lambda name: db.one(f"select ig_gate.slot_open('{name}')") == 't'
+    assert open_(f'{s}.mp4') and open_(f'{s}.jpg')
+    assert not open_(f'{s}.png') and not open_(f'x{s}.mp4') and not open_('00000000-0000-0000-0000-000000000000.mp4')
+    assert not open_(f'folder/{s}.mp4')
+    db.run(f"update public.instagram_posts set status = 'processing' where staging = '{s}'")
+    assert open_(f'{s}.mp4')
+    for st in ('published', 'failed'):
+        db.run(f"update public.instagram_posts set status = '{st}' where staging = '{s}'")
+        assert not open_(f'{s}.mp4')
+    db.run(f"update public.instagram_posts set status = 'reserved', reserved_at = now() - interval '3 hours' "
+           f"where staging = '{s}'")
+    assert not open_(f'{s}.mp4')
+
+
+def test_anon_cannot_touch_closed_objects(db):
+    approve(db)
+    s = db.one(reserve())
+    db.run("insert into storage.objects (bucket_id, name) values ('ig-staging', 'other.mp4')")
+    as_anon = "set role anon; "
+    assert 'row-level security' in db.err(as_anon + "insert into storage.objects (bucket_id, name) values "
+                                                    "('ig-staging', '11111111-1111-1111-1111-111111111111.mp4')")
+    assert db.one(as_anon + "select count(*) from storage.objects") == '0'
+    db.run(as_anon + f"insert into storage.objects (bucket_id, name) values ('ig-staging', '{s}.mp4')")
+    assert db.one(as_anon + "select count(*) from storage.objects") == '1'
+    db.run(as_anon + "delete from storage.objects where name = 'other.mp4'")
+    assert db.one("select count(*) from storage.objects where name = 'other.mp4'") == '1'
+    db.run(as_anon + f"delete from storage.objects where name = '{s}.mp4'")
+    assert db.one(f"select count(*) from storage.objects where name = '{s}.mp4'") == '0'
+    assert 'permission denied' in db.err(as_anon + "select count(*) from public.instagram_posts")
+
+
+def test_bucket_takes_covers(db):
+    assert db.one("select allowed_mime_types from storage.buckets where id = 'ig-staging'") == '{video/mp4,image/jpeg}'
+
+
+# ── secrets and grants ──────────────────────────────────────────────────────────────────────────────────────────────
+def test_token_never_returned(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'FINISHED'}))
+    out = db.one(f"select public.instagram_status('{s}')")
+    db.respond(401, content=json.dumps({'error': {'message': 'Bad token'}}))
+    e = db.err(f"select public.instagram_publish('{s}')")
+    rows = db.one("select json_agg(p) from public.instagram_posts p")
+    for text in (out, e, rows, s):
+        assert 'TOKEN-IG' not in text
+
+
+def test_only_service_role_executes(db):
+    fns = db.one("select string_agg(p.oid::regprocedure::text, '|') from pg_proc p join pg_namespace n on "
+                 "n.oid = p.pronamespace where (n.nspname = 'public' and p.proname like 'instagram\\_%') "
+                 "or (n.nspname = 'private' and p.proname like 'ig\\_%')").split('|')
+    assert len(fns) >= 11
+    for f in fns:
+        assert db.one(f"select has_function_privilege('anon', '{f}', 'EXECUTE')") == 'f', f
+        assert db.one(f"select has_function_privilege('authenticated', '{f}', 'EXECUTE')") == 'f', f
+        if f.startswith('instagram_') or f.startswith('public.instagram_'):
+            assert db.one(f"select has_function_privilege('service_role', '{f}', 'EXECUTE')") == 't', f
+    assert db.one("select has_function_privilege('anon', 'ig_gate.slot_open(text)', 'EXECUTE')") == 't'
+    assert db.one("select has_schema_privilege('anon', 'private', 'USAGE')") == 'f'

@@ -55,4 +55,24 @@ language sql as $$ select coalesce((select doc from stub.uploads limit 1), '{"vi
 create table public.teaching_posts (
   id bigint generated always as identity primary key,
   run_date date not null, post_no int not null, slug text not null, topic_slug text not null,
-  status text not null default 'sent', platforms jsonb);
+  status text not null default 'sent', platforms jsonb, caption text, hashtags text[]);
+
+-- Instagram (instagram_publish.sql): Vault, Storage and the outreach post table, as much of each as it touches
+create schema vault;
+create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+insert into vault.decrypted_secrets values ('ig_access_token', 'TOKEN-IG');
+
+create schema storage;
+create table storage.buckets (id text primary key, public boolean not null default false, file_size_limit bigint,
+                              allowed_mime_types text[]);
+insert into storage.buckets values ('ig-staging', false, 52428800, array['video/mp4']);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets,
+                              name text not null, created_at timestamptz not null default now(), unique (bucket_id, name));
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated, service_role;
+grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
+
+create table public.outreach_reels (
+  id uuid primary key default gen_random_uuid(),
+  run_date date not null, reel_no smallint not null, slug text not null, status text not null default 'sent',
+  caption text, hashtags text[], platforms jsonb);
