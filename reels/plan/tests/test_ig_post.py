@@ -282,7 +282,7 @@ def test_delete_removes_both(files, fake):
     assert p.returncode == 0 and p.stdout.strip() == 'deleted', p.stderr
     assert fake.objects == {}
     d = [c for c in fake.calls if c['method'] == 'DELETE'][-1]
-    assert sorted(json.loads(d['body'])['prefixes']) == [f'{S}.jpg', f'{S}.mp4']
+    assert {f'{S}.jpg', f'{S}.mp4'} <= set(json.loads(d['body'])['prefixes'])
     # nothing left (or no cover) is fine too
     assert run('delete', S, '--key-file', key, env=fake.env).returncode == 0
 
@@ -306,3 +306,133 @@ def test_refuses_a_bad_key_file(files, fake):
     key.write_text('')
     p = run('put', S, mp4, '--key-file', key, '--out', tmp / 'u.json', env=fake.env)
     assert p.returncode == 2 and fake.calls == []
+
+
+# ── carousels and single images (learning bot) ──────────────────────────────────────────────────────────────────────
+import shutil as _shutil
+import struct
+import zipfile
+
+needs_ffmpeg = pytest.mark.skipif(not _shutil.which('ffmpeg'), reason='no ffmpeg')
+
+
+def png(path, w, h):
+    subprocess.run(['ffmpeg', '-nostdin', '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', f'color=c=navy:s={w}x{h}',
+                    '-frames:v', '1', str(path)], check=True)
+    return path
+
+
+def jpeg_size(data):
+    """(width, height) from a JPEG's SOF marker."""
+    assert data[:2] == b'\xff\xd8', 'not a JPEG'
+    i = 2
+    while i < len(data):
+        marker, length = data[i + 1], struct.unpack('>H', data[i + 2:i + 4])[0]
+        if 0xC0 <= marker <= 0xC3:
+            h, w = struct.unpack('>HH', data[i + 5:i + 9])
+            return w, h
+        i += 2 + length
+    raise AssertionError('no SOF')
+
+
+@pytest.fixture
+def slides(tmp_path):
+    """A carousel zip like deliver.py's (01.png … in posting order), written out of order, each slide its own size."""
+    sizes = {'01.png': (1080, 1350), '02.png': (1080, 1080), '03.png': (1080, 566)}
+    z = tmp_path / 'post-carousel.zip'
+    with zipfile.ZipFile(z, 'w') as zf:
+        for name in ('03.png', '01.png', '02.png'):
+            zf.write(png(tmp_path / name, *sizes[name]), name)
+    return z, sizes
+
+
+def test_reserve_sql_kinds(files):
+    tmp, cap, *_ = files
+    base = ['reserve-sql', '--bot', 'teaching', '--date', '2026-12-21', '--post', 2, '--slug', 's', '--caption-file', cap]
+    assert run(*base).stdout.strip().endswith(', NULL);')
+    assert run(*base, '--kind', 'reel').stdout.strip().endswith(', NULL);')
+    for k in ('carousel', 'image'):
+        assert run(*base, '--kind', k).stdout.strip().endswith(f", NULL, '{k}');")
+    assert run(*base, '--kind', 'story').returncode == 2
+    p = run('reserve-sql', '--backlog', 'abcdefghijk', '--kind', 'carousel', '--caption-file', cap)
+    assert p.returncode == 2 and p.stdout == ''
+
+
+@needs_ffmpeg
+def test_put_photos_carousel_from_zip(files, fake, slides):
+    tmp, cap, mp4, jpg, key = files
+    z, sizes = slides
+    out = tmp / 'urls.json'
+    p = run('put-photos', S, '--zip', z, '--key-file', key, '--out', out, env=fake.env)
+    assert p.returncode == 0, p.stderr
+    assert p.stdout.strip() == 'uploaded'
+    assert sorted(fake.objects) == [f'{S}-01.jpg', f'{S}-02.jpg', f'{S}-03.jpg']
+    for i, name in enumerate(('01.png', '02.png', '03.png'), 1):
+        assert jpeg_size(fake.objects[f'{S}-{i:02d}.jpg']) == sizes[name]      # posting order kept, now JPEG
+    ups = [c for c in fake.calls if '/sign/' not in c['path']]
+    assert {c['type'] for c in ups} == {'image/jpeg'}
+    urls = json.loads(out.read_text())['image_urls']
+    assert urls == [f'{fake.base}/storage/v1/object/sign/ig-staging/{S}-{i:02d}.jpg?token=TOK.{S}-{i:02d}.jpg'
+                    for i in (1, 2, 3)]
+    assert stat.S_IMODE(out.stat().st_mode) == 0o600
+    assert 'token=' not in p.stdout + p.stderr and KEY not in p.stdout + p.stderr
+
+
+@needs_ffmpeg
+def test_put_photos_single_image(files, fake, tmp_path):
+    tmp, cap, mp4, jpg, key = files
+    img = png(tmp_path / 'post-image.png', 1080, 1350)
+    out = tmp / 'urls.json'
+    assert run('put-photos', S, '--image', img, '--key-file', key, '--out', out, env=fake.env).returncode == 0
+    assert list(fake.objects) == [f'{S}-01.jpg'] and jpeg_size(fake.objects[f'{S}-01.jpg']) == (1080, 1350)
+    assert len(json.loads(out.read_text())['image_urls']) == 1
+
+
+def test_put_photos_sends_a_jpeg_as_it_is(files, fake):
+    tmp, cap, mp4, jpg, key = files
+    assert run('put-photos', S, '--image', jpg, '--key-file', key, '--out', tmp / 'u.json', env=fake.env).returncode == 0
+    assert fake.objects == {f'{S}-01.jpg': jpg.read_bytes()}
+
+
+@needs_ffmpeg
+def test_put_photos_refuses_bad_input(files, fake, tmp_path):
+    tmp, cap, mp4, jpg, key = files
+    one = tmp_path / 'one.zip'
+    with zipfile.ZipFile(one, 'w') as zf:
+        zf.write(png(tmp_path / 'a.png', 100, 100), '01.png')
+    eleven = tmp_path / 'eleven.zip'
+    with zipfile.ZipFile(eleven, 'w') as zf:
+        for i in range(1, 12):
+            zf.write(tmp_path / 'a.png', f'{i:02d}.png')
+    empty = tmp_path / 'empty.zip'
+    with zipfile.ZipFile(empty, 'w') as zf:
+        zf.writestr('readme.txt', 'x')
+    for args in (['--zip', one], ['--zip', eleven], ['--zip', empty], ['--zip', tmp_path / 'missing.zip'],
+                 ['--image', tmp_path / 'missing.png'], ['--zip', one, '--image', jpg], []):
+        p = run('put-photos', S, *args, '--key-file', key, '--out', tmp / 'u.json', env=fake.env)
+        assert p.returncode == 2 and p.stdout == '', args
+    assert fake.calls == []
+
+
+def test_start_photos_sql(tmp_path):
+    u = tmp_path / 'urls.json'
+    base = f'https://dtyiuknezuzqohdxicbg.supabase.co/storage/v1/object/sign/ig-staging/{S}'
+    urls = [f'{base}-{i:02d}.jpg?token=t.{i}' for i in (1, 2)]
+    u.write_text(json.dumps({'image_urls': urls}))
+    p = run('start-photos-sql', S, u)
+    assert p.returncode == 0, p.stderr
+    m = re.fullmatch(rf"select public\.instagram_start_photos\('{S}', ARRAY\[(.*), (.*)\]::text\[\]\);", p.stdout.strip())
+    assert m and [unq(m.group(1)), unq(m.group(2))] == urls
+    u.write_text(json.dumps({'image_urls': [urls[1], urls[0]]}))
+    assert run('start-photos-sql', S, u).returncode == 2
+    u.write_text(json.dumps({'video_url': 'x'}))
+    assert run('start-photos-sql', S, u).returncode == 2
+
+
+def test_delete_removes_photos_too(files, fake):
+    tmp, cap, mp4, jpg, key = files
+    assert run('put-photos', S, '--image', jpg, '--key-file', key, '--out', tmp / 'u.json', env=fake.env).returncode == 0
+    assert run('delete', S, '--key-file', key, env=fake.env).returncode == 0
+    assert fake.objects == {}
+    prefixes = json.loads([c for c in fake.calls if c['method'] == 'DELETE'][-1]['body'])['prefixes']
+    assert set(prefixes) == {f'{S}.mp4', f'{S}.jpg'} | {f'{S}-{i:02d}.jpg' for i in range(1, 11)}

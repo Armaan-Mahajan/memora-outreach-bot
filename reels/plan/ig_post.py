@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Post an approved reel to Instagram (@get_memora) (docs/superpowers/specs/2026-12-21-instagram-autopost-design.md).
+Post an approved reel, carousel or single image to Instagram (@get_memora) (docs/superpowers/specs/2026-12-21-instagram-autopost-design.md).
 Like yt_upload.py, the *-sql commands only print SQL: run it with the Supabase connector (execute_sql). The Instagram
 token never leaves the database. This script only moves bytes: it puts the MP4 (and the cover) in the private ig-staging
 bucket with the project's publishable key, which the bucket's policies let touch only the files of an open reservation,
 and hands the database 1-hour signed URLs for Instagram to fetch.
 
-  ig_post.py reserve-sql --bot outreach|teaching --date YYYY-MM-DD --post N --slug S --caption-file F
+  ig_post.py reserve-sql --bot outreach|teaching --date YYYY-MM-DD --post N --slug S [--kind reel|carousel|image]
+      --caption-file F
   ig_post.py reserve-sql --backlog VIDEO_ID --caption-file F
       prints `select public.instagram_reserve(...)` -> the staging name (a uuid). The database refuses a post that isn't
       approved, is already on Instagram, or is still processing from an earlier try.
@@ -14,11 +15,18 @@ and hands the database 1-hour signed URLs for Instagram to fetch.
       uploads <STAGING>.mp4 (and .jpg), signs each for 1 hour and writes {"video_url", "cover_url"} to URLS_JSON
       (mode 600). Prints only "uploaded". Exit 4: Storage refused (no open reservation, wrong key). Exit 5: it kept
       failing (5 tries). Exit 6: the environment's network doesn't allow the Supabase host.
-  ig_post.py start-sql STAGING URLS_JSON     prints `select public.instagram_start(...)` -> the container id
+  ig_post.py put-photos STAGING (--zip ZIP | --image FILE) --key-file K --out URLS_JSON
+      a carousel's slides (the .png/.jpg files in ZIP, in name order, 2-10) or one image: each becomes a JPEG (ffmpeg),
+      is uploaded as <STAGING>-01.jpg, -02.jpg ... and signed for 1 hour; writes {"image_urls": [...]} (mode 600).
+      Prints only "uploaded". Exits as put.
+  ig_post.py start-sql STAGING URLS_JSON     prints `select public.instagram_start(...)` -> the container id (reels)
+  ig_post.py start-photos-sql STAGING URLS_JSON
+      prints `select public.instagram_start_photos(...)` -> the container id (carousels and images; no AI label)
   ig_post.py status-sql STAGING              prints `select public.instagram_status(...)` -> {status_code, status}
   ig_post.py publish-sql STAGING             prints `select public.instagram_publish(...)` -> {media_id, permalink}
   ig_post.py fail-sql STAGING --note TEXT    prints `select public.instagram_mark_failed(...)`
-  ig_post.py delete STAGING --key-file K     deletes both staged files (a missing cover is fine). Prints "deleted".
+  ig_post.py delete STAGING --key-file K     deletes every staged file of the post (missing ones are fine).
+      Prints "deleted".
       Exit 4/5/6 as put.
   ig_post.py backlog-fill-sql | backlog-next-sql N | leftovers-sql
 
@@ -31,12 +39,16 @@ import http.client
 import json
 import os
 import re
+import shutil
 import ssl
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from reel_sql import q  # noqa: E402  the repo's quoting: printable ASCII, chr() for the rest
@@ -45,9 +57,10 @@ BUCKET = 'ig-staging'
 REAL_BASE = 'https://dtyiuknezuzqohdxicbg.supabase.co'
 STAGING = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 VIDEO_ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
-SIGN_PATH = re.compile(r'^/object/sign/ig-staging/[0-9a-f-]{36}\.(mp4|jpg)\?token=[A-Za-z0-9._~%-]+$')
+SIGN_PATH = re.compile(r'^/object/sign/ig-staging/[0-9a-f-]{36}(-(0[1-9]|10))?\.(mp4|jpg)\?token=[A-Za-z0-9._~%-]+$')
 TRIES = 5
 EXPIRES = 3600
+IMAGE_MAX = 8 * 1024 * 1024  # Instagram's limit for a JPEG
 
 
 def die(msg, code=2):
@@ -92,24 +105,42 @@ def reserve_sql(a):
             die('--backlog takes no --bot/--date/--post/--slug')
         if not VIDEO_ID.match(a.backlog):
             die('--backlog is not a YouTube video id')
+        if a.kind != 'reel':
+            die('the backlog is reels only')
         print(f"select public.instagram_reserve(NULL, NULL, NULL, NULL, {q(cap)}, {q(a.backlog)});")
         return
     if not (a.bot and a.date and a.post and a.slug):
         die('a new post needs --bot, --date, --post and --slug (or --backlog VIDEO_ID)')
-    print(f"select public.instagram_reserve('{a.bot}', '{a.date}', {a.post}, {q(a.slug)}, {q(cap)}, NULL);")
+    kind = '' if a.kind == 'reel' else f", '{a.kind}'"
+    print(f"select public.instagram_reserve('{a.bot}', '{a.date}', {a.post}, {q(a.slug)}, {q(cap)}, NULL{kind});")
+
+
+def read_urls(path):
+    try:
+        return json.load(open(path))
+    except (OSError, ValueError) as e:
+        die(f'{path}: {e}')
 
 
 def start_sql(a):
-    try:
-        u = json.load(open(a.urls))
-    except (OSError, ValueError) as e:
-        die(f'{a.urls}: {e}')
+    u = read_urls(a.urls)
     video, cover = u.get('video_url'), u.get('cover_url')
     if not isinstance(video, str) or f'/ig-staging/{a.staging}.mp4?token=' not in video:
         die(f'{a.urls}: video_url is not this post\'s signed URL')
     if cover is not None and (not isinstance(cover, str) or f'/ig-staging/{a.staging}.jpg?token=' not in cover):
         die(f'{a.urls}: cover_url is not this post\'s signed URL')
     print(f"select public.instagram_start('{a.staging}', {q(video)}, {q(cover)});")
+
+
+def start_photos_sql(a):
+    u = read_urls(a.urls)
+    urls = u.get('image_urls') if isinstance(u, dict) else None
+    if not isinstance(urls, list) or not 1 <= len(urls) <= 10:
+        die(f'{a.urls}: no image_urls (1 to 10)')
+    for i, u in enumerate(urls, 1):
+        if not isinstance(u, str) or f'/ig-staging/{a.staging}-{i:02d}.jpg?token=' not in u:
+            die(f'{a.urls}: image {i} is not this post\'s signed URL for slide {i:02d}')
+    print(f"select public.instagram_start_photos('{a.staging}', ARRAY[{', '.join(q(u) for u in urls)}]::text[]);")
 
 
 def simple_sql(fn):
@@ -236,10 +267,78 @@ def put(a):
     print('uploaded')
 
 
+def as_jpeg(src, dst):
+    """Copy a JPEG as it is; anything else becomes one with ffmpeg. Returns dst."""
+    try:
+        head = open(src, 'rb').read(2)
+    except OSError as e:
+        die(f'{src}: {e.strerror}')
+    if head == b'\xff\xd8':
+        shutil.copyfile(src, dst)
+    else:
+        if not shutil.which('ffmpeg'):
+            die('ffmpeg is not installed')
+        p = subprocess.run(['ffmpeg', '-nostdin', '-y', '-loglevel', 'error', '-i', src, '-frames:v', '1',
+                            '-q:v', '2', dst], capture_output=True, text=True)
+        if p.returncode or not os.path.exists(dst):
+            die(f'{os.path.basename(src)}: ffmpeg could not make a JPEG ({p.stderr.strip()[:200]})')
+    size = os.path.getsize(dst)
+    if not size:
+        die(f'{os.path.basename(src)}: empty')
+    if size > IMAGE_MAX:
+        die(f'{os.path.basename(src)}: {size} bytes as a JPEG, Instagram takes 8 MB')
+    return dst
+
+
+def slides_from_zip(path, tmp):
+    """The zip's images in name order, written out under names of our own (never the member's path)."""
+    try:
+        zf = zipfile.ZipFile(path)
+    except (OSError, zipfile.BadZipFile) as e:
+        die(f'{path}: {e}')
+    with zf:
+        names = sorted(n for n in zf.namelist()
+                       if not n.endswith('/') and not n.startswith('__MACOSX/')
+                       and not os.path.basename(n).startswith('.')
+                       and re.search(r'\.(png|jpe?g)$', n, re.I))
+        if not 2 <= len(names) <= 10:
+            die(f'{path}: {len(names)} slides, a carousel takes 2 to 10')
+        out = []
+        for i, n in enumerate(names, 1):
+            raw = os.path.join(tmp, f'raw-{i:02d}{os.path.splitext(n)[1].lower()}')
+            with zf.open(n) as src, open(raw, 'wb') as dst:
+                shutil.copyfileobj(src, dst)
+            out.append(raw)
+    return out
+
+
+def put_photos(a):
+    key = read_key(a.key_file)
+    with tempfile.TemporaryDirectory() as tmp:
+        if a.zip:
+            raws = slides_from_zip(a.zip, tmp)
+        else:
+            if not os.path.isfile(a.image):
+                die(f'{a.image}: no such file')
+            raws = [a.image]
+        jpgs = [as_jpeg(r, os.path.join(tmp, f'{i:02d}.jpg')) for i, r in enumerate(raws, 1)]
+        st = Storage(key)
+        names = [f'{a.staging}-{i:02d}.jpg' for i in range(1, len(jpgs) + 1)]
+        for name, jpg in zip(names, jpgs):
+            st.upload(name, jpg, 'image/jpeg')
+        urls = {'image_urls': [st.sign(n) for n in names]}
+    fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        json.dump(urls, f)
+    os.chmod(a.out, 0o600)
+    print('uploaded')
+
+
 def delete(a):
     st = Storage(read_key(a.key_file))
     st.call('DELETE', f'/storage/v1/object/{BUCKET}',
-            json.dumps({'prefixes': [f'{a.staging}.mp4', f'{a.staging}.jpg']}).encode(), 'application/json',
+            json.dumps({'prefixes': [f'{a.staging}.mp4', f'{a.staging}.jpg']
+                        + [f'{a.staging}-{i:02d}.jpg' for i in range(1, 11)]}).encode(), 'application/json',
             f'delete of {a.staging}')
     print('deleted')
 
@@ -254,17 +353,24 @@ def main():
     p.add_argument('--post', type=int, choices=range(1, 100), metavar='N')
     p.add_argument('--slug')
     p.add_argument('--backlog', metavar='VIDEO_ID')
+    p.add_argument('--kind', choices=['reel', 'carousel', 'image'], default='reel')
     p.add_argument('--caption-file', required=True)
     p.set_defaults(fn=reserve_sql)
 
     p = sub.add_parser('put'); p.add_argument('staging', type=staging); p.add_argument('mp4')
     p.add_argument('--cover'); p.add_argument('--key-file', required=True); p.add_argument('--out', required=True)
     p.set_defaults(fn=put)
+    p = sub.add_parser('put-photos'); p.add_argument('staging', type=staging)
+    g = p.add_mutually_exclusive_group(required=True); g.add_argument('--zip'); g.add_argument('--image')
+    p.add_argument('--key-file', required=True); p.add_argument('--out', required=True)
+    p.set_defaults(fn=put_photos)
     p = sub.add_parser('delete'); p.add_argument('staging', type=staging); p.add_argument('--key-file', required=True)
     p.set_defaults(fn=delete)
 
     p = sub.add_parser('start-sql'); p.add_argument('staging', type=staging); p.add_argument('urls')
     p.set_defaults(fn=start_sql)
+    p = sub.add_parser('start-photos-sql'); p.add_argument('staging', type=staging); p.add_argument('urls')
+    p.set_defaults(fn=start_photos_sql)
     for cmd, fn in (('status-sql', 'instagram_status'), ('publish-sql', 'instagram_publish')):
         p = sub.add_parser(cmd); p.add_argument('staging', type=staging); p.set_defaults(fn=simple_sql(fn))
     p = sub.add_parser('fail-sql'); p.add_argument('staging', type=staging); p.add_argument('--note', required=True)
