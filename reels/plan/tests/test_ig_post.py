@@ -437,3 +437,31 @@ def test_delete_removes_photos_too(files, fake):
     assert fake.objects == {}
     prefixes = json.loads([c for c in fake.calls if c['method'] == 'DELETE'][-1]['body'])['prefixes']
     assert set(prefixes) == {f'{S}.mp4', f'{S}.jpg'} | {f'{S}-{i:02d}.jpg' for i in range(1, 11)}
+
+
+# ── outreach image posts, posted from their drafts ───────────────────────────────────────────────────────────────────
+D = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+
+
+def test_draft_sql():
+    p = run('reserve-draft-sql', '--draft', D, '--date', '2026-12-21', '--post', 3)
+    assert p.returncode == 0, p.stderr
+    assert p.stdout.strip() == f"select public.instagram_reserve_draft('{D}', '2026-12-21', 3);"
+    assert run('start-draft-sql', S).stdout.strip() == f"select public.instagram_start_draft('{S}');"
+
+
+@pytest.mark.parametrize('args', [
+    ['--draft', D.upper(), '--date', '2026-12-21', '--post', '1'],
+    ['--draft', D[:-1], '--date', '2026-12-21', '--post', '1'],
+    ['--draft', D, '--date', '21-12-2026', '--post', '1'],
+    ['--draft', D, '--date', '2026-12-21', '--post', '0'],
+    ['--draft', D, '--date', '2026-12-21'],
+])
+def test_reserve_draft_sql_refuses(args):
+    p = run('reserve-draft-sql', *args)
+    assert p.returncode == 2 and p.stdout == ''
+
+
+def test_start_draft_sql_refuses_a_bad_staging_name():
+    p = run('start-draft-sql', 'nope')
+    assert p.returncode == 2 and p.stdout == ''

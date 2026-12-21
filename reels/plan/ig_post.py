@@ -22,6 +22,10 @@ and hands the database 1-hour signed URLs for Instagram to fetch.
   ig_post.py start-sql STAGING URLS_JSON     prints `select public.instagram_start(...)` -> the container id (reels)
   ig_post.py start-photos-sql STAGING URLS_JSON
       prints `select public.instagram_start_photos(...)` -> the container id (carousels and images; no AI label)
+  ig_post.py reserve-draft-sql --draft UUID --date YYYY-MM-DD --post N
+      prints `select public.instagram_reserve_draft(...)` -> the staging name, or 'dropped' (outreach image posts:
+      the caption and the images come from the approved draft in outreach_drafts)
+  ig_post.py start-draft-sql STAGING         prints `select public.instagram_start_draft(...)` -> the container id
   ig_post.py status-sql STAGING              prints `select public.instagram_status(...)` -> {status_code, status}
   ig_post.py publish-sql STAGING             prints `select public.instagram_publish(...)` -> {media_id, permalink}
   ig_post.py fail-sql STAGING --note TEXT    prints `select public.instagram_mark_failed(...)`
@@ -373,6 +377,13 @@ def main():
     p.set_defaults(fn=start_sql)
     p = sub.add_parser('start-photos-sql'); p.add_argument('staging', type=staging); p.add_argument('urls')
     p.set_defaults(fn=start_photos_sql)
+    p = sub.add_parser('reserve-draft-sql')
+    p.add_argument('--draft', type=staging, required=True, metavar='UUID')
+    p.add_argument('--date', type=date, required=True)
+    p.add_argument('--post', type=int, choices=range(1, 100), metavar='N', required=True)
+    p.set_defaults(fn=lambda a: print(f"select public.instagram_reserve_draft('{a.draft}', '{a.date}', {a.post});"))
+    p = sub.add_parser('start-draft-sql'); p.add_argument('staging', type=staging)
+    p.set_defaults(fn=simple_sql('instagram_start_draft'))
     for cmd, fn in (('status-sql', 'instagram_status'), ('publish-sql', 'instagram_publish')):
         p = sub.add_parser(cmd); p.add_argument('staging', type=staging); p.set_defaults(fn=simple_sql(fn))
     p = sub.add_parser('fail-sql'); p.add_argument('staging', type=staging); p.add_argument('--note', required=True)
