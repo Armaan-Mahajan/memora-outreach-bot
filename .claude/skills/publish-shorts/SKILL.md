@@ -98,7 +98,7 @@ Go down that list in order until 2 are posted (or the list ends):
 8. `ERROR`, or not finished after 5 checks: `$G fail-sql S --note "<why>"`. Nothing was posted; keep the file. A failed
    video is not tried again by later runs: Armaan decides.
 
-Finally `$G leftovers-sql`: any names it lists are staged files left behind; tell Armaan to delete them from the
+Finally `$G leftovers-sql`: any names it lists (other than `.emptyFolderPlaceholder`, which the dashboard leaves; ignore it) are staged files left behind; tell Armaan to delete them from the
 `ig-staging` bucket in the Supabase dashboard.
 
 ## Stop rules

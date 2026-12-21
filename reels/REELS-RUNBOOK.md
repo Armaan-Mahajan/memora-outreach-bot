@@ -403,7 +403,7 @@ on the grid with the AI label ("AI info") on: that's fixed in the database, not 
 6. `ERROR`, or still not finished after 5 checks: `$G fail-sql S --note "<status, or 'still processing after 5 minutes'>"`
    with `execute_sql`. Nothing was posted. Never reserve this reel again in this run.
 
-After the last reel: `$G leftovers-sql` with `execute_sql`. If it lists any names, tell Armaan to delete them from the
+After the last reel: `$G leftovers-sql` with `execute_sql`. If it lists any names (other than `.emptyFolderPlaceholder`, which the dashboard leaves; ignore it), tell Armaan to delete them from the
 `ig-staging` bucket in the Supabase dashboard.
 
 Then add a line per reel to the chat: *Posted to Instagram: <permalink>*, or *Instagram failed: <reason>; nothing was
