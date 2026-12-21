@@ -372,7 +372,7 @@ If he asks for changes, revise and reply again (a reel already on Instagram keep
 ### Post to Instagram
 Each approved reel is posted by you, now, once its verdict is recorded (the database refuses a reel that isn't approved).
 The database holds the Instagram key and makes every Instagram call; you only stage the files. Every post goes up as a reel
-on the grid with the AI label ("AI info") on: that's fixed in the database, not up to you.
+on the grid with the AI label ("AI info") on and comments off: that's fixed in the database, not up to you.
 
 `G` is `python3 ~/ob/reels/plan/ig_post.py`, `H` is `~/reels-run/history`, `D` is the IST date in the file names,
 `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` and `<cover>` is `~/reels-run/out/deliver/$D-reel <n>-thumbnail.jpg`
@@ -398,7 +398,9 @@ on the grid with the AI label ("AI info") on: that's fixed in the database, not 
    `status_code` is `FINISHED` or `ERROR`.
 4. **Always** `$G delete S --key-file ~/.ig-key` now, whatever happened (Instagram has the file once it's `FINISHED`). It
    prints `deleted`. If it fails, carry on, and say in the reply that a staged file is left over.
-5. `FINISHED`: `$G publish-sql S` with `execute_sql` → `{media_id, permalink}`. If publishing errors, **don't** run
+5. `FINISHED`: `$G publish-sql S` with `execute_sql` → `{media_id, permalink, comments_off}`. The database turns the post's comments off right after publishing
+   (comments stay off on every Instagram post; YouTube keeps them). `comments_off` false: it's live, but say *comments
+   still on* in its line below (the database keeps the reason in the row's note). If publishing errors, **don't** run
    `fail-sql` and don't try again: it may be live. Tell Armaan to check the profile.
 6. `ERROR`, or still not finished after 5 checks: `$G fail-sql S --note "<status, or 'still processing after 5 minutes'>"`
    with `execute_sql`. Nothing was posted. Never reserve this reel again in this run.
@@ -407,8 +409,8 @@ After the last reel: `$G leftovers-sql` with `execute_sql`. If it lists any name
 `ig-staging` bucket in the Supabase dashboard.
 
 Then add a line per reel to the chat: *Posted to Instagram: <permalink>*, or *Instagram failed: <reason>; nothing was
-posted* (or *posted, but a staged file was left over*). Instagram can't be told it's AI after posting, so a failed reel
-is posted by hand with "AI info" on.
+posted* (or *posted, but a staged file was left over*, or *posted, but comments still on: turn them off in the app*).
+Instagram can't be told it's AI after posting, so a failed reel is posted by hand with "AI info" on and comments off.
 
 ## Hard limits
 - Never edit, commit or push `memora-outreach-bot` or `memora-web` (`plan.sh` changes memora-web's working copy for recording;

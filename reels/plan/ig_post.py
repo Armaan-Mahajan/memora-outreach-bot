@@ -29,6 +29,8 @@ and hands the database 1-hour signed URLs for Instagram to fetch.
       Prints "deleted".
       Exit 4/5/6 as put.
   ig_post.py backlog-fill-sql | backlog-next-sql N | leftovers-sql
+  ig_post.py comments-off-sql                prints `select public.instagram_comments_off_all();`: comments off on
+      every post on the account (publish already does it for each new post)
 
 IG_STORAGE_BASE overrides the Storage host (tests only: http://127.0.0.1:<port>). Never prints the key or a signed URL
 (start-sql's SQL carries the URLs, which is what execute_sql needs).
@@ -381,6 +383,8 @@ def main():
     p.set_defaults(fn=backlog_next_sql)
     p = sub.add_parser('leftovers-sql')
     p.set_defaults(fn=lambda a: print('select public.instagram_staging_leftovers();'))
+    p = sub.add_parser('comments-off-sql')
+    p.set_defaults(fn=lambda a: print('select public.instagram_comments_off_all();'))
 
     a = ap.parse_args()
     a.fn(a)

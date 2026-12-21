@@ -58,6 +58,9 @@ def test_skill_drips_the_instagram_backlog():
     assert pos == sorted(pos), dict(zip(order, pos))
     assert re.search(r'only after[^\n]*publish', s, re.I)
     assert re.search(r'\*\*always\*\*[^\n]*delete', s, re.I)
+    assert 'comments_off' in s
+    assert s.index('publish-sql S') < s.index('comments-off-sql') < s.index('leftovers-sql')
+    assert 'instagram_manage_comments' in s
 
 
 def test_skill_reaches_the_backlog_when_nothing_waits_on_youtube():
@@ -75,6 +78,7 @@ def test_runbook_posts_to_instagram_after_the_verdict():
     assert pos == sorted(pos), dict(zip(order, pos))
     assert '-thumbnail.jpg' in s and '~/reels-run/history/ig-<n>.txt' in s
     assert 'Posted to Instagram' in s and 'Instagram failed' in s and 'check the profile' in s
+    assert 'comments_off' in s and 'comments still on' in s.lower()
     assert re.search(r'\*\*always\*\*[^\n]*delete', s, re.I)
 
 

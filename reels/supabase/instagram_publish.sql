@@ -8,6 +8,8 @@
 -- Same shape as youtube_publish.sql: SECURITY DEFINER, empty search_path, executable by service_role only. The token
 -- (Vault: ig_access_token, a system-user token that never expires) is read and used only in here and never returned.
 -- Every Graph call goes to https://graph.facebook.com/v27.0 with Authorization: Bearer.
+-- Comments are off on every Instagram post (Armaan, Dec 21; they stay on on YouTube). Instagram has no switch for that
+-- at creation, so it is set right after publishing; it needs the token to carry instagram_manage_comments.
 --
 -- The bot's machine only moves bytes: it uploads <staging>.mp4 (and <staging>.jpg, the cover) to the private ig-staging
 -- bucket with the project's publishable (anon) key, then hands instagram_start 1-hour signed URLs. The Storage policies
@@ -21,7 +23,10 @@
 --   public.instagram_start(staging, video_url, cover_url) -> container id (checks the daily quota first)
 --   public.instagram_start_photos(staging, image_urls)   -> container id of a single image or a carousel (learning bot)
 --   public.instagram_status(staging)                     -> {status_code, status} of the container
---   public.instagram_publish(staging)                    -> {media_id, permalink}; only once the container is FINISHED
+--   public.instagram_publish(staging)                    -> {media_id, permalink, comments_off}; only once the
+--                                                        container is FINISHED. Then turns the post's comments off
+--   public.instagram_comments_off_all()                  turns comments off on every post on the account (hand-made
+--                                                        ones too) -> {turned_off, already_off, failed, error}
 --   public.instagram_mark_failed(staging, note)
 --   public.instagram_backlog_fill()                      -> how many public Shorts were added to the backlog
 --   public.instagram_backlog_next(n)                     -> the n oldest backlog posts still to go
@@ -50,6 +55,7 @@ create table if not exists public.instagram_posts (
   published_at     timestamptz,
   created_at       timestamptz not null default now(),
   kind             text        not null default 'reel' check (kind in ('reel', 'carousel', 'image')),
+  comments_off     boolean,                                  -- null: not tried; false: Instagram refused
   constraint instagram_posts_post_kind_key unique (bot, run_date, post_no, kind),
   -- a new post names its bot, date and number; only a backlog post may lack them, and then it has a video id
   check ((bot is not null and run_date is not null and post_no is not null) or youtube_video_id is not null)
@@ -59,6 +65,8 @@ create table if not exists public.instagram_posts (
 alter table public.instagram_posts add column if not exists kind text not null default 'reel'
   check (kind in ('reel', 'carousel', 'image'));
 alter table public.instagram_posts drop constraint if exists instagram_posts_bot_run_date_post_no_key;
+-- third version: comments off.
+alter table public.instagram_posts add column if not exists comments_off boolean;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'instagram_posts_post_kind_key') then
     alter table public.instagram_posts add constraint instagram_posts_post_kind_key unique (bot, run_date, post_no, kind);
@@ -131,6 +139,26 @@ begin
                         'application/json; charset=UTF-8', body::text)::extensions.http_request);
   if r.status <> 200 then raise exception '%', private.ig_error(r); end if;
   return r.content::jsonb;
+end $$;
+
+create or replace function private.ig_comments_off(media_id text, tok text)
+returns text   -- null when comments are now off, else why not; never raises
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare r extensions.http_response;
+begin
+  if media_id !~ '^[0-9A-Za-z_]{1,64}$' then return 'not a media id'; end if;
+  begin
+    r := extensions.http(('POST', 'https://graph.facebook.com/v27.0/' || media_id,
+                          array[extensions.http_header('Authorization', 'Bearer ' || tok)],
+                          'application/json; charset=UTF-8', '{"comment_enabled": false}')::extensions.http_request);
+  exception when others then
+    return 'no answer from Instagram';
+  end;
+  if r.status = 200 then return null; end if;
+  return private.ig_error(r);
 end $$;
 
 create or replace function private.ig_user_id(tok text)
@@ -405,6 +433,7 @@ declare
   v jsonb;
   v_media text;
   v_link text;
+  v_why text;
   r extensions.http_response;
 begin
   if v_row.status = 'published' then
@@ -437,7 +466,58 @@ begin
   if v_link is not null then
     update public.instagram_posts p set permalink = v_link where p.id = v_row.id;
   end if;
-  return jsonb_build_object('media_id', v_media, 'permalink', v_link);
+  v_why := private.ig_comments_off(v_media, tok);
+  update public.instagram_posts p
+     set comments_off = (v_why is null),
+         note = case when v_why is null then p.note else left('comments still on: ' || v_why, 500) end
+   where p.id = v_row.id;
+  return jsonb_build_object('media_id', v_media, 'permalink', v_link, 'comments_off', v_why is null);
+end $$;
+
+create or replace function public.instagram_comments_off_all()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  tok text := private.ig_access_token();
+  v_ig text := private.ig_user_id(tok);
+  v jsonb;
+  item jsonb;
+  v_after text;
+  v_why text;
+  pages int := 0;
+  n_off int := 0;
+  n_already int := 0;
+  n_failed int := 0;
+  first_err text;
+begin
+  loop
+    v := private.ig_get(v_ig || '/media?fields=id,is_comment_enabled&limit=50'
+                        || coalesce('&after=' || replace(replace(replace(v_after, '+', '%2B'), '/', '%2F'), '=', '%3D'),
+                                    ''), tok);
+    for item in select * from jsonb_array_elements(coalesce(v->'data', '[]'::jsonb)) loop
+      if item->>'is_comment_enabled' = 'false' then
+        n_already := n_already + 1;
+        update public.instagram_posts p set comments_off = true where p.media_id = item->>'id';
+        continue;
+      end if;
+      v_why := private.ig_comments_off(item->>'id', tok);
+      if v_why is null then
+        n_off := n_off + 1;
+        update public.instagram_posts p set comments_off = true where p.media_id = item->>'id';
+      else
+        n_failed := n_failed + 1;
+        first_err := coalesce(first_err, item->>'id' || ': ' || v_why);
+      end if;
+    end loop;
+    pages := pages + 1;
+    v_after := v#>>'{paging,cursors,after}';
+    exit when v#>>'{paging,next}' is null or v_after is null or v_after !~ '^[A-Za-z0-9_+/=-]+$'
+      or length(v_after) > 1024 or pages >= 40;
+  end loop;
+  return jsonb_build_object('turned_off', n_off, 'already_off', n_already, 'failed', n_failed, 'error', first_err);
 end $$;
 
 create or replace function public.instagram_mark_failed(staging text, note text)
@@ -593,6 +673,9 @@ revoke all on function private.ig_error(extensions.http_response) from public, a
 revoke all on function private.ig_get(text, text) from public, anon, authenticated;
 revoke all on function private.ig_post(text, jsonb, text) from public, anon, authenticated;
 revoke all on function private.ig_user_id(text) from public, anon, authenticated;
+revoke all on function private.ig_comments_off(text, text) from public, anon, authenticated;
+revoke all on function public.instagram_comments_off_all() from public, anon, authenticated;
+grant execute on function public.instagram_comments_off_all() to service_role;
 revoke all on function private.ig_row(text) from public, anon, authenticated;
 revoke all on function public.instagram_reserve(text, date, int, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.instagram_start_photos(text, text[]) from public, anon, authenticated;

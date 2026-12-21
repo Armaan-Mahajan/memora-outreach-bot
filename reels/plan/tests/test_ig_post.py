@@ -118,6 +118,7 @@ def test_status_publish_fail_sql():
     assert run('backlog-next-sql', 2).stdout.strip() == 'select public.instagram_backlog_next(2);'
     assert run('backlog-next-sql', 0).returncode == 2
     assert run('leftovers-sql').stdout.strip() == 'select public.instagram_staging_leftovers();'
+    assert run('comments-off-sql').stdout.strip() == 'select public.instagram_comments_off_all();'
 
 
 def test_staging_must_be_a_uuid(files):

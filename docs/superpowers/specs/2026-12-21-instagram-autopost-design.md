@@ -173,3 +173,11 @@ delivered `-carousel.zip`, 2–10 slides in name order) or the `-image.png` into
 and signs it; `instagram_start_photos` builds the item or carousel containers with no AI label. Status, publish, delete
 and fail are shared with reels. The outreach bot and the backlog stay reels only. Re-applying
 `reels/supabase/instagram_publish.sql` upgrades the first version in place.
+
+## Addendum (Dec 21): comments off
+
+Comments are off on every Instagram post (Armaan); YouTube keeps them. Instagram has no switch at creation, so
+`instagram_publish` turns them off right after publishing (POST `/{media-id}` with `comment_enabled: false`) and
+reports `comments_off`; a refusal never undoes the publish. `instagram_comments_off_all()` sweeps every post on the
+account, hand-made ones included; `/publish-shorts` runs it each time. Needs the token to carry
+`instagram_manage_comments` (and `pages_read_engagement`).

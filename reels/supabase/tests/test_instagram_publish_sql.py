@@ -278,15 +278,19 @@ def test_publish_marks_published(db):
     db.respond(200, content=json.dumps({'status_code': 'FINISHED', 'id': 'C1'}))
     db.respond(200, content=json.dumps({'id': 'M1'}))
     db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/reel/ABC/', 'id': 'M1'}))
+    db.respond(200, content=json.dumps({'success': True}))
     out = db.json(f"select public.instagram_publish('{s}')")
-    assert out == {'media_id': 'M1', 'permalink': 'https://www.instagram.com/reel/ABC/'}
+    assert out == {'media_id': 'M1', 'permalink': 'https://www.instagram.com/reel/ABC/', 'comments_off': True}
     reqs = db.all_requests()
     pub = next(r for r in reqs if 'media_publish' in r['uri'])
     assert pub['method'] == 'POST' and pub['uri'] == f'{GRAPH}/{IG}/media_publish'
     assert json.loads(pub['content']) == {'creation_id': 'C1'}
-    assert reqs[-1]['uri'].startswith(f'{GRAPH}/M1?fields=permalink')
+    assert reqs[-2]['uri'].startswith(f'{GRAPH}/M1?fields=permalink')
+    assert reqs[-1]['method'] == 'POST' and reqs[-1]['uri'] == f'{GRAPH}/M1'
+    assert json.loads(reqs[-1]['content']) == {'comment_enabled': False}
     row = db.row(s)
     assert row['status'] == 'published' and row['published_at'] and row['media_id'] == 'M1'
+    assert row['comments_off'] is True
     assert 'already posted' in db.err(f"select public.instagram_publish('{s}')")
 
 
@@ -295,9 +299,33 @@ def test_publish_keeps_published_when_permalink_read_fails(db):
     db.respond(200, content=json.dumps({'status_code': 'FINISHED', 'id': 'C1'}))
     db.respond(200, content=json.dumps({'id': 'M1'}))
     db.respond(500, content=json.dumps({'error': {'message': 'oops'}}))
+    db.respond(200, content=json.dumps({'success': True}))
     out = db.json(f"select public.instagram_publish('{s}')")
-    assert out == {'media_id': 'M1', 'permalink': None}
+    assert out == {'media_id': 'M1', 'permalink': None, 'comments_off': True}
     assert db.row(s)['status'] == 'published'
+
+
+def test_publish_keeps_published_when_comments_cant_be_turned_off(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'FINISHED', 'id': 'C1'}))
+    db.respond(200, content=json.dumps({'id': 'M1'}))
+    db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/reel/ABC/'}))
+    db.respond(403, content=json.dumps({'error': {'message': '(#200) Requires instagram_manage_comments'}}))
+    out = db.json(f"select public.instagram_publish('{s}')")
+    assert out == {'media_id': 'M1', 'permalink': 'https://www.instagram.com/reel/ABC/', 'comments_off': False}
+    row = db.row(s)
+    assert row['status'] == 'published' and row['comments_off'] is False
+    assert 'instagram_manage_comments' in row['note']
+
+
+def test_publish_keeps_published_when_the_comments_call_errors(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'FINISHED', 'id': 'C1'}))
+    db.respond(200, content=json.dumps({'id': 'M1'}))
+    db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/reel/ABC/'}))
+    # no answer queued: the stubbed http() raises, as a dropped connection would
+    out = db.json(f"select public.instagram_publish('{s}')")
+    assert out['comments_off'] is False and db.row(s)['status'] == 'published'
 
 
 def test_mark_failed(db):
@@ -496,8 +524,9 @@ def test_start_photos_carousel(db):
     db.respond(200, content=json.dumps({'status_code': 'FINISHED'}))
     db.respond(200, content=json.dumps({'id': 'M9'}))
     db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/p/XYZ/'}))
-    assert db.json(f"select public.instagram_publish('{s}')") == {'media_id': 'M9',
-                                                                   'permalink': 'https://www.instagram.com/p/XYZ/'}
+    db.respond(200, content=json.dumps({'success': True}))
+    assert db.json(f"select public.instagram_publish('{s}')") == {
+        'media_id': 'M9', 'permalink': 'https://www.instagram.com/p/XYZ/', 'comments_off': True}
 
 
 @pytest.mark.parametrize('kind, n, mangle', [
@@ -578,3 +607,38 @@ def test_upgrades_the_applied_first_version_in_place():
         assert len(db.one(reserve(bot='teaching'))) == 36
     finally:
         gen.close()
+
+
+def test_comments_off_all_sweeps_every_post_on_the_account(db):
+    approve(db)
+    s = db.one(reserve())
+    db.run(f"update public.instagram_posts set status = 'published', media_id = 'M4' where staging = '{s}'")
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=json.dumps({
+        'data': [{'id': 'M1', 'is_comment_enabled': True}, {'id': 'M2', 'is_comment_enabled': True},
+                 {'id': 'M3', 'is_comment_enabled': False}],
+        'paging': {'cursors': {'after': 'QVF+/='}, 'next': 'https://graph.facebook.com/v27.0/next'}}))
+    db.respond(200, content=json.dumps({'success': True}))
+    db.respond(400, content=json.dumps({'error': {'message': 'Unsupported post request'}}))
+    db.respond(200, content=json.dumps({'data': [{'id': 'M4', 'is_comment_enabled': True}],
+                                        'paging': {'cursors': {'after': 'ZZ'}}}))
+    db.respond(200, content=json.dumps({'success': True}))
+    out = db.json("select public.instagram_comments_off_all()")
+    assert out['turned_off'] == 2 and out['already_off'] == 1 and out['failed'] == 1
+    assert 'Unsupported post request' in out['error']
+    reqs = db.all_requests()
+    gets = [r['uri'] for r in reqs if r['method'] == 'GET' and '/media?' in r['uri']]
+    assert gets == [f'{GRAPH}/{IG}/media?fields=id,is_comment_enabled&limit=50',
+                    f'{GRAPH}/{IG}/media?fields=id,is_comment_enabled&limit=50&after=QVF%2B%2F%3D']
+    posts = [r for r in reqs if r['method'] == 'POST']
+    assert [r['uri'] for r in posts] == [f'{GRAPH}/M1', f'{GRAPH}/M2', f'{GRAPH}/M4']
+    assert all(json.loads(r['content']) == {'comment_enabled': False} for r in posts)
+    assert db.row(s)['comments_off'] is True
+
+
+def test_comments_off_all_refuses_a_strange_cursor(db):
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=json.dumps({'data': [], 'paging': {'cursors': {'after': 'a&b=c'}, 'next': 'x'}}))
+    out = db.json("select public.instagram_comments_off_all()")
+    assert out['turned_off'] == 0 and out['failed'] == 0
+    assert len([r for r in db.all_requests() if '/media?' in r['uri']]) == 1

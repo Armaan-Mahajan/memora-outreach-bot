@@ -1,6 +1,6 @@
 ---
 name: publish-shorts
-description: Publish the Memora Shorts waiting on the YouTube list - run by Armaan on his Mac, in a local session with the built-in browser. Waits for Studio's checks, sets the related video, checks the audience and makes each Short public; then posts the next 2 old Shorts from the Instagram backlog.
+description: Publish the Memora Shorts waiting on the YouTube list - run by Armaan on his Mac, in a local session with the built-in browser. Waits for Studio's checks, sets the related video, checks the audience and makes each Short public; then posts the next 2 old Shorts from the Instagram backlog and turns comments off on every Instagram post.
 ---
 
 # /publish-shorts
@@ -92,11 +92,16 @@ Go down that list in order until 2 are posted (or the list ends):
 5. `$G start-sql S F/.urls.json` → the container id (an error: `fail-sql`, `delete`, skip). Then `$G status-sql S` about
    once a minute, at most 5 times, until `status_code` is `FINISHED` or `ERROR`.
 6. **Always** `$G delete S --key-file ~/.ig-key` now, whatever happened. If it fails, carry on and report it.
-7. `FINISHED`: `$G publish-sql S` → `{media_id, permalink}`. Only after publish-sql succeeds, delete the local file:
+7. `FINISHED`: `$G publish-sql S` → `{media_id, permalink, comments_off}` (the database turns comments off right after
+   publishing; `comments_off` false: report *comments still on*). Only after publish-sql succeeds, delete the local file:
    `rm "<file>"`. If publishing errors, don't mark it failed and don't retry (it may be live): tell Armaan to check the
    profile, and keep the file.
 8. `ERROR`, or not finished after 5 checks: `$G fail-sql S --note "<why>"`. Nothing was posted; keep the file. A failed
    video is not tried again by later runs: Armaan decides.
+
+Then `$G comments-off-sql`, once: it turns comments off on every post on the account, hand-made ones included
+(Instagram comments stay off; YouTube keeps them). Report `turned_off` and `failed`. If `failed` isn't 0 and `error`
+mentions a permission, tell Armaan the Instagram token needs `instagram_manage_comments` (and `pages_read_engagement`).
 
 Finally `$G leftovers-sql`: any names it lists (other than `.emptyFolderPlaceholder`, which the dashboard leaves; ignore it) are staged files left behind; tell Armaan to delete them from the
 `ig-staging` bucket in the Supabase dashboard.
@@ -124,4 +129,4 @@ pop-ups that are in the way. Before asking Armaan to do anything in the browser,
 One line per Short: **published** (title, link `https://youtube.com/shorts/<id>`, related video's title), **waiting** (what
 it's waiting for), or **stuck** (Studio's words). Then the total.
 Then the Instagram backlog: one line per video, **posted** (title, permalink), **not matched**, or **failed** (why), and
-how many are still to go.
+how many are still to go. Then the comments sweep: how many posts had comments turned off, and any that failed.
