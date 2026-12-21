@@ -73,6 +73,11 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated, service_role;
 grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
 
+create table public.outreach_drafts (
+  id uuid primary key default gen_random_uuid(), format text not null, status text not null default 'pending',
+  caption text, hashtags text[] not null default '{}', asset_urls text[] not null default '{}',
+  updated_at timestamptz not null default now());
+
 create table public.outreach_reels (
   id uuid primary key default gen_random_uuid(),
   run_date date not null, reel_no smallint not null, slug text not null, status text not null default 'sent',

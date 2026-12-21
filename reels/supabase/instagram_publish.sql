@@ -31,7 +31,15 @@
 --   public.instagram_backlog_fill()                      -> how many public Shorts were added to the backlog
 --   public.instagram_backlog_next(n)                     -> the n oldest backlog posts still to go
 --   public.instagram_staging_leftovers()                 -> ig-staging objects with no open reservation
+--   public.instagram_reserve_draft(draft_id, run_date, post_no)
+--                                                        -> staging name of an approved outreach image post (an
+--                                                        outreach_drafts row: single_image -> image, slideshow -> carousel)
+--   public.instagram_start_draft(staging)                -> container id, from the draft's own public JPEGs
 --   ig_gate.slot_open(name)                              the Storage policies' check (the only thing anon can run)
+--
+-- At most 12 Instagram posts per IST day, across both bots and the backlog (docs/superpowers/specs/
+-- 2026-12-21-outreach-one-run-design.md). A reservation over the limit is recorded as 'dropped' and the reserve call
+-- returns 'dropped' (the backlog: 'no room today', and the post stays waiting). A dropped post is never posted.
 
 -- ── the post list ───────────────────────────────────────────────────────────────────────────────────────────────────
 create table if not exists public.instagram_posts (
@@ -49,13 +57,14 @@ create table if not exists public.instagram_posts (
   media_id         text,
   permalink        text,
   status           text        not null default 'waiting'
-                               check (status in ('waiting', 'reserved', 'processing', 'published', 'failed')),
+                               check (status in ('waiting', 'reserved', 'processing', 'published', 'failed', 'dropped')),
   note             text,
   reserved_at      timestamptz,
   published_at     timestamptz,
   created_at       timestamptz not null default now(),
   kind             text        not null default 'reel' check (kind in ('reel', 'carousel', 'image')),
   comments_off     boolean,                                  -- null: not tried; false: Instagram refused
+  draft_id         uuid        unique,                       -- an outreach image post: its outreach_drafts row
   constraint instagram_posts_post_kind_key unique (bot, run_date, post_no, kind),
   -- a new post names its bot, date and number; only a backlog post may lack them, and then it has a video id
   check ((bot is not null and run_date is not null and post_no is not null) or youtube_video_id is not null)
@@ -67,6 +76,11 @@ alter table public.instagram_posts add column if not exists kind text not null d
 alter table public.instagram_posts drop constraint if exists instagram_posts_bot_run_date_post_no_key;
 -- third version: comments off.
 alter table public.instagram_posts add column if not exists comments_off boolean;
+-- fourth version: the daily limit and outreach image posts.
+alter table public.instagram_posts add column if not exists draft_id uuid unique;
+alter table public.instagram_posts drop constraint if exists instagram_posts_status_check;
+alter table public.instagram_posts add constraint instagram_posts_status_check
+  check (status in ('waiting', 'reserved', 'processing', 'published', 'failed', 'dropped'));
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'instagram_posts_post_kind_key') then
     alter table public.instagram_posts add constraint instagram_posts_post_kind_key unique (bot, run_date, post_no, kind);
@@ -141,6 +155,44 @@ begin
   return r.content::jsonb;
 end $$;
 
+create or replace function private.ig_daily_limit()
+returns int
+language sql
+immutable
+set search_path = ''
+as $$ select 12 $$;
+
+-- Today's posts (IST): live or on their way, plus reservations under two hours old (an abandoned one stops counting).
+create or replace function private.ig_used_today(exclude_id bigint default null)
+returns int
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(*)::int from public.instagram_posts p
+   where (p.reserved_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date
+     and (p.status in ('published', 'processing')
+          or (p.status = 'reserved' and p.reserved_at > now() - interval '2 hours'))
+     and p.id is distinct from exclude_id
+$$;
+
+create or replace function private.ig_check_caption(cap text)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare v_tags int;
+begin
+  if cap is null or btrim(cap) = '' then raise exception 'instagram_reserve: the caption is empty'; end if;
+  if char_length(cap) > 2200 then
+    raise exception 'instagram_reserve: the caption is % characters, Instagram allows 2,200', char_length(cap);
+  end if;
+  select count(*) into v_tags from regexp_matches(cap, '#[[:alnum:]_]+', 'g');
+  if v_tags > 30 then raise exception 'instagram_reserve: % hashtags, Instagram allows 30', v_tags; end if;
+  if cap ~ '[<>]' then raise exception 'instagram_reserve: the caption has < or >'; end if;
+end $$;
+
 create or replace function private.ig_comments_off(media_id text, tok text)
 returns text   -- null when comments are now off, else why not; never raises
 language plpgsql
@@ -204,19 +256,14 @@ set search_path = ''
 as $$
 declare
   v_cap text := caption;
-  v_tags int;
   v_status text;
   v_as text[];
   v_row public.instagram_posts;
   v_staging text := gen_random_uuid()::text;
 begin
-  if v_cap is null or btrim(v_cap) = '' then raise exception 'instagram_reserve: the caption is empty'; end if;
-  if char_length(v_cap) > 2200 then
-    raise exception 'instagram_reserve: the caption is % characters, Instagram allows 2,200', char_length(v_cap);
-  end if;
-  select count(*) into v_tags from regexp_matches(v_cap, '#[[:alnum:]_]+', 'g');
-  if v_tags > 30 then raise exception 'instagram_reserve: % hashtags, Instagram allows 30', v_tags; end if;
-  if v_cap ~ '[<>]' then raise exception 'instagram_reserve: the caption has < or >'; end if;
+  -- one reservation at a time, so two runs can't both take the last slot of the day
+  perform pg_advisory_xact_lock(hashtext('instagram_daily_limit'));
+  perform private.ig_check_caption(v_cap);
   if youtube_video_id is not null and youtube_video_id !~ '^[A-Za-z0-9_-]{11}$' then
     raise exception 'instagram_reserve: not a video id: %', youtube_video_id;
   end if;
@@ -267,6 +314,25 @@ begin
       raise exception 'instagram_reserve: an earlier try was still processing; check the profile '
                       '(instagram.com/get_memora) before anything else, and mark it failed only if it is not there';
     end if;
+    if v_row.status = 'dropped' then raise exception 'instagram_reserve: dropped: over today''s limit'; end if;
+  end if;
+
+  if private.ig_used_today(v_row.id) >= private.ig_daily_limit() then
+    if bot is null then return 'no room today'; end if;   -- the backlog waits for a later run
+    if v_row.id is not null then
+      update public.instagram_posts p
+         set staging = null, caption = v_cap, status = 'dropped', reserved_at = now(), container_id = null,
+             note = 'over today''s limit of ' || private.ig_daily_limit()
+       where p.id = v_row.id;
+    else
+      insert into public.instagram_posts (bot, run_date, post_no, slug, caption, status, reserved_at, kind, note)
+      values (bot, run_date, post_no, slug, v_cap, 'dropped', now(), kind,
+              'over today''s limit of ' || private.ig_daily_limit());
+    end if;
+    return 'dropped';
+  end if;
+
+  if v_row.id is not null then
     update public.instagram_posts p
        set staging = v_staging, caption = v_cap, status = 'reserved', reserved_at = now(), container_id = null,
            note = null, slug = coalesce(instagram_reserve.slug, p.slug)
@@ -279,6 +345,77 @@ begin
                                    where q.youtube_video_id = instagram_reserve.youtube_video_id)
                  then youtube_video_id end,
             v_staging, v_cap, 'reserved', now(), kind);
+  end if;
+  return v_staging;
+end $$;
+
+create or replace function public.instagram_reserve_draft(draft_id uuid, run_date date, post_no int)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_format text;
+  v_status text;
+  v_text text;
+  v_tags text[];
+  v_kind text;
+  v_cap text;
+  v_row public.instagram_posts;
+  v_staging text := gen_random_uuid()::text;
+begin
+  perform pg_advisory_xact_lock(hashtext('instagram_daily_limit'));
+  if run_date is null or post_no is null or post_no < 1 then
+    raise exception 'instagram_reserve_draft: run_date and post_no (>= 1) are required';
+  end if;
+  select d.format, d.status, d.caption, d.hashtags into v_format, v_status, v_text, v_tags
+    from public.outreach_drafts d where d.id = instagram_reserve_draft.draft_id;
+  if not found then raise exception 'instagram_reserve_draft: no such draft %', draft_id; end if;
+  if v_format not in ('single_image', 'slideshow') then
+    raise exception 'instagram_reserve_draft: a % draft is not an image post (reels use instagram_reserve)', v_format;
+  end if;
+  if v_status is distinct from 'approved' then
+    raise exception 'instagram_reserve_draft: draft % is not approved (%)', draft_id, coalesce(v_status, 'no status');
+  end if;
+  if v_text is null or btrim(v_text) = '' then raise exception 'instagram_reserve_draft: the draft has no caption'; end if;
+  v_kind := case v_format when 'single_image' then 'image' else 'carousel' end;
+  v_cap := btrim(v_text) || E'\n\n' || array_to_string(coalesce(v_tags, '{}'), ' ');
+  perform private.ig_check_caption(v_cap);
+
+  select * into v_row from public.instagram_posts p where p.draft_id = instagram_reserve_draft.draft_id;
+  if v_row.id is not null then
+    if v_row.status = 'published' then
+      raise exception 'instagram_reserve_draft: already posted: %', coalesce(v_row.permalink, v_row.media_id, 'yes');
+    end if;
+    if v_row.status = 'processing' then
+      raise exception 'instagram_reserve_draft: an earlier try was still processing; check the profile '
+                      '(instagram.com/get_memora) before anything else, and mark it failed only if it is not there';
+    end if;
+    if v_row.status = 'dropped' then raise exception 'instagram_reserve_draft: dropped: over today''s limit'; end if;
+  end if;
+
+  if private.ig_used_today(v_row.id) >= private.ig_daily_limit() then
+    if v_row.id is not null then
+      update public.instagram_posts p
+         set staging = null, caption = v_cap, status = 'dropped', reserved_at = now(), container_id = null,
+             note = 'over today''s limit of ' || private.ig_daily_limit()
+       where p.id = v_row.id;
+    else
+      insert into public.instagram_posts (bot, run_date, post_no, kind, draft_id, caption, status, reserved_at, note)
+      values ('outreach', run_date, post_no, v_kind, draft_id, v_cap, 'dropped', now(),
+              'over today''s limit of ' || private.ig_daily_limit());
+    end if;
+    return 'dropped';
+  end if;
+
+  if v_row.id is not null then
+    update public.instagram_posts p
+       set staging = v_staging, caption = v_cap, status = 'reserved', reserved_at = now(), container_id = null, note = null
+     where p.id = v_row.id;
+  else
+    insert into public.instagram_posts (bot, run_date, post_no, kind, draft_id, staging, caption, status, reserved_at)
+    values ('outreach', run_date, post_no, v_kind, draft_id, v_staging, v_cap, 'reserved', now());
   end if;
   return v_staging;
 end $$;
@@ -339,6 +476,48 @@ end $$;
 -- ── start a single image or a carousel (learning bot) ──────────────────────────────────────────────────────────────
 -- image_urls: the signed URLs of <staging>-01.jpg, -02.jpg, … in posting order (1 for an image, 2-10 for a carousel).
 -- No AI label (Armaan, 2026-12-21): the slides are diagrams drawn by code, not generated imagery.
+-- The containers of an image or a carousel (no AI label), after the daily quota check; sets the row processing.
+create or replace function private.ig_photo_containers(v_row public.instagram_posts, urls text[], tok text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n int := cardinality(urls);
+  i int;
+  v_ig text := private.ig_user_id(tok);
+  v jsonb;
+  v_children text[] := '{}';
+  v_id text;
+begin
+  v := private.ig_get(v_ig || '/content_publishing_limit?fields=quota_usage,config', tok);
+  v := coalesce(v->'data'->0, v);
+  if coalesce((v->>'quota_usage')::int, 0) >= coalesce((v#>>'{config,quota_total}')::int, 100) then
+    raise exception 'instagram: the daily posting quota is used up (% of %)', v->>'quota_usage',
+      coalesce(v#>>'{config,quota_total}', '100');
+  end if;
+  if v_row.kind = 'image' then
+    v := private.ig_post(v_ig || '/media', jsonb_build_object('image_url', urls[1], 'caption', v_row.caption), tok);
+  else
+    for i in 1..n loop
+      v := private.ig_post(v_ig || '/media', jsonb_build_object('image_url', urls[i], 'is_carousel_item', true), tok);
+      if v->>'id' is null or (v->>'id') !~ '^[0-9A-Za-z_]+$' then
+        raise exception 'instagram: Instagram returned no id for slide %', i;
+      end if;
+      v_children := v_children || (v->>'id');
+    end loop;
+    v := private.ig_post(v_ig || '/media', jsonb_build_object('media_type', 'CAROUSEL',
+                         'children', array_to_string(v_children, ','), 'caption', v_row.caption), tok);
+  end if;
+  v_id := v->>'id';
+  if v_id is null or v_id !~ '^[0-9A-Za-z_]+$' then
+    raise exception 'instagram: Instagram returned no container id';
+  end if;
+  update public.instagram_posts p set status = 'processing', container_id = v_id where p.id = v_row.id;
+  return v_id;
+end $$;
+
 create or replace function public.instagram_start_photos(staging text, image_urls text[])
 returns text
 language plpgsql
@@ -351,14 +530,12 @@ declare
   n int := coalesce(cardinality(image_urls), 0);
   i int;
   u text;
-  tok text;
-  v_ig text;
-  v jsonb;
-  v_children text[] := '{}';
-  v_id text;
 begin
   if v_row.kind = 'reel' then
     raise exception 'instagram_start_photos: % is a reel; use instagram_start', staging;
+  end if;
+  if v_row.draft_id is not null then
+    raise exception 'instagram_start_photos: % is an outreach image post; use instagram_start_draft', staging;
   end if;
   if v_row.status <> 'reserved' then
     raise exception 'instagram_start_photos: % is %, not reserved', staging, v_row.status;
@@ -375,35 +552,42 @@ begin
         lpad(i::text, 2, '0');
     end if;
   end loop;
+  return private.ig_photo_containers(v_row, image_urls, private.ig_access_token());
+end $$;
 
-  tok := private.ig_access_token();
-  v_ig := private.ig_user_id(tok);
-  v := private.ig_get(v_ig || '/content_publishing_limit?fields=quota_usage,config', tok);
-  v := coalesce(v->'data'->0, v);
-  if coalesce((v->>'quota_usage')::int, 0) >= coalesce((v#>>'{config,quota_total}')::int, 100) then
-    raise exception 'instagram_start_photos: the daily posting quota is used up (% of %)', v->>'quota_usage',
-      coalesce(v#>>'{config,quota_total}', '100');
+create or replace function public.instagram_start_draft(staging text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row public.instagram_posts := private.ig_row(staging);
+  v_prefix text := 'https://dtyiuknezuzqohdxicbg.supabase.co/storage/v1/object/public/outreach-assets/';
+  v_urls text[];
+  n int;
+  i int;
+  u text;
+begin
+  if v_row.draft_id is null then
+    raise exception 'instagram_start_draft: % is not an outreach image post', staging;
   end if;
-
-  if v_row.kind = 'image' then
-    v := private.ig_post(v_ig || '/media', jsonb_build_object('image_url', image_urls[1], 'caption', v_row.caption), tok);
-  else
-    for i in 1..n loop
-      v := private.ig_post(v_ig || '/media', jsonb_build_object('image_url', image_urls[i], 'is_carousel_item', true), tok);
-      if v->>'id' is null or (v->>'id') !~ '^[0-9A-Za-z_]+$' then
-        raise exception 'instagram_start_photos: Instagram returned no id for slide %', i;
-      end if;
-      v_children := v_children || (v->>'id');
-    end loop;
-    v := private.ig_post(v_ig || '/media', jsonb_build_object('media_type', 'CAROUSEL',
-                         'children', array_to_string(v_children, ','), 'caption', v_row.caption), tok);
+  if v_row.status <> 'reserved' then
+    raise exception 'instagram_start_draft: % is %, not reserved', staging, v_row.status;
   end if;
-  v_id := v->>'id';
-  if v_id is null or v_id !~ '^[0-9A-Za-z_]+$' then
-    raise exception 'instagram_start_photos: Instagram returned no container id';
+  select d.asset_urls into v_urls from public.outreach_drafts d where d.id = v_row.draft_id;
+  n := coalesce(cardinality(v_urls), 0);
+  if (v_row.kind = 'image' and n <> 1) or (v_row.kind = 'carousel' and (n < 2 or n > 10)) then
+    raise exception 'instagram_start_draft: an % takes % image(s), the draft has %', v_row.kind,
+      case v_row.kind when 'image' then '1' else '2-10' end, n;
   end if;
-  update public.instagram_posts p set status = 'processing', container_id = v_id where p.id = v_row.id;
-  return v_id;
+  for i in 1..n loop
+    u := v_urls[i];
+    if u is null or left(u, char_length(v_prefix)) <> v_prefix or u !~ '\.jpg$' or u ~ '[\s?#]' or u ~ '\.\.' then
+      raise exception 'instagram_start_draft: image % of the draft is not a JPEG in outreach-assets', i;
+    end if;
+  end loop;
+  return private.ig_photo_containers(v_row, v_urls, private.ig_access_token());
 end $$;
 
 -- ── status / publish / failed ───────────────────────────────────────────────────────────────────────────────────────
@@ -471,6 +655,13 @@ begin
      set comments_off = (v_why is null),
          note = case when v_why is null then p.note else left('comments still on: ' || v_why, 500) end
    where p.id = v_row.id;
+  if v_row.draft_id is not null then
+    begin
+      update public.outreach_drafts d set status = 'posted', updated_at = now() where d.id = v_row.draft_id;
+    exception when others then
+      null;   -- it is live; the draft's status is only bookkeeping
+    end;
+  end if;
   return jsonb_build_object('media_id', v_media, 'permalink', v_link, 'comments_off', v_why is null);
 end $$;
 
@@ -674,6 +865,14 @@ revoke all on function private.ig_get(text, text) from public, anon, authenticat
 revoke all on function private.ig_post(text, jsonb, text) from public, anon, authenticated;
 revoke all on function private.ig_user_id(text) from public, anon, authenticated;
 revoke all on function private.ig_comments_off(text, text) from public, anon, authenticated;
+revoke all on function private.ig_daily_limit() from public, anon, authenticated;
+revoke all on function private.ig_used_today(bigint) from public, anon, authenticated;
+revoke all on function private.ig_check_caption(text) from public, anon, authenticated;
+revoke all on function private.ig_photo_containers(public.instagram_posts, text[], text) from public, anon, authenticated;
+revoke all on function public.instagram_reserve_draft(uuid, date, int) from public, anon, authenticated;
+revoke all on function public.instagram_start_draft(text) from public, anon, authenticated;
+grant execute on function public.instagram_reserve_draft(uuid, date, int) to service_role;
+grant execute on function public.instagram_start_draft(text) to service_role;
 revoke all on function public.instagram_comments_off_all() from public, anon, authenticated;
 grant execute on function public.instagram_comments_off_all() to service_role;
 revoke all on function private.ig_row(text) from public, anon, authenticated;

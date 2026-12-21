@@ -25,7 +25,7 @@ CAPTION = "It's 8 km/s \u26a1\n\n\"Falling\" sideways.\n\nLink in bio.\n\n#physi
 class IGDB(DB):
     def reset(self):
         self.run("truncate stub.requests, stub.responses, stub.uploads, public.youtube_publish_queue, "
-                 "public.teaching_posts, public.outreach_reels, public.instagram_posts, storage.objects, "
+                 "public.teaching_posts, public.outreach_reels, public.outreach_drafts, public.instagram_posts, storage.objects, "
                  "private.ig_account restart identity")
 
     def all_requests(self):
@@ -605,6 +605,9 @@ def test_upgrades_the_applied_first_version_in_place():
         approve(db, bot='teaching', posted_as=('reel', 'carousel'))
         assert len(db.one(reserve(bot='teaching', kind='carousel'))) == 36
         assert len(db.one(reserve(bot='teaching'))) == 36
+        assert db.one("select count(*) from information_schema.columns where table_name = 'instagram_posts' "
+                      "and column_name = 'draft_id'") == '1'
+        db.run("update public.instagram_posts set status = 'dropped' where staging = '" + old + "'")
     finally:
         gen.close()
 
@@ -642,3 +645,161 @@ def test_comments_off_all_refuses_a_strange_cursor(db):
     out = db.json("select public.instagram_comments_off_all()")
     assert out['turned_off'] == 0 and out['failed'] == 0
     assert len([r for r in db.all_requests() if '/media?' in r['uri']]) == 1
+
+
+# ── the 12-a-day limit and outreach image posts (docs/superpowers/specs/2026-12-21-outreach-one-run-design.md) ──────
+TODAY_IST = "(date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata')"
+PUB = 'https://dtyiuknezuzqohdxicbg.supabase.co/storage/v1/object/public/outreach-assets/'
+TAGS = ['#a', '#b', '#c', '#d', '#memora']
+
+
+def fill_today(db, n, status='published', at='now()', bot='teaching', start=100):
+    for i in range(n):
+        db.run(f"insert into public.instagram_posts (bot, run_date, post_no, slug, kind, status, reserved_at) "
+               f"values ('{bot}', '2026-12-20', {start + i}, 's', 'reel', '{status}', {at})")
+
+
+def draft(db, fmt='single_image', status='approved', urls=None, caption='Cards that rebuild themselves.'):
+    if urls is None:
+        urls = [PUB + 'single_image/x/card.jpg'] if fmt == 'single_image' else [PUB + f'slideshow/x/0{i}.jpg' for i in (1, 2, 3)]
+    arr = 'array[' + ', '.join(lit(u) for u in urls) + ']::text[]' if urls else "'{}'::text[]"
+    tags = 'array[' + ', '.join(lit(t) for t in TAGS) + ']::text[]'
+    return db.one(f"insert into public.outreach_drafts (format, status, caption, hashtags, asset_urls) values "
+                  f"({lit(fmt)}, {lit(status)}, {lit(caption)}, {tags}, {arr}) returning id")
+
+
+def reserve_draft(d, date='2026-12-21', no=1):
+    return f"select public.instagram_reserve_draft('{d}', '{date}', {no})"
+
+
+def test_limit_drops_the_thirteenth(db):
+    fill_today(db, 12)
+    approve(db)
+    assert db.one(reserve()) == 'dropped'
+    row = db.json("select to_jsonb(p) from public.instagram_posts p where bot = 'outreach'")
+    assert row['status'] == 'dropped' and "over today's limit of 12" in row['note'] and row['staging'] is None
+    assert "dropped: over today's limit" in db.err(reserve())
+    assert db.all_requests() == []
+
+
+def test_limit_counts_reserved_processing_published_today_only(db):
+    fill_today(db, 10)
+    fill_today(db, 1, status='processing', start=200)
+    fill_today(db, 1, status='failed', start=300)
+    fill_today(db, 1, status='dropped', start=400)
+    fill_today(db, 1, status='reserved', at="now() - interval '3 hours'", start=500)
+    approve(db)
+    assert len(db.one(reserve())) == 36          # 11 count: the 12th fits
+    approve(db, no=2)
+    assert db.one(reserve(no=2)) == 'dropped'    # the 12th reservation itself counts
+
+
+def test_limit_uses_the_ist_day(db):
+    fill_today(db, 12, at=f"{TODAY_IST} - interval '10 minutes'")
+    approve(db)
+    assert len(db.one(reserve())) == 36
+    fill_today(db, 11, at=f"{TODAY_IST} + interval '10 minutes'", start=600)
+    approve(db, no=2)
+    assert db.one(reserve(no=2)) == 'dropped'
+
+
+def test_limit_is_shared_by_bots_and_backlog(db):
+    fill_today(db, 12)
+    approve(db)
+    assert db.one(reserve()) == 'dropped'
+    db.run(f"insert into public.instagram_posts (youtube_video_id, yt_title, status) values ('{VID}', 'Old one', 'waiting')")
+    assert db.one(reserve(bot=None, date=None, no=None, video=VID)) == 'no room today'
+    assert db.one(f"select status from public.instagram_posts where youtube_video_id = '{VID}'") == 'waiting'
+    d = draft(db)
+    assert db.one(reserve_draft(d)) == 'dropped'
+
+
+def test_reserve_takes_the_lock(db):
+    for fn in ('instagram_reserve', 'instagram_reserve_draft'):
+        assert 'pg_advisory_xact_lock' in db.one(f"select pg_get_functiondef('public.{fn}'::regproc)"), fn
+
+
+def test_reserve_draft(db):
+    d = draft(db)
+    s = db.one(reserve_draft(d))
+    row = db.row(s)
+    assert row['kind'] == 'image' and row['draft_id'] == d and row['bot'] == 'outreach' and row['post_no'] == 1
+    assert row['caption'] == 'Cards that rebuild themselves.\n\n#a #b #c #d #memora'
+    c = draft(db, fmt='slideshow')
+    assert db.row(db.one(reserve_draft(c, no=2)))['kind'] == 'carousel'
+    for status in ('pending', 'rejected', 'posted'):
+        assert 'not approved' in db.err(reserve_draft(draft(db, status=status), no=3)), status
+    assert 'reel' in db.err(reserve_draft(draft(db, fmt='reel'), no=4))
+    assert 'no such draft' in db.err(reserve_draft('00000000-0000-0000-0000-000000000000', no=5))
+    db.run(f"update public.instagram_posts set status = 'published', permalink = 'https://www.instagram.com/p/Q/' "
+           f"where staging = '{s}'")
+    assert 'already posted' in db.err(reserve_draft(d))
+
+
+def test_start_draft_posts_the_draft_images(db):
+    c = draft(db, fmt='slideshow')
+    s = db.one(reserve_draft(c))
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    for i in range(1, 4):
+        db.respond(200, content=json.dumps({'id': f'K{i}'}))
+    db.respond(200, content=json.dumps({'id': 'P1'}))
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P1'
+    posts = [json.loads(r['content']) for r in db.all_requests() if r['method'] == 'POST']
+    assert posts[:3] == [{'image_url': PUB + f'slideshow/x/0{i}.jpg', 'is_carousel_item': True} for i in (1, 2, 3)]
+    assert posts[3] == {'media_type': 'CAROUSEL', 'children': 'K1,K2,K3', 'caption': db.row(s)['caption']}
+    assert db.row(s)['status'] == 'processing'
+    db.reset()
+    d = draft(db)
+    s = db.one(reserve_draft(d))
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    db.respond(200, content=json.dumps({'id': 'P2'}))
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P2'
+    posts = [json.loads(r['content']) for r in db.all_requests() if r['method'] == 'POST']
+    assert posts == [{'image_url': PUB + 'single_image/x/card.jpg', 'caption': db.row(s)['caption']}]
+    assert all('is_ai_generated' not in (r['content'] or '') for r in db.all_requests())
+
+
+@pytest.mark.parametrize('fmt, urls', [
+    ('single_image', [BASE + 'x-01.jpg?token=t']),
+    ('single_image', ['https://evil.example.com/storage/v1/object/public/outreach-assets/x.jpg']),
+    ('single_image', [PUB + 'single_image/x/card.png']),
+    ('single_image', [PUB + 'a.jpg', PUB + 'b.jpg']),
+    ('slideshow', [PUB + 'a.jpg']),
+    ('slideshow', [PUB + f'{i}.jpg' for i in range(11)]),
+    ('slideshow', [PUB + 'a.jpg', PUB + 'b c.jpg']),
+])
+def test_start_draft_refuses_foreign_or_wrong_count_urls(db, fmt, urls):
+    s = db.one(reserve_draft(draft(db, fmt=fmt, urls=urls)))
+    assert 'instagram_start_draft' in db.err(f"select public.instagram_start_draft('{s}')")
+    assert db.all_requests() == []
+    assert db.row(s)['status'] == 'reserved'
+
+
+def test_draft_posts_only_start_through_their_draft(db):
+    s = db.one(reserve_draft(draft(db, fmt='slideshow')))
+    assert 'instagram_start_draft' in db.err(start_photos(s, photo_urls(s, 3)))
+    approve(db)
+    r = db.one(reserve())
+    assert 'not an outreach image post' in db.err(f"select public.instagram_start_draft('{r}')")
+
+
+def test_publish_marks_the_draft_posted(db):
+    for permalink_ok in (True, False):
+        db.reset()
+        d = draft(db)
+        s = db.one(reserve_draft(d))
+        db.respond(200, content=ACCOUNTS)
+        db.respond(200, content=QUOTA_OK)
+        db.respond(200, content=json.dumps({'id': 'P2'}))
+        db.one(f"select public.instagram_start_draft('{s}')")
+        db.respond(200, content=json.dumps({'status_code': 'FINISHED'}))
+        db.respond(200, content=json.dumps({'id': 'M5'}))
+        if permalink_ok:
+            db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/p/D/'}))
+        else:
+            db.respond(500, content='{}')
+        db.respond(200, content=json.dumps({'success': True}))
+        assert db.json(f"select public.instagram_publish('{s}')")['media_id'] == 'M5'
+        assert db.one(f"select status from public.outreach_drafts where id = '{d}'") == 'posted'
