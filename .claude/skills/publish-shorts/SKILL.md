@@ -79,7 +79,7 @@ Takeout export: YouTube → videos). Run every printed SQL with `execute_sql` ex
    Never print or quote it.
 
 Go down that list in order until 2 are posted (or the list ends):
-1. **Its video in F.** Reduce the title and every file name in `F` (without its extension) to lowercase letters and digits
+1. **Its video in F.** Reduce the title and the name of every video file anywhere under `F`, subfolders included (Takeout nests them, e.g. `Takeout/YouTube and YouTube Music/videos/`), without its extension, to lowercase letters and digits
    only, and compare. Exactly one file matches: that's the video. None, or more than one: report "not matched: <title>"
    and skip it. **Never guess**: no closest match, no picking by date or size.
 2. **Caption.** The list's `caption`; if it's null, the title without its hashtags, then a blank line, `Link in bio.`, a
