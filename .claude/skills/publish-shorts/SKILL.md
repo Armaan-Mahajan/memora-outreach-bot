@@ -92,14 +92,16 @@ Go down that list in order until 2 are posted (or the list ends):
    it's live already, skip it. `…check the profile…`: an earlier try may have gone live: tell Armaan to check the profile
    and skip it. Any other error: report it and skip.
 4. `$G put S "<file>" --key-file ~/.ig-key --out F/.urls.json` (no cover: Instagram uses a frame of the video). Exit 5:
-   run it once more. Exit 4, a second 5, or 6: `fail-sql` (step 8), then `delete` (step 6), skip it.
-5. `$G start-sql S F/.urls.json` → the container id (an error: `fail-sql`, `delete`, skip). Then `$G status-sql S` about
+   run it once more. Exit 4, a second 5, or 6: `delete` (step 6), then `fail-sql` (step 8), skip it.
+5. `$G start-sql S F/.urls.json` → the container id (an error: `delete`, then `fail-sql`, skip). Then `$G status-sql S` about
    once a minute, at most 5 times, until `status_code` is `FINISHED` or `ERROR`.
 6. **Always** `$G delete S --key-file ~/.ig-key` now, whatever happened. If it fails, carry on and report it.
 7. `FINISHED`: `$G publish-sql S` → `{media_id, permalink, comments_off}` (the database turns comments off right after
    publishing; `comments_off` false: report *comments still on*). Only after publish-sql succeeds, delete the local file:
-   `rm "<file>"`. If publishing errors, don't mark it failed and don't retry (it may be live): tell Armaan to check the
-   profile, and keep the file.
+   `rm "<file>"`. If publishing errors, it may be live, so
+   **don't** run `fail-sql`: `sleep 60`, then `$G status-sql S`. `PUBLISHED` or `FINISHED`: run `$G publish-sql S` once more
+   (if the first try went live, the database records that post instead of posting again). Anything else, or a second
+   error: stop for this video and tell Armaan to check the profile, and keep the file.
 8. `ERROR`, or not finished after 5 checks: `$G fail-sql S --note "<why>"`. Nothing was posted; keep the file. A failed
    video is not tried again by later runs: Armaan decides.
 

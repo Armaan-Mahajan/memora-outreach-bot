@@ -449,17 +449,20 @@ post without the AI label, comments off. That's fixed in the database, not up to
 2. `$G put S "<mp4>" --cover "<cover>" --key-file ~/.ig-key --out $H/ig-urls-<n>.json` (prints only `uploaded`; the
    URLs file is private: never print or quote it). Exit 5 (it kept failing): run it once more. Exit 4 (Storage
    refused), a second exit 5, or exit 6 (this environment doesn't allow `dtyiuknezuzqohdxicbg.supabase.co`: tell Armaan
-   to add it to the allowed hosts): `fail-sql` with the reason (step 6), then `delete` (step 4), and stop for this reel.
+   to add it to the allowed hosts): `delete` (step 4), then `fail-sql` with the reason (step 6), and stop for this reel.
 3. `$G start-sql S $H/ig-urls-<n>.json`, run it with `execute_sql` (it checks the daily quota, then hands Instagram the
-   file). It returns the container id. An error: `fail-sql`, `delete`, stop for this reel.
+   file). It returns the container id. An error: `delete`, then `fail-sql` (in that order: once the reel is marked
+   failed, its staged files can't be deleted from here), stop for this reel.
    Then `$G status-sql S` with `execute_sql`, about once a minute (`sleep 60` between), at most 5 times, until
    `status_code` is `FINISHED` or `ERROR`.
 4. **Always** `$G delete S --key-file ~/.ig-key` now, whatever happened (Instagram has the file once it's `FINISHED`). It
    prints `deleted`. If it fails, carry on, and say in the reply that a staged file is left over.
 5. `FINISHED`: `$G publish-sql S` with `execute_sql` → `{media_id, permalink, comments_off}`. The database turns the post's comments off right after publishing
    (comments stay off on every Instagram post; YouTube keeps them). `comments_off` false: it's live, but say *comments
-   still on* in its line below (the database keeps the reason in the row's note). If publishing errors, **don't** run
-   `fail-sql` and don't try again: it may be live. Tell Armaan to check the profile.
+   still on* in its line below (the database keeps the reason in the row's note). If publishing errors, it may be live, so
+   **don't** run `fail-sql`: `sleep 60`, then `$G status-sql S`. `PUBLISHED` or `FINISHED`: run `$G publish-sql S` once more
+   (if the first try went live, the database records that post instead of posting again). Anything else, or a second
+   error: stop for this reel and tell Armaan to check the profile.
 6. `ERROR`, or still not finished after 5 checks: `$G fail-sql S --note "<status, or 'still processing after 5 minutes'>"`
    with `execute_sql`. Nothing was posted. Never reserve this reel again in this run.
 
@@ -479,8 +482,10 @@ nothing to delete. `<draft>` is the uuid in `~/work/post-<n>/draft_id.txt`.
    Then `$G status-sql S` with `execute_sql`, about once a minute (`sleep 60` between), at most 5 times, until
    `status_code` is `FINISHED` or `ERROR`.
 3. `FINISHED`: `$G publish-sql S` with `execute_sql` → `{media_id, permalink, comments_off}`, and the database marks the draft
-   `posted`. `comments_off` false: say *comments still on* in its line. If publishing errors, **don't** run `fail-sql` and
-   don't try again: it may be live. Tell Armaan to check the profile.
+   `posted`. `comments_off` false: say *comments still on* in its line. If publishing errors, it may be live, so
+   **don't** run `fail-sql`: `sleep 60`, then `$G status-sql S`. `PUBLISHED` or `FINISHED`: run `$G publish-sql S` once more
+   (if the first try went live, the database records that post instead of posting again). Anything else, or a second
+   error: stop for this post and tell Armaan to check the profile.
 4. `ERROR`, or still not finished after 5 checks: `$G fail-sql S --note "<status, or 'still processing after 5 minutes'>"`
    with `execute_sql`. Nothing was posted. Never reserve this post again in this run.
 

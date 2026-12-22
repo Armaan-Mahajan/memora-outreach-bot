@@ -328,6 +328,56 @@ def test_publish_keeps_published_when_the_comments_call_errors(db):
     assert out['comments_off'] is False and db.row(s)['status'] == 'published'
 
 
+def media_list(*items):
+    return json.dumps({'data': [{'id': i, 'caption': c, 'timestamp': t} for i, c, t in items]})
+
+
+def later(db, minutes=1):
+    """A Graph API timestamp that many minutes after now."""
+    return db.one(f"select to_char((now() + interval '{minutes} minutes') at time zone 'UTC', "
+                  "'YYYY-MM-DD\"T\"HH24:MI:SS\"+0000\"')")
+
+
+def test_every_instagram_call_gets_45_seconds(db):
+    """The http extension gives up after 5 s by itself; on 2026-12-22 that cut off two publishes and a carousel."""
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'FINISHED', 'id': 'C1'}))
+    db.respond(200, content=json.dumps({'id': 'M1'}))
+    db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/reel/ABC/'}))
+    db.respond(200, content=json.dumps({'success': True}))
+    db.json(f"select public.instagram_publish('{s}')")
+    assert db.requests() == 7
+    assert db.json("select json_agg(distinct coalesce(timeout_msec, 'default')) from stub.requests") == ['45000']
+
+
+def test_publish_records_a_post_that_went_live_before_the_answer_came(db):
+    s = started(db)
+    db.respond(200, content=json.dumps({'status_code': 'PUBLISHED', 'id': 'C1'}))
+    # newest first; Instagram may change the caption's white space
+    db.respond(200, content=media_list(('M9', 'Another post #memora', later(db, 2)),
+                                       ('M1', CAPTION.replace('\n\n', '\n') + ' ', later(db)),
+                                       ('M0', CAPTION, '2026-12-01T10:00:00+0000')))
+    db.respond(200, content=json.dumps({'permalink': 'https://www.instagram.com/reel/ABC/'}))
+    db.respond(200, content=json.dumps({'success': True}))
+    out = db.json(f"select public.instagram_publish('{s}')")
+    assert out == {'media_id': 'M1', 'permalink': 'https://www.instagram.com/reel/ABC/', 'comments_off': True}
+    row = db.row(s)
+    assert row['status'] == 'published' and row['media_id'] == 'M1' and row['comments_off'] is True
+    assert not any('media_publish' in r['uri'] for r in db.all_requests())   # never posted a second time
+
+
+def test_publish_does_not_guess_when_the_live_post_is_not_found(db):
+    s = started(db)
+    db.run("insert into public.instagram_posts (bot, run_date, post_no, status, media_id) "
+           "values ('teaching', '2026-12-21', 9, 'published', 'M5')")
+    db.respond(200, content=json.dumps({'status_code': 'PUBLISHED', 'id': 'C1'}))
+    db.respond(200, content=media_list(('M5', CAPTION, later(db)),                      # another row's post
+                                       ('M0', CAPTION, '2026-12-01T10:00:00+0000')))    # older than the reservation
+    assert 'is live' in db.err(f"select public.instagram_publish('{s}')")
+    assert db.row(s)['status'] == 'processing'
+    assert not any('media_publish' in r['uri'] for r in db.all_requests())
+
+
 def test_mark_failed(db):
     s = started(db)
     out = db.json(f"select public.instagram_mark_failed('{s}', 'container ERROR')")

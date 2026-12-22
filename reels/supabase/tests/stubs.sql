@@ -20,14 +20,14 @@ create type extensions.http_response as (status integer, content_type varchar, h
 create function extensions.http_header(field varchar, value varchar) returns extensions.http_header
   language sql as $$ select row(field, value)::extensions.http_header $$;
 
-create table stub.requests (id serial primary key, req extensions.http_request);
+create table stub.requests (id serial primary key, req extensions.http_request, timeout_msec text);   -- the limit in force
 create table stub.responses (id serial primary key, resp extensions.http_response);
 
 create function extensions.http(r extensions.http_request) returns extensions.http_response
 language plpgsql as $$
 declare x stub.responses;
 begin
-  insert into stub.requests (req) values (r);
+  insert into stub.requests (req, timeout_msec) values (r, current_setting('http.timeout_msec', true));
   select * into x from stub.responses order by id limit 1;
   if not found then raise exception 'stub: no response queued for % %', r.method, r.uri; end if;
   delete from stub.responses where id = x.id;

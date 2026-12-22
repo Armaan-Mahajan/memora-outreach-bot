@@ -155,3 +155,21 @@ def test_skill_stops_the_backlog_when_the_day_is_full():
     assert s.index('reserve-sql --backlog') < i
     assert re.search(r'no room today[^\n]*(stop|no more)', s, re.I)
     assert re.search(r'12 (Instagram )?posts a day', s)
+
+
+def assert_safe_after_errors(s, times=1):
+    """A publish that errors may have gone live: check, then run publish-sql once more (it records a live post instead of
+    posting again). Staged files go before fail-sql, which closes the reservation the delete needs."""
+    flat = re.sub(r'\s+', ' ', s)
+    assert "don't try again: it may be live" not in flat and "don't retry (it may be live)" not in flat
+    assert flat.count('`PUBLISHED` or `FINISHED`: run `$G publish-sql S` once more') == times
+    assert not re.search(r'`fail-sql`[^.:]{0,40}(, then|,) `delete`', flat), 'fail-sql before delete leaves files behind'
+
+
+def test_publish_errors_and_deletes_are_safe():
+    s = section(runbook(), 'Post to Instagram')
+    assert_safe_after_errors(s, times=2)   # reels, and image posts
+    assert '`delete` (step 4), then `fail-sql`' in re.sub(r'\s+', ' ', s)
+    skill = text()
+    assert_safe_after_errors(skill)
+    assert '`delete` (step 6), then `fail-sql`' in re.sub(r'\s+', ' ', skill)

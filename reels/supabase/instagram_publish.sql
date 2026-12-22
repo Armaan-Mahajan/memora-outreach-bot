@@ -24,7 +24,9 @@
 --   public.instagram_start_photos(staging, image_urls)   -> container id of a single image or a carousel (learning bot)
 --   public.instagram_status(staging)                     -> {status_code, status} of the container
 --   public.instagram_publish(staging)                    -> {media_id, permalink, comments_off}; only once the
---                                                        container is FINISHED. Then turns the post's comments off
+--                                                        container is FINISHED. Then turns the post's comments off.
+--                                                        If an earlier try already went live (container PUBLISHED), it
+--                                                        records that post instead of posting again
 --   public.instagram_comments_off_all()                  turns comments off on every post on the account (hand-made
 --                                                        ones too) -> {turned_off, already_off, failed, error}
 --   public.instagram_mark_failed(staging, note)
@@ -126,6 +128,20 @@ begin
   return 'instagram: ' || r.status || ' ' || coalesce(m, left(coalesce(r.content, ''), 200));
 end $$;
 
+-- Every call to Instagram goes through here. The http extension gives up after 5 seconds by itself, and Instagram often
+-- needs longer to take a slide or publish a post (2026-12-22), so each call gets 45. Set per call and only for this
+-- transaction: as a function setting (SET http.timeout_msec) Postgres refuses it to anyone but a superuser.
+create or replace function private.ig_http(req extensions.http_request)
+returns extensions.http_response
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform set_config('http.timeout_msec', '45000', true);
+  return extensions.http(req);
+end $$;
+
 create or replace function private.ig_get(path text, tok text)
 returns jsonb
 language plpgsql
@@ -134,7 +150,7 @@ set search_path = ''
 as $$
 declare r extensions.http_response;
 begin
-  r := extensions.http(('GET', 'https://graph.facebook.com/v27.0/' || path,
+  r := private.ig_http(('GET', 'https://graph.facebook.com/v27.0/' || path,
                         array[extensions.http_header('Authorization', 'Bearer ' || tok)], null, null)::extensions.http_request);
   if r.status <> 200 then raise exception '%', private.ig_error(r); end if;
   return r.content::jsonb;
@@ -148,7 +164,7 @@ set search_path = ''
 as $$
 declare r extensions.http_response;
 begin
-  r := extensions.http(('POST', 'https://graph.facebook.com/v27.0/' || path,
+  r := private.ig_http(('POST', 'https://graph.facebook.com/v27.0/' || path,
                         array[extensions.http_header('Authorization', 'Bearer ' || tok)],
                         'application/json; charset=UTF-8', body::text)::extensions.http_request);
   if r.status <> 200 then raise exception '%', private.ig_error(r); end if;
@@ -203,7 +219,7 @@ declare r extensions.http_response;
 begin
   if media_id !~ '^[0-9A-Za-z_]{1,64}$' then return 'not a media id'; end if;
   begin
-    r := extensions.http(('POST', 'https://graph.facebook.com/v27.0/' || media_id,
+    r := private.ig_http(('POST', 'https://graph.facebook.com/v27.0/' || media_id,
                           array[extensions.http_header('Authorization', 'Bearer ' || tok)],
                           'application/json; charset=UTF-8', '{"comment_enabled": false}')::extensions.http_request);
   exception when others then
@@ -616,6 +632,7 @@ declare
   v_ig text;
   v jsonb;
   v_media text;
+  v_at timestamptz;
   v_link text;
   v_why text;
   r extensions.http_response;
@@ -628,19 +645,33 @@ begin
   end if;
   tok := private.ig_access_token();
   v := private.ig_get(v_row.container_id || '?fields=status_code', tok);
-  if v->>'status_code' is distinct from 'FINISHED' then
+  v_ig := private.ig_user_id(tok);
+  if v->>'status_code' = 'PUBLISHED' then
+    -- An earlier try went live but its answer never came back. Don't post again: find the post and record it. It is the
+    -- newest one since the reservation with this caption (white space aside) that no other row has.
+    v := private.ig_get(v_ig || '/media?fields=id,caption,timestamp&limit=25', tok);
+    select x->>'id', (x->>'timestamp')::timestamptz into v_media, v_at
+      from jsonb_array_elements(coalesce(v->'data', '[]'::jsonb)) x
+     where btrim(regexp_replace(x->>'caption', '\s+', ' ', 'g')) = btrim(regexp_replace(v_row.caption, '\s+', ' ', 'g'))
+       and (x->>'timestamp')::timestamptz >= v_row.reserved_at
+       and not exists (select 1 from public.instagram_posts p where p.media_id = x->>'id')
+     order by (x->>'timestamp')::timestamptz desc limit 1;
+    if v_media is null then
+      raise exception 'instagram_publish: it is live, but no recent post has its caption; check the profile';
+    end if;
+  elsif v->>'status_code' = 'FINISHED' then
+    v := private.ig_post(v_ig || '/media_publish', jsonb_build_object('creation_id', v_row.container_id), tok);
+    v_media := v->>'id';
+    if v_media is null then raise exception 'instagram_publish: Instagram returned no media id'; end if;
+  else
     raise exception 'instagram_publish: the container is %, not FINISHED', coalesce(v->>'status_code', 'unknown');
   end if;
-  v_ig := private.ig_user_id(tok);
-  v := private.ig_post(v_ig || '/media_publish', jsonb_build_object('creation_id', v_row.container_id), tok);
-  v_media := v->>'id';
-  if v_media is null then raise exception 'instagram_publish: Instagram returned no media id'; end if;
 
   -- it is live from here on: nothing below may raise, or the mark would roll back and the row stay processing
-  update public.instagram_posts p set status = 'published', media_id = v_media, published_at = now()
+  update public.instagram_posts p set status = 'published', media_id = v_media, published_at = coalesce(v_at, now())
    where p.id = v_row.id;
   begin
-    r := extensions.http(('GET', 'https://graph.facebook.com/v27.0/' || v_media || '?fields=permalink',
+    r := private.ig_http(('GET', 'https://graph.facebook.com/v27.0/' || v_media || '?fields=permalink',
                           array[extensions.http_header('Authorization', 'Bearer ' || tok)], null,
                           null)::extensions.http_request);
     if r.status = 200 then v_link := (r.content::jsonb)->>'permalink'; end if;
@@ -861,6 +892,7 @@ create policy "ig-staging: delete an open slot" on storage.objects for delete to
 -- ── who may run them ────────────────────────────────────────────────────────────────────────────────────────────────
 revoke all on function private.ig_access_token() from public, anon, authenticated;
 revoke all on function private.ig_error(extensions.http_response) from public, anon, authenticated;
+revoke all on function private.ig_http(extensions.http_request) from public, anon, authenticated;
 revoke all on function private.ig_get(text, text) from public, anon, authenticated;
 revoke all on function private.ig_post(text, jsonb, text) from public, anon, authenticated;
 revoke all on function private.ig_user_id(text) from public, anon, authenticated;
