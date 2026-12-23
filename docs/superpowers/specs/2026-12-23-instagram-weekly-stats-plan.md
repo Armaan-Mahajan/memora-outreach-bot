@@ -1,7 +1,7 @@
 # Instagram stats for the weekly report: plan
 
-Status: **plan only**. Nothing here is applied. Armaan asked for a plan on 2026-12-23. The SQL is a draft, tested on a
-local stand-in database, never against Instagram.
+Status: **applied by Armaan on 2026-12-23**. Checked the same day: followers, all 17 posts, links and likes match a direct
+read from Instagram. Meta's block (below) was cleared first. Still to do, optional: the insights token (step 3).
 
 ## What it adds
 `public.instagram_weekly_stats()` (`reels/supabase/instagram_weekly_stats.sql`), the counterpart of

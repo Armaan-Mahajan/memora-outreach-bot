@@ -1,6 +1,7 @@
--- PROPOSED, not applied: Armaan applies it in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg), after
--- instagram_publish.sql. Plan: docs/superpowers/specs/2026-12-23-instagram-weekly-stats-plan.md. Tested locally only
--- (reels/supabase/tests/test_instagram_weekly_stats_sql.py).
+-- Applied by Armaan on 2026-12-23 in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg), after
+-- instagram_publish.sql. Any change is applied by Armaan too. Plan:
+-- docs/superpowers/specs/2026-12-23-instagram-weekly-stats-plan.md. Tests:
+-- reels/supabase/tests/test_instagram_weekly_stats_sql.py.
 --
 -- public.instagram_weekly_stats() -> jsonb, for the weekly report; the Instagram counterpart of youtube_weekly_stats().
 -- It only reads (GET calls; no table changes) and never returns the token. Any part Instagram refuses holds
