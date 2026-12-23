@@ -54,6 +54,9 @@ import re
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from deck_check import problems as deck_problems  # noqa: E402
+
 DEFAULT_BUCKET = "outreach-assets"
 DEFAULT_CHUNK_SIZE = 10000
 
@@ -282,6 +285,10 @@ def cmd_chunk_upload(args):
 def cmd_render_request_sql(args):
     with open(args.content) as f:
         content = json.load(f)
+    if args.kind == "slideshow":
+        found = deck_problems(content)
+        if found:
+            sys.exit("this deck isn't ready to render (pipeline/deck_check.py):\n  - " + "\n  - ".join(found))
 
     cols = {"kind": args.kind, "layout": args.layout, "content": json.dumps(content, ensure_ascii=False)}
     # Plain SQL on stdout (no JSON wrapper to decode): run it exactly as printed. No row back = it was altered in transit,

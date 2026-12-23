@@ -26,13 +26,15 @@ python3 render_slideshow.py content-example.json
 
 ## Deck shape
 
-Cover, 3–6 content slides, closer. Let the content decide the length — a technique post lands in 3, a concept explanation usually needs 5–6. Don't pick the number first and pad or rush to hit it.
+Cover, 3–6 content slides, recap, closer. Let the content decide the length — a technique post lands in 3, a concept explanation usually needs 5–6. Don't pick the number first and pad or rush to hit it.
+
+Slide 2 doubles as a second cover (Instagram shows it on its own to people who scrolled past the first), so its heading says something, never just "The idea". The recap is the slide people save: the whole deck in 3–5 short lines. `pipeline/deck_check.py` checks both.
 
 ## Slide types
 
 - **cover** — `eyebrow`, `title`, `sub`. The only slide that appears in feed, so it gets the visual weight: a subtle gradient ground plus a bottom-anchored, large-type composition. Keep the gradient restrained — a wash, not a blob; the first attempt was roughly 2.5x this strength and read badly. One cover template, reused, so all variation between posts lives in the words.
 - **body** — `heading`, optional `math` (array of display blocks), `text`. Heading pinned to the top, the rest centred below it, so headings land in the same place on every slide and swiping feels steady.
-- **list** — `heading` plus `items`. Same ground, gradient dot markers.
+- **list** — `heading` plus `items`. Same ground, gradient dot markers. The recap is a list marked `"recap": true`; the mark is for `deck_check.py`, and the renderer ignores it.
 - **closer** — `heading`, `text`, `cta`. Same subtle gradient ground as the cover, logo given room. The CTA says "Link in bio" because Instagram carousels can't hold clickable links.
 
 ## Math

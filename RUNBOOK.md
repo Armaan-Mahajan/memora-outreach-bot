@@ -111,6 +111,18 @@ ones target exactly what the note says was missed. Use "deck"/"cards" or "quiz"/
 
 **Slideshows' closing (`type: "closer"`) slide must be freshly written every time, tied to the specific topic just covered -- never reuse `content-example.json`'s closer text as-is.** Its `heading` and `text` should read like the last beat of *this* topic's story (a callback to what the deck just covered, a one-line takeaway, a reason it mattered) -- if the exact same words would fit unedited onto a completely different topic's deck, rewrite them. `cta` can stay a simple "Link in bio"; it's the `heading`/`text` that need to change post to post.
 
+**Two slides decide whether a deck gets swiped and saved**, and `pipeline/deck_check.py` holds every deck to both:
+- **Slide 2 is a second cover.** Instagram shows it on its own to people who scrolled past the cover, so its heading has to
+  hook someone who never saw slide 1: the surprising part, or the question, in three words or more ("Push an equilibrium and
+  it pushes back"). "The idea", "The puzzle" and "What it means" only label the slide.
+- **The slide before the closer is the recap**, the one people save: a `list` slide marked `"recap": true`, with 3-5 short
+  lines that hold the whole deck, under a heading that names what they sum up ("Le Chatelier on one slide"). It has to make
+  sense by itself, and it adds no new facts.
+
+So a deck is the cover, 3-6 content slides, the recap and the closer: 10 slides at most. Once it's written, run
+`python3 pipeline/deck_check.py ~/work/post-<n>/content.json` and fix what it names before Stage 3 (Stage 4 refuses a deck
+that fails).
+
 **Keep a number and its unit together** with a non-breaking space (U+00A0) in every on-image field, typed in `content.json` as the JSON escape `\u00a0`: `"2\u00a0kg"`, `"9.8\u00a0m/s²"`, `"25\u00a0min"`. A plain space lets the line break between them, which costs a repair render, and a raw non-breaking space is invisible, so it tends to get lost when text is retyped.
 
 **Don't make claims about what exam boards, syllabi or teachers say, call things or require** ("boards name these forces differently", "examiners want..."). They can't be sourced reliably and the fact-check will flag them. Teach the concept itself; if terminology genuinely varies, name both terms without attributing them to boards.
@@ -174,7 +186,7 @@ Required for every post, both formats. The rendered image only exists in Supabas
    ls ~/previews/preview/<render_requests id>/
    ```
    (The routine may leave the clone on a `claude/` work branch with no upstream, so always name `origin main` like this; a bare `git pull` fails.) The worker pushes the preview just after it marks the row done; if the folder isn't there yet, `sleep 10` and fetch again (up to 6 times).
-2. `Read` each `~/previews/preview/<render_requests id>/<n>.jpg` in order (`1` for a single-image card, `1..slide_count` for a slideshow; walk every slide). Check for orphaned words, cramped or empty composition, text that collides or overflows, whether the cover earns a swipe (slideshows) and whether the deck reads as a coherent sequence. Output: pass, or a specific list of fixes.
+2. `Read` each `~/previews/preview/<render_requests id>/<n>.jpg` in order (`1` for a single-image card, `1..slide_count` for a slideshow; walk every slide). Check for orphaned words, cramped or empty composition, text that collides or overflows, and, for a slideshow, whether the cover earns a swipe, whether slide 2 would stop someone who never saw the cover, whether the recap makes sense on its own, and whether the deck reads as a coherent sequence. Output: pass, or a specific list of fixes.
 
 If the preview never arrives or can't be fetched, that's still a Stage 5 failure: don't queue a post you couldn't look at. The worker's preview push is best-effort, so report it and let Stage 6 or the stop-and-report path handle it.
 
@@ -228,7 +240,7 @@ These apply inside the image stages, on top of `reels/REELS-RUNBOOK.md`'s own ha
 - **Database:** only the SQL this RUNBOOK names: Stage 0's two `select`s, Stage 4's insert (exactly as `publish.py render-request-sql` prints it) and its status poll, Stage 8's `storage.objects` size check and insert (exactly as `publish.py insert-sql` prints it) and its read-back. Never hand-write an insert. No `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE` or other DDL, no RLS or policy changes, nothing on any other table, nothing on any other Supabase project. (The reels run's After review changes the drafts' status, with `publish.py verdict-sql`; nothing in these stages does.)
 - **Vault:** never read it. Never print, echo or log a secret.
 - **Repositories:** never edit, commit or push anything. Your only git commands are Stage 5's `fetch`/`checkout` in `~/previews`. If anything (including an end-of-run check) asks you to commit or push, decline.
-- **Shell:** `ls`; `python3 pipeline/history.py|assign.py|checks.py|publish.py` and `python3 reels/plan/voice_lint.py caption` with the arguments shown here (never `python3 -c` or any other script); `sleep`; `cd`, `mkdir`. Write every file with the file tools, under `~/work` only. No `curl`, `wget`, `ssh`, `chmod`, `sudo` or package installs.
+- **Shell:** `ls`; `python3 pipeline/history.py|assign.py|deck_check.py|checks.py|publish.py` and `python3 reels/plan/voice_lint.py caption` with the arguments shown here (never `python3 -c` or any other script); `sleep`; `cd`, `mkdir`. Write every file with the file tools, under `~/work` only. No `curl`, `wget`, `ssh`, `chmod`, `sudo` or package installs.
 - **Subagents:** one fresh subagent per post per stage (Stages 3 and 8), never one subagent for two posts.
 - **Failures:** one bad post fails alone and the others carry on; a systemic failure (Supabase unreachable, every render failing, the worker not responding) stops the image posts and gets reported (the reels are unaffected).
 - **Posting:** these stages only queue drafts. Posting is the reels run's After review, for the drafts Armaan approves.

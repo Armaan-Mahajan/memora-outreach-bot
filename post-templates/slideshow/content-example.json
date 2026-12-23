@@ -9,21 +9,21 @@
       "type": "cover",
       "eyebrow": "Chemistry · Equilibrium",
       "title": "Le Chatelier's principle",
-      "sub": "What actually happens when you disturb an equilibrium — in 5 slides."
+      "sub": "What actually happens when you disturb an equilibrium."
     },
     {
       "type": "body",
-      "heading": "The idea",
-      "text": "Disturb a system at equilibrium and it shifts to **partly oppose** the change. Partly — never fully. It settles at a new equilibrium, not back at the old one."
+      "heading": "Push an equilibrium and it pushes back",
+      "text": "Disturb a system at equilibrium and it shifts to **partly oppose** the change. Partly, never fully. It settles at a new equilibrium, not back at the old one."
     },
     {
       "type": "body",
-      "heading": "The example",
+      "heading": "Ammonia takes up less room",
       "math": [
         "\\ce{N2(g) + 3H2(g) <=> 2NH3(g)}",
         "\\Delta H = -92\\ \\mathrm{kJ\\,mol^{-1}}"
       ],
-      "text": "Four moles of gas become two, and the forward reaction is exothermic. Both of those matter for everything that follows."
+      "text": "Four moles of gas become two, and the forward reaction is **exothermic**: it gives out heat. Both of those matter for everything that follows."
     },
     {
       "type": "list",
@@ -46,6 +46,18 @@
       "type": "body",
       "heading": "Why the Haber process is a compromise",
       "text": "High pressure helps yield, so industry pushes it hard. High temperature **hurts** yield — but a cold reactor is uselessly slow. So it runs hot enough to be fast and accepts the lower yield: roughly $450\\ ^\\circ\\mathrm{C}$ at $200\\ \\mathrm{atm}$."
+    },
+    {
+      "type": "list",
+      "recap": true,
+      "heading": "Le Chatelier on one slide",
+      "items": [
+        "Disturb it: it **partly** pushes back.",
+        "More $\\ce{N2}$ or $\\ce{H2}$: it shifts right.",
+        "More pressure: toward **less gas**.",
+        "More heat: the **endothermic** way.",
+        "Only temperature changes $K_c$."
+      ]
     },
     {
       "type": "closer",
