@@ -91,3 +91,12 @@ def test_features_cycle_across_daily_runs(tmp_path):
     reels = [{'run_date': '2026-12-20', 'reel_type': e['type']} for e in a]
     b = assign(tmp_path, reels, date='2026-12-21')
     assert ({'course', 'quiz', 'flashcards'} - {e['type'] for e in a}) <= {e['type'] for e in b}
+
+
+def test_steering_names_are_the_types_and_shapes_in_use():
+    """memora-improvement-bot steers exactly the names in steering.json, so a renamed type or shape is renamed there too
+    (until 2026-12-23 it still listed the retired types, and most of the weekly weights would have done nothing)."""
+    sys.path.insert(0, os.path.join(HERE, '..'))
+    from teach_rules import FEATURES, SHAPES
+    w = json.load(open(os.path.join(HERE, '..', '..', 'steering.json')))['weights']
+    assert {d: list(v) for d, v in w.items()} == {'type': list(FEATURES), 'shape': list(SHAPES)}
