@@ -1,4 +1,5 @@
-"""voice_lint.py caption: what an Instagram caption needs on top of the shared voice rules (2026-12-23). The same file lives
+"""voice_lint.py caption: what an Instagram caption needs on top of the shared voice rules (2026-12-23), and what alt text
+needs (alt_problems, which publish.py insert-sql and teach_sql.py verdict run). The same file lives
 in memora-teaching-bot (reels/remotion/tools/) and memora-outreach-bot (reels/plan/tests/)."""
 import os, subprocess, sys
 
@@ -7,7 +8,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = HERE if os.path.exists(os.path.join(HERE, "voice_lint.py")) else os.path.dirname(HERE)
 sys.path.insert(0, TOOLS)
-from voice_lint import caption_problems, lint   # noqa: E402
+from voice_lint import alt_problems, caption_problems, lint   # noqa: E402
 
 REST = "\n\nThe track pushes back on the cart. That's Newton's third law.\n\nLink in bio."
 
@@ -88,3 +89,42 @@ def test_command_line(tmp_path):
 def test_command_line_asks_for_what_is_missing(tmp_path):
     r = run(tmp_path, "Short.")
     assert r.returncode == 2 and "--kind" in r.stderr and "--topic" in r.stderr
+
+
+# ── alt text ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+ALTS = ['A solid blue triangle with a gold edge. "Start with a triangle."', "The same triangle with a smaller one on each side.",
+        'Memora logo. "Learn it. Then actually remember it." the-memora.com']
+
+
+def test_alt_text_is_one_text_per_image():
+    assert alt_problems(ALTS, 3) == [] and alt_problems(ALTS[:1], 1) == []
+    assert alt_problems(ALTS, None) == [], "the number of slides isn't always known"
+    p = alt_problems(ALTS[:2], 3)
+    assert len(p) == 1 and "2 texts for 3 images" in p[0] and "last" in p[0], p
+    for missing in (None, [], "one text", {"1": ALTS[0]}, [ALTS[0], None, ALTS[2]]):
+        p = alt_problems(missing, 3)
+        assert len(p) == 1 and "list" in p[0], (missing, p)
+
+
+def test_alt_text_is_long_enough_to_say_something_and_fits_instagram():
+    assert alt_problems(["x" * 1000], 1) == []
+    p = alt_problems(["x" * 1001], 1)
+    assert len(p) == 1 and "1001 characters" in p[0] and "1,000" in p[0]
+    for short in ("", "   ", "Slide 3", "A triangle."):
+        p = alt_problems([short], 1)
+        assert len(p) == 1 and "text 1" in p[0], (short, p)
+
+
+@pytest.mark.parametrize("bit", ["$K_c$", "**bold**", "*never ends*", "x^2", r"\\frac{1}{2}", "<b>one</b>", "K_c", "~5 km", "[short pause]", "`code`"])
+def test_alt_text_is_read_out_so_it_has_to_be_words(bit):
+    p = alt_problems([f"The label under the arrow says {bit} in gold."], 1)
+    assert len(p) == 1 and "text 1" in p[0] and "read out" in p[0], p
+
+
+def test_plain_signs_are_fine_in_alt_text():
+    assert alt_problems(["A gold arrow labelled 3 + 2 = 5, at 90°. The edge is 4/3 as long (that's 1.33)."], 1) == []
+
+
+def test_two_slides_with_the_same_alt_text():
+    p = alt_problems([ALTS[0], ALTS[1], ALTS[0].upper()], 3)
+    assert len(p) == 1 and "1 and 3" in p[0], p

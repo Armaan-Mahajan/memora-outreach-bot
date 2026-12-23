@@ -56,7 +56,7 @@ create table public.teaching_posts (
   id bigint generated always as identity primary key,
   run_date date not null, post_no int not null, slug text not null, topic_slug text not null,
   status text not null default 'sent', platforms jsonb, caption text, hashtags text[],
-  posted_as text[] not null default '{}');
+  posted_as text[] not null default '{}', decided_at timestamptz);
 
 -- Instagram (instagram_publish.sql): Vault, Storage and the outreach post table, as much of each as it touches
 create schema vault;
@@ -76,6 +76,7 @@ grant select, insert, update, delete on storage.objects to anon, authenticated, 
 create table public.outreach_drafts (
   id uuid primary key default gen_random_uuid(), format text not null, status text not null default 'pending',
   caption text, hashtags text[] not null default '{}', asset_urls text[] not null default '{}',
+  content_json jsonb, feature text, headline text, subhead text, topic text, archetype text, layout text, notes text,
   updated_at timestamptz not null default now());
 
 create table public.outreach_reels (

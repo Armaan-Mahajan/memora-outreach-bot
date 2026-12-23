@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 
 import pytest
@@ -853,3 +854,136 @@ def test_publish_marks_the_draft_posted(db):
         db.respond(200, content=json.dumps({'success': True}))
         assert db.json(f"select public.instagram_publish('{s}')")['media_id'] == 'M5'
         assert db.one(f"select status from public.outreach_drafts where id = '{d}'") == 'posted'
+
+
+# ── alt text (instagram_alt_text.sql): from the outreach draft's content_json, or the learning bot's verdict ─────────
+ALT_SQL = os.path.join(HERE, '..', 'instagram_alt_text.sql')
+ALTS = ['A blue triangle with a gold edge. "Start here."', 'The same triangle with a bump on each side.', 'Memora logo.']
+
+
+def draft_with_alt(db, alt, fmt='slideshow'):
+    d = draft(db, fmt=fmt)
+    db.run(f"update public.outreach_drafts set content_json = {lit(json.dumps({'headline': 'x', 'alt_text': alt}))}::jsonb "
+           f"where id = '{d}'")
+    return db.one(reserve_draft(d))
+
+
+def photo_answers(db, *answers):
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    for a in answers:
+        db.respond(*a) if isinstance(a, tuple) else db.respond(200, content=json.dumps({'id': a}))
+
+
+def photo_posts(db):
+    return [json.loads(r['content']) for r in db.all_requests() if r['method'] == 'POST']
+
+
+def test_each_outreach_slide_gets_its_alt_text(db):
+    s = draft_with_alt(db, ALTS)
+    photo_answers(db, 'K1', 'K2', 'K3', 'P1')
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P1'
+    posts = photo_posts(db)
+    assert posts[:3] == [{'image_url': PUB + f'slideshow/x/0{i}.jpg', 'is_carousel_item': True, 'alt_text': ALTS[i - 1]}
+                         for i in (1, 2, 3)]
+    assert 'alt_text' not in posts[3]            # Instagram takes it on the slides, not on the carousel around them
+    assert db.row(s)['note'] is None
+
+
+def test_an_outreach_image_gets_its_alt_text(db):
+    s = draft_with_alt(db, ['  A card. "Cards that rebuild themselves."\n'], fmt='single_image')
+    photo_answers(db, 'P2')
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P2'
+    assert photo_posts(db) == [{'image_url': PUB + 'single_image/x/card.jpg', 'caption': db.row(s)['caption'],
+                                'alt_text': 'A card. "Cards that rebuild themselves."'}]
+
+
+def test_the_learning_bots_alt_text_comes_from_its_verdict(db):
+    approve(db, bot='teaching', posted_as=('reel', 'carousel', 'image'),
+            ig={'caption': 'c', 'alt_text': {'carousel': ALTS, 'image': ['One picture.']}})
+    approve(db, bot='teaching', no=2, posted_as=('image',), ig={'alt_text': {'image': ['Another post.']}})
+    c = db.one(reserve(bot='teaching', kind='carousel'))
+    photo_answers(db, 'K1', 'K2', 'K3', 'P1')
+    assert db.one(start_photos(c, photo_urls(c, 3))) == 'P1'
+    assert [b.get('alt_text') for b in photo_posts(db)] == [*ALTS, None]
+    i = db.one(reserve(bot='teaching', kind='image'))
+    db.respond(200, content=QUOTA_OK)            # the account id is remembered from the carousel
+    db.respond(200, content=json.dumps({'id': 'I1'}))
+    assert db.one(start_photos(i, photo_urls(i, 1))) == 'I1'
+    assert photo_posts(db)[-1] == {'image_url': photo_urls(i, 1)[0], 'caption': CAPTION, 'alt_text': 'One picture.'}
+
+
+@pytest.mark.parametrize('alt', [ALTS[:2], [*ALTS, 'One too many.'], [ALTS[0], '  ', ALTS[2]], [ALTS[0], 'x' * 1001, ALTS[2]],
+                                 [ALTS[0], None, ALTS[2]], [ALTS[0], 7, ALTS[2]], 'one text', {'1': 'a'}, []])
+def test_alt_text_that_does_not_fit_never_stops_a_post(db, alt):
+    s = draft_with_alt(db, alt)
+    photo_answers(db, 'K1', 'K2', 'K3', 'P1')
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P1'
+    assert all('alt_text' not in b for b in photo_posts(db)) and len(photo_posts(db)) == 4
+    assert db.row(s)['note'].startswith('posted without alt text: ')
+
+
+@pytest.mark.parametrize('alt', [None, 'missing'])
+def test_a_draft_from_before_alt_text_posts_as_it_always_did(db, alt):
+    s = draft_with_alt(db, None) if alt is None else db.one(reserve_draft(draft(db, fmt='slideshow')))
+    photo_answers(db, 'K1', 'K2', 'K3', 'P1')
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P1'
+    assert all('alt_text' not in b for b in photo_posts(db)) and db.row(s)['note'] is None
+
+
+REFUSED = (400, json.dumps({'error': {'message': 'Invalid parameter alt_text'}}))
+
+
+def test_a_photo_refused_with_alt_text_is_asked_for_again_without(db):
+    """Alt text can't be tried on Instagram without posting, so a refusal must cost the alt text, never the post."""
+    s = draft_with_alt(db, ALTS)
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    db.respond(REFUSED[0], content=REFUSED[1])
+    for i in ('K1', 'K2', 'K3', 'P1'):
+        db.respond(200, content=json.dumps({'id': i}))
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P1'
+    posts = photo_posts(db)
+    assert [b.get('alt_text') for b in posts] == [ALTS[0], None, None, None, None]     # not offered again for the rest
+    assert posts[0]['image_url'] == posts[1]['image_url'] and posts[-1]['children'] == 'K1,K2,K3'
+    row = db.row(s)
+    assert row['status'] == 'processing' and 'Invalid parameter alt_text' in row['note']
+
+
+def test_a_photo_refused_both_ways_fails_as_before(db):
+    s = draft_with_alt(db, ALTS)
+    db.respond(200, content=ACCOUNTS)
+    db.respond(200, content=QUOTA_OK)
+    db.respond(REFUSED[0], content=REFUSED[1])
+    db.respond(400, content=json.dumps({'error': {'message': 'The image could not be fetched'}}))
+    assert 'The image could not be fetched' in db.err(f"select public.instagram_start_draft('{s}')")
+    assert db.row(s)['status'] == 'reserved' and db.row(s)['note'] is None
+
+
+def test_what_publish_py_queues_is_what_instagram_gets(db, tmp_path):
+    """The bot's own insert, run as printed: quotes, maths signs, line breaks and emoji arrive untouched."""
+    alt = ['It\'s a "see-saw", 90° to the left ⚖️. "Push it and it pushes back."', 'Two lines:\nK c = 4 × 2, and −1.', 'x' * 1000]
+    (tmp_path / 'c.json').write_text(json.dumps({'headline': 'h', 'caption': 'cap', 'hashtags': TAGS, 'alt_text': alt}))
+    p = subprocess.run([sys.executable, os.path.join(HERE, '..', '..', '..', 'pipeline', 'publish.py'), 'insert-sql',
+                        '--format', 'slideshow', '--archetype', 'micro-lesson', '--topic', 't', '--content', str(tmp_path / 'c.json'),
+                        '--asset-urls', *[PUB + f'slideshow/x/0{i}.jpg' for i in (1, 2, 3)]], capture_output=True, text=True)
+    assert p.returncode == 0 and p.stdout.isascii(), p.stderr
+    d = db.one(p.stdout.replace('returning id, status, asset_urls;', 'returning id;'))
+    db.run(f"update public.outreach_drafts set status = 'approved' where id = '{d}'")
+    s = db.one(reserve_draft(d))
+    photo_answers(db, 'K1', 'K2', 'K3', 'P1')
+    assert db.one(f"select public.instagram_start_draft('{s}')") == 'P1'
+    assert [b.get('alt_text') for b in photo_posts(db)] == [*alt, None]
+
+
+def test_the_alt_text_file_is_the_same_as_the_full_one(cluster):
+    """Armaan runs instagram_alt_text.sql on top of the applied version: it must leave exactly what the full file has."""
+    dump = ("select json_agg(pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '') order by p.oid::regprocedure::text) from pg_proc p "
+            "join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private', 'ig_gate')")
+    before = cluster.json(dump)
+    for _ in range(2):
+        p = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', cluster.sock, '-U', 'postgres', '-d',
+                            'postgres', '-f', ALT_SQL], capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+    assert cluster.json(dump) == before
+    assert any('ig_photo_containers' in f and 'alt_text' in f for f in before)

@@ -187,6 +187,15 @@ Required for every post, both formats. The rendered image only exists in Supabas
    ```
    (The routine may leave the clone on a `claude/` work branch with no upstream, so always name `origin main` like this; a bare `git pull` fails.) The worker pushes the preview just after it marks the row done; if the folder isn't there yet, `sleep 10` and fetch again (up to 6 times).
 2. `Read` each `~/previews/preview/<render_requests id>/<n>.jpg` in order (`1` for a single-image card, `1..slide_count` for a slideshow; walk every slide). Check for orphaned words, cramped or empty composition, text that collides or overflows, and, for a slideshow, whether the cover earns a swipe, whether slide 2 would stop someone who never saw the cover, whether the recap makes sense on its own, and whether the deck reads as a coherent sequence. Output: pass, or a specific list of fixes.
+3. Once it passes, write the post's **alt text** into `content.json`, while you're looking at the images: `"alt_text"`, a list with
+   one text per image in posting order (one for a single-image card; every slide of a deck, the closer too). Instagram reads it
+   out to people who can't see the image, so it gives them what everyone else gets: what the picture shows, then the words on it.
+   - For example: `A see-saw tipped to the left, four dots on one side and two on the other. "Push an equilibrium and it pushes back. Add more of one side and the reaction runs the other way."`
+   - Say maths and symbols as words ("K c", "x squared", "about 5 kilometres"). Don't start with "Image of" or a slide
+     number, skip the logo and the footer, and add nothing that isn't on the image.
+   - One or two sentences plus the words is normal; 1,000 characters is Instagram's limit for one image.
+
+   Stage 8 refuses a draft without it. The render doesn't use it, so adding it needs no new render.
 
 If the preview never arrives or can't be fetched, that's still a Stage 5 failure: don't queue a post you couldn't look at. The worker's preview push is best-effort, so report it and let Stage 6 or the stop-and-report path handle it.
 
@@ -227,6 +236,9 @@ python3 pipeline/publish.py insert-sql \
   [--notes-file ~/work/post-<n>/notes.txt] \
   > ~/work/post-<n>/insert.sql
 ```
+It prints no SQL while `alt_text` is missing or doesn't match the images: the subagent reports what it says, you fix
+`content.json` (Stage 5, step 3), and it runs the command again.
+
 Write the Stage 3 / Stage 7 flags (if any) to `notes.txt` with the file tool first and pass `--notes-file`; leave both out if there are none.
 
 `Read` `insert.sql` and run it via `execute_sql` **exactly as written** (same rule as Stage 4: no decoding, reformatting or retyping). It returns `id, status, asset_urls` only if every value arrived unchanged; **no row back means nothing was inserted**, so re-read the file and run it once more exactly, and if it still returns nothing, report this post as failed. Then re-query the row by its returned `id` to confirm it exists with `status = 'pending'` and the expected `asset_urls`. That's the draft queued as `status='pending'`. Write its `id` (just the uuid, nothing else) to `~/work/post-<n>/draft_id.txt` with the file tool: the reels run records Armaan's verdict and posts the draft by that id. This stage is the end of the image post; the reels run's "Image posts" step delivers it to the chat.

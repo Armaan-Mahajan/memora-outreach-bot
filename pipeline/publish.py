@@ -20,7 +20,7 @@ THREE upload-related commands live here:
 
   upload-sql: net.http_post with the image's raw base64 inlined directly as data_base64, no chunking. Only for genuinely tiny fixtures (a test image a few hundred bytes) or manual debugging -- never for a real rendered post, which chunk-upload exists for specifically.
 
-  insert-sql: queues the actual outreach_drafts row once every image for a post is confirmed uploaded AND independently verified (200 OK + "ok":true, AND the storage object's byte size re-queried and compared -- see RUNBOOK.md Stage 9).
+  insert-sql: queues the actual outreach_drafts row once every image for a post is confirmed uploaded AND independently verified (200 OK + "ok":true, AND the storage object's byte size re-queried and compared -- see RUNBOOK.md Stage 9). Refuses an image or a deck whose content.json has no "alt_text" (a list, one text per image).
 
 Credentials: chunk-upload and upload-sql need only --supabase-url (or a SUPABASE_URL env var) to build the target URL -- no key is threaded through this script's arguments or environment at all (updated 2026-09-11, once the legacy anon/service_role JWT keys were disabled). The secret key the generated SQL needs to authorize calling the upload-asset Edge Function lives in Supabase Vault and is looked up by name *inside* the generated SQL itself (see _net_http_post_sql's comment below) -- it never appears in this script, in a chunk/trigger .sql file on disk, or in a tool call. This is Supabase's own recommended pattern for a pg_net call using the new key system ("Migrating to publishable and secret API keys" > Database Webhooks and pg_net). One-time setup, run once in the SQL editor:
   select vault.create_secret('sb_secret_...', 'outreach_upload_secret_key');
@@ -56,6 +56,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from deck_check import problems as deck_problems  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reels", "plan"))
+from voice_lint import alt_problems  # noqa: E402
 
 DEFAULT_BUCKET = "outreach-assets"
 DEFAULT_CHUNK_SIZE = 10000
@@ -299,6 +301,12 @@ def cmd_render_request_sql(args):
 def cmd_insert_sql(args):
     with open(args.content) as f:
         content = json.load(f)
+    # The database hands these to Instagram with the images when the draft is posted (reels/supabase/instagram_publish.sql).
+    # Reels take no alt text.
+    if args.format != "reel":
+        found = alt_problems(content.get("alt_text"), len(args.asset_urls))
+        if found:
+            sys.exit("alt_text in content.json isn't ready (RUNBOOK.md Stage 5):\n  - " + "\n  - ".join(found))
 
     # feature is NOT NULL on the real table (confirmed 2026-09-04), but slideshow archetypes micro-lesson/technique aren't tied to any single feature the way single-image cards are. Rather than stuffing a topic slug into a column the dashboard may filter on as one of the four real features (agent/flashcards/quizzes/mora), default to the explicit sentinel "general" -- self-evidently not a real feature, so it can't be mistaken for one. The one archetype that DOES have a real feature tie-in, agent-output, should pass --feature agent explicitly.
     feature = args.feature or ("agent" if args.archetype == "agent-output" else "general")

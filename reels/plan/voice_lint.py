@@ -12,6 +12,7 @@ rhythm, colon or dash rules), and from the command line:
                                    post ("Newton's third law", "collision theory", "flashcards"), not a description.
                                    A caption that goes out as a reel and a carousel: --kind reel.
 Exit 1 and one line per problem if anything is found. Exit 2: --kind or --topic is missing.
+Alt text (alt_problems) has no command: publish.py insert-sql and teach_sql.py verdict check it before they print any SQL.
 
 Delivery tags: a spoken line may carry eleven_v4 audio tags in square brackets, e.g. "[deadpan] Fair enough." They are sent
 to ElevenLabs but never shown or counted: untag() removes them for captions, word counts, timing and every rule below.
@@ -149,6 +150,27 @@ def caption_problems(text, kind, topic):
         p.append(f'"{topic}" is nowhere in the words (a hashtag doesn\'t count): Instagram search reads the caption, so call it by its name')
     for s in sentences(text):
         if ASKS.search(s): p.append(f'"{" ".join(s.split())[:90]}": comments are off on Instagram, so don\'t ask people to answer')
+    return p
+
+
+ALT_MIN, ALT_MAX = 20, 1000     # 1,000 is Instagram's limit for one image
+NOT_WORDS = re.compile(r"[*_~$\\^{}<>`]")
+
+
+def alt_problems(texts, images=None):
+    """Alt text for a post: one text per image, in posting order. images: how many there are, if known."""
+    if not isinstance(texts, list) or not texts or any(not isinstance(t, str) for t in texts):
+        return ["it has to be a list of texts, one per image, in posting order"]
+    p, seen = [], {}
+    if images and len(texts) != images:
+        p.append(f"{len(texts)} text{'s' * (len(texts) > 1)} for {images} image{'s' * (images > 1)}: one each, the last slide too")
+    for i, t in enumerate((" ".join(t.split()) for t in texts), 1):
+        noise = NOT_WORDS.search(t) or next((m for m in TAG.finditer(t) if m[1].strip().lower() in TAGS), None)
+        if len(t) < ALT_MIN: p.append(f'text {i} ("{t}") says too little: what the picture shows, then the words on it')
+        elif len(t) > ALT_MAX: p.append(f"text {i} is {len(t)} characters, Instagram takes 1,000")
+        elif noise: p.append(f'text {i} has "{noise[0]}": alt text is read out, so write maths and markup as words ("x squared")')
+        if t.lower() in seen: p.append(f"texts {seen[t.lower()]} and {i} are the same: say what changed")
+        seen.setdefault(t.lower(), i)
     return p
 
 
