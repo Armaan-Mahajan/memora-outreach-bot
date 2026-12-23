@@ -3,11 +3,15 @@
 
 The same file lives in memora-teaching-bot (reels/remotion/tools/) and memora-outreach-bot (reels/plan/); keep them identical.
 
-Used by the plan / script checks on every voice line (spoken=True: all rules), and from the command line on text that
-gets posted (captions, YouTube text; spoken=False: no rhythm, colon or dash rules):
+Used by the plan / script checks on every voice line (spoken=True: all rules), on YouTube text (yt_meta.py; spoken=False: no
+rhythm, colon or dash rules), and from the command line:
   voice_lint.py spoken <file>      one line per spoken line
-  voice_lint.py caption <file>     a caption / description as it will be pasted
-Exit 1 and one line per problem if anything is found.
+  voice_lint.py caption <file> --kind reel|carousel|image --topic "<name>"
+                                   an Instagram caption as it will be posted, without its hashtags (spoken=False, plus
+                                   caption_problems below). --topic: the name a student would type into search to find this
+                                   post ("Newton's third law", "collision theory", "flashcards"), not a description.
+                                   A caption that goes out as a reel and a carousel: --kind reel.
+Exit 1 and one line per problem if anything is found. Exit 2: --kind or --topic is missing.
 
 Delivery tags: a spoken line may carry eleven_v4 audio tags in square brackets, e.g. "[deadpan] Fair enough." They are sent
 to ElevenLabs but never shown or counted: untag() removes them for captions, word counts, timing and every rule below.
@@ -20,7 +24,7 @@ buzzwords, benefit claims instead of what's on screen, slogan triplets ("Fast, s
 slogan fragments ("One prompt. A whole course."), vague speed claims ("in seconds"), and every sentence being the same
 length. A person talking to a friend does none of this.
 """
-import re, sys
+import argparse, re, sys, unicodedata
 
 MARKUP = re.compile(r"[*_~]")
 TAG = re.compile(r"\[([^\[\]\n]{1,40})\]")
@@ -110,10 +114,53 @@ def lint(texts, spoken=True, label=lambda i: f"line {i + 1}"):
     return p
 
 
+# ── Instagram captions (Armaan, 2026-12-23) ──────────────────────────────────────────────────────────────────────────
+# What people see before "… more". Meta gives no figure for ordinary posts; these are its ad guides' for feed images and Reels.
+FEED_CUT, REEL_CUT = 125, 44
+# Comments are off on every Instagram post, so nothing may ask for one. A question to think about is fine, and so is
+# "what starlight can tell us": "tell us" only counts at the start of a clause, or with a "you" after it.
+ASKS = re.compile(r"(?:^\W*|[,;:]\s+|\b(?:so|please|just)\s+)tell us\b|\btell us\b.*\byou(?:['’]\w+|rs?)?\b"
+                  r"|\btell me (?:which|what|how|if|your|when|where|why)\b|\blet (?:us|me) know\b|\bcomments?\b"
+                  r"|\b(?:drop|share) your (?:answers?|guess|scores?|thoughts|picks?)\b"
+                  r"|\b(?:answers?|guess(?:es)?|scores?|thoughts|votes?|picks?) below\b"
+                  r"|\btag (?:a|your|that|some)\s?(?:one|friend|mate|classmate|buddy|lab partner|teacher)\b|\bwhat do you think\?", re.I)
+
+
+def name_words(text):
+    """Lower-case words without accents, apostrophes, hyphens or a plural s: "Möbius strips" and "mobius strip" are the same."""
+    t = unicodedata.normalize("NFKD", text.lower().replace("'", "").replace("’", ""))
+    ws = re.findall(r"[^\W_]+", "".join(c for c in t if not unicodedata.combining(c)))
+    return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in ws]
+
+
+def caption_problems(text, kind, topic):
+    """What an Instagram caption needs besides the shared rules. Never for YouTube text: comments are on there."""
+    p, lines = [], [l.strip() for l in text.strip().splitlines()]
+    first = lines[0] if lines else ""
+    if len(first) > FEED_CUT:
+        p.append(f"the first line is {len(first)} characters and the feed cuts it at about {FEED_CUT}: start a new paragraph sooner")
+    if kind == "reel":
+        sent = re.split(r"(?<=[.!?…])\s+|(?<=[.!?…][\"”’)])\s+", first)[0]
+        sent = re.sub(r"[^\w.!?…%°)\"'”’]+$", "", sent)     # an emoji after it doesn't count
+        if len(sent) > REEL_CUT:
+            p.append(f"the first sentence is {len(sent)} characters and a reel shows about {REEL_CUT} before \"more\": open with a short one")
+    name = " ".join(name_words(topic))
+    if f" {name} " not in f" {' '.join(name_words(re.sub(r'#[^\s#]+', ' ', text)))} ":
+        p.append(f'"{topic}" is nowhere in the words (a hashtag doesn\'t count): Instagram search reads the caption, so call it by its name')
+    for s in sentences(text):
+        if ASKS.search(s): p.append(f'"{" ".join(s.split())[:90]}": comments are off on Instagram, so don\'t ask people to answer')
+    return p
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("spoken", "caption"): sys.exit(__doc__)
-    raw = open(sys.argv[2]).read()
-    texts = [l for l in raw.splitlines() if l.strip()] if sys.argv[1] == "spoken" else [raw]
-    probs = lint(texts, spoken=sys.argv[1] == "spoken", label=(lambda i: f"line {i + 1}") if sys.argv[1] == "spoken" else (lambda i: "text"))
-    if probs: print("SOUNDS WRITTEN, NOT SAID"); [print("  - " + x) for x in probs]; sys.exit(1)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("spoken").add_argument("file")
+    c = sub.add_parser("caption"); c.add_argument("file")
+    c.add_argument("--kind", required=True, choices=["reel", "carousel", "image"]); c.add_argument("--topic", required=True)
+    a = ap.parse_args()
+    raw = open(a.file, encoding="utf-8").read()
+    if a.cmd == "spoken": probs = lint([l for l in raw.splitlines() if l.strip()])
+    else: probs = lint([raw], spoken=False, label=lambda i: "text") + caption_problems(raw, a.kind, a.topic)
+    if probs: print("SOUNDS WRITTEN, NOT SAID" if a.cmd == "spoken" else "REWRITE THE CAPTION"); [print("  - " + x) for x in probs]; sys.exit(1)
     print("voice lint ok")

@@ -283,6 +283,12 @@ content stage), `claude-knowledge/brand-voice.md`, and the real examples' `capti
 - *Cover title:* the hook exactly as the thumbnail shows it. The cover image is `-thumbnail.jpg` (or the alt, if Armaan prefers).
 - *Caption:* the **same style as the single-image posts**, with the reel's dry edge (KIT.md "Attitude"): 2-4 short
   paragraphs; a deadpan, knowledgeable peer talking to another student, not marketing copy; a couple of emoji where a real study account would use them; end with "Link in bio."
+  - **Open with a short sentence that stands on its own.** A reel shows about 44 characters before "more". The whole first
+    line stays within 125 (reels are shown in the feed too).
+  - **Call the topic by its name in the words**, once is enough: the name a student would type into search
+    ("Newton's third law", "collision theory", "permutations"). Instagram search reads the caption; a hashtag alone doesn't count.
+  - **Never ask for an answer** ("tell us…", "comment…", "what do you think?"): comments are off on every Instagram post.
+    A question to think about is fine.
 - *Hashtags:* exactly 5. Four are tied to the reel's content and audience (a mix: one subject-specific, one study-culture,
   one broader), plus `#memora` last.
 
@@ -302,8 +308,9 @@ Before replying, check every reel's text:
 - Instagram: write the caption to `~/reels-run/history/caption-<n>.txt` and run
   `python3 ~/ob/reels/plan/history.py check-caption ~/reels-run/history/caption-<n>.txt ~/reels-run/assignment.json`. If it's
   flagged, rewrite it until it isn't (a different opening line and angle, not synonyms). Then
-  `python3 ~/ob/reels/plan/voice_lint.py caption ~/reels-run/history/caption-<n>.txt` (the same written-not-said habits as the
-  scripts, KIT.md "How it should sound"); rewrite until it passes. Then write `~/reels-run/history/ig-<n>.txt`: the
+  `python3 ~/ob/reels/plan/voice_lint.py caption ~/reels-run/history/caption-<n>.txt --kind reel --topic "<the topic's name, as a student would search for it>"`:
+  the three rules above and the same written-not-said habits as the scripts (KIT.md "How it should sound"). Rewrite until it
+  passes; pick the name from the assignment's topic, not from what the caption already says. Then write `~/reels-run/history/ig-<n>.txt`: the
   caption, a blank line, then the 5 hashtags on one line (exactly what gets posted to Instagram).
 - YouTube: write `~/reels-run/history/yt-<n>.json` (`{"title": "…", "description": "…", "tags": "a, b, …, memora"}`, exactly
   what will be pasted) and run `python3 ~/ob/reels/plan/yt_meta.py ~/reels-run/history/yt-<n>.json`. Fix whatever it flags and

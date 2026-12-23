@@ -118,11 +118,18 @@ ones target exactly what the note says was missed. Use "deck"/"cards" or "quiz"/
 **Every post needs `caption` and `hashtags` written into `content.json`, regardless of layout or format.** `pipeline/publish.py` only pulls these from `content.json` -- it has no other source -- so skipping them means the draft queues with an empty caption and no tags while Stage 4/5 still report success, and there's no fixing it after the fact (no UPDATE allowed). Every layout's `content-example.json` now includes a real caption/hashtags example to work from. Captions also carry more weight now that hashtags are capped at 5 (see Hard rules) -- write them longer than a one-line teaser, 2-4 short paragraphs is normal, matching the length of those examples -- and use emoji naturally where an actual study-account caption would (a couple per caption is plenty, not one after every sentence).
 
 **The caption is what goes on Instagram, word for word**, followed by a blank line and the 5 hashtags, and it can't be
-changed once the draft is queued. So before Stage 3, write the caption alone to `~/work/post-<n>/caption.txt` with the file
-tool and run `python3 reels/plan/voice_lint.py caption ~/work/post-<n>/caption.txt` (the habits that make text sound
-LLM-written; the reels' captions pass the same check). Rewrite the caption in `content.json` until it passes: a different
-way of saying it, not a synonym. Three layout examples (`checklist`, `comparison`, `quote-callout`) predate this check and
-would fail it, so don't copy their phrasing.
+changed once the draft is queued. Three things matter besides the voice:
+- **The first line is at most 125 characters.** The feed cuts a caption there, so that line has to stand on its own.
+- **What the post is about is named in the words**, once is enough: the name a student would type into search ("Le
+  Chatelier's principle", "active recall", "flashcards"). Instagram search reads the caption; a hashtag alone doesn't count.
+- **It never asks for an answer** ("tell us…", "comment…", "what do you think?"). Comments are off on every Instagram post,
+  so "we're still early, tell us what you'd change" goes nowhere. A question to think about is fine.
+
+So before Stage 3, write the caption alone (no hashtags) to `~/work/post-<n>/caption.txt` with the file tool and run
+`python3 reels/plan/voice_lint.py caption ~/work/post-<n>/caption.txt --kind <image|carousel> --topic "<that name>"` (those three
+rules, plus the habits that make text sound LLM-written; the reels' captions pass the same check). Rewrite the caption in
+`content.json` until it passes: a different way of saying it, not a synonym. Three layout examples (`checklist`, `comparison`,
+`quote-callout`) predate this check and would fail it, so don't copy their phrasing.
 
 ### Stage 3 — Verify the claims (Sonnet subagent)
 

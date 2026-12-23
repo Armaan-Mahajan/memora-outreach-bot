@@ -27,7 +27,7 @@ Same user base as the product: 13-18 year-olds across a global mix of curricula 
 - Content should feel like a sharp peer talking to another student under deadline pressure — not SaaS marketing copy, and not forced slang either.
 - Because the audience is minor-heavy, content needs to hold up under Instagram/Meta's stricter policies for platforms reaching under-18 users: no manufactured urgency or countdown pressure, no dark patterns, no claims that can't be backed up, nothing that turns a data-collection ask (email capture, DM-to-unlock) into engagement bait. A useful gut check: would a parent or teacher watching over a student's shoulder be fine with this post.
 - Lead with real differentiation — Memora Agent (syllabus → full interactive course) is the "available only on Memora" feature and the strongest hook. Flashcards, quizzes, and Mora are the everyday, lower-commitment hooks (exam-cramming moments, quick wins).
-- Stay honest about scale. Memora is pre-launch; content should read as an authentic, early, building-in-public story rather than imply an established brand.
+- Stay honest about scale. Memora is pre-launch; content should read as an authentic, early, building-in-public story rather than imply an established brand. That never means asking people to reply: comments are off on every Instagram post (Dec 21).
 
 ## A possible technical pattern (precedent already exists)
 

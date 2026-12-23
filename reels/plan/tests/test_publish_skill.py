@@ -173,3 +173,11 @@ def test_publish_errors_and_deletes_are_safe():
     skill = text()
     assert_safe_after_errors(skill)
     assert '`delete` (step 6), then `fail-sql`' in re.sub(r'\s+', ' ', skill)
+
+def test_every_caption_check_names_its_kind_and_topic():
+    """voice_lint.py caption stops without --kind and --topic, so no command in either runbook may leave them out."""
+    for doc in (RUNBOOK, IMAGES):
+        cmds = re.findall(r"voice_lint\.py caption [^`]*", open(doc, encoding="utf-8").read())
+        with_file = [c for c in cmds if ".txt" in c]
+        assert with_file, doc
+        for c in with_file: assert "--kind" in c and "--topic" in c, (doc, c)
