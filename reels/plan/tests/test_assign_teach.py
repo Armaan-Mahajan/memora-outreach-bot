@@ -100,3 +100,51 @@ def test_steering_names_are_the_types_and_shapes_in_use():
     from teach_rules import FEATURES, SHAPES
     w = json.load(open(os.path.join(HERE, '..', '..', 'steering.json')))['weights']
     assert {d: list(v) for d, v in w.items()} == {'type': list(FEATURES), 'shape': list(SHAPES)}
+
+
+# ── topics Armaan picked from the weekly topic research (memora-improvement-bot): first, one a day ──────────────────────
+def picked(slug, subject, level='younger', research='2026-12-13'):
+    return {'subject': subject, 'topic': slug, 'slug': slug, 'archetype': 'micro-lesson', 'level': level, 'reel': True, 'research': research}
+
+
+def assign_with(tmp_path, monkeypatch, extra, reels=(), **kw):   # Biology has no reels, so three picked topics leave three subjects
+    monkeypatch.setitem(TOPICS, 'topics', TOPICS['topics'] + extra)
+    return assign(tmp_path, reels, **kw)
+
+
+def test_a_picked_topic_goes_first(tmp_path, monkeypatch):
+    got = assign_with(tmp_path, monkeypatch, [picked('new-one', 'Chemistry')])
+    assert [e['topic']['research'] for e in got if e['topic']['slug'] == 'new-one'] == ['2026-12-13']
+    assert len({e['topic']['subject'] for e in got}) == 2 and {e['topic']['level'] for e in got} == {'upper', 'younger'}
+
+
+def test_a_picked_topic_finds_room_whatever_its_level_and_subject(tmp_path, monkeypatch):
+    # the first reel wants an "upper" topic, and Physics comes first in the list: it must leave Physics to the picked one
+    for level in ('upper', 'younger', 'both'):
+        for subject in ('Physics', 'Math', 'Chemistry'):
+            with monkeypatch.context() as m:
+                got = assign_with(tmp_path, m, [picked('new-one', subject, level)])
+            assert 'new-one' in {e['topic']['slug'] for e in got} and len({e['topic']['subject'] for e in got}) == 2
+
+
+def test_one_picked_topic_a_day(tmp_path, monkeypatch):
+    extra = [picked(f'new-{i}', s) for i, s in enumerate(('Math', 'Physics', 'Chemistry'))]
+    for n in (2, 3):
+        with monkeypatch.context() as m:
+            assert sum(1 for e in assign_with(tmp_path, m, extra, n=n) if e['topic']['slug'].startswith('new-')) == 1
+
+
+def test_a_picked_topic_once_used_is_ordinary_again(tmp_path, monkeypatch):
+    used = [{'run_date': '2026-12-20', 'reel_type': 'course', 'topic': 'new-one', 'status': 'rejected', 'topic_subject': 'Chemistry'}]
+    got = assign_with(tmp_path, monkeypatch, [picked('new-one', 'Chemistry')], used, date='2027-01-20')
+    assert 'new-one' not in {e['topic']['slug'] for e in got}
+
+
+def test_a_picked_topic_the_learning_bot_posted_is_skipped(tmp_path, monkeypatch):
+    got = assign_with(tmp_path, monkeypatch, [picked('new-one', 'Chemistry')], skip=['new-one'])
+    assert 'new-one' not in {e['topic']['slug'] for e in got}
+
+
+def test_a_mark_that_is_not_a_date_is_ignored(tmp_path, monkeypatch):
+    got = assign_with(tmp_path, monkeypatch, [picked('odd', 'Chemistry', research='soon'), picked('odder', 'Chemistry', research=7)])
+    assert len(got) == 2 and not any(e['topic'].get('research') for e in got)

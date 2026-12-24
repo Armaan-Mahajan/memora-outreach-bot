@@ -33,6 +33,9 @@ Rules (why each exists):
     last 90 days, never one sent for review in the last 14 days (approved or not); least recently used first, never-used
     first of all, then topics.json order; levels alternate (upper / younger, "both" fits either); no two reels today share a
     subject, and subjects used in the last 3 days go last.
+  - Picked topics (topics.json "research": the day Armaan picked it from memora-improvement-bot's weekly topic research) go
+    first until they've been used once, one a day at most, inside the rules above: the picked one takes the reel its level
+    fits, and the other reels leave its subject free. Carousels leave picked topics alone (pipeline/assign.py).
   - Shapes (KIT.md "Shapes"): each reel gets the least recently used shape (read from the "[shape]" prefix reel_sql.py
     writes on format_summary) and a fallback; none repeats today. check-plan holds the plan to them.
   - Angles: a plan fails if its hook matches an earlier reel's hook (normalized) or its voiceover shares too many words with
@@ -66,6 +69,12 @@ STOP = set('a an the and or but of to in on at for with from by is are was be it
 
 def day(s):
     return dt.date.fromisoformat(str(s)[:10]) if s else None
+
+
+def research_day(t):
+    """the day Armaan picked this topic from the weekly topic research ("research" in topics.json), or None"""
+    try: return day(t.get('research'))
+    except (TypeError, ValueError): return None
 
 
 def norm(text):
@@ -154,6 +163,11 @@ def assign(args):
         used = max([d for d in (last_posted.get(t['slug']), last_sent_topic.get(t['slug'])) if d] or [dt.date.min])
         return (used, t['subject'] in recent_subjects, topics.index(t))
     pool = sorted([t for t in topics if eligible(t)], key=lru_key)
+    def picked(t):   # by Armaan, from the weekly topic research, and not used since
+        d = research_day(t)
+        return d is not None and not any(used and used >= d for used in (last_posted.get(t['slug']), last_sent_topic.get(t['slug'])))
+    waiting = {t['slug'] for t in pool if picked(t)}
+    research = next((t for t in pool if t['slug'] in waiting), None)      # today's: one at most, the others wait for their day
 
     # level to start from: the opposite of the most recent topic-led reel's level
     last_level = next((r.get('topic_level') for r in sorted(reels, key=lambda r: str(r.get('created_at') or ''), reverse=True)
@@ -172,13 +186,17 @@ def assign(args):
         entry = {'reel_no': i, 'type': ty, 'slug_prefix': f'r{i}-', 'topic': None,
                  'shape': shape_order[(i - 1) % len(SHAPES)], 'shape_alt': shape_order[(i - 1 + len(types)) % len(SHAPES)]}
         if ty in TOPIC_LED:
-            pick = (next((t for t in pool if t['subject'] not in used_subjects and t.get('level') in (want, 'both')), None)
-                    or next((t for t in pool if t['subject'] not in used_subjects), None))
+            fits = lambda t: t.get('level') in (want, 'both')
+            free = [t for t in pool if t['slug'] not in waiting and t['subject'] not in used_subjects | {(research or {}).get('subject')}]
+            if research and (fits(research) or i == len(types)): pick = research
+            else: pick = (next((t for t in free if fits(t)), None) or next(iter(free), None) or research
+                          or next((t for t in pool if t['subject'] not in used_subjects), None))
             if not pick:
                 problems.append(f'reel {i} ({ty}): no eligible topic left in topics.json — add topics or relax the windows')
             else:
                 pool.remove(pick); used_subjects.add(pick['subject'])
                 entry['topic'] = {k: pick.get(k) for k in ('slug', 'subject', 'topic', 'level', 'safe_for', 'notes')}
+                if pick is research: entry['topic']['research'] = research_day(pick).isoformat(); research = None
                 lvl = pick.get('level'); want = 'younger' if (lvl == 'upper' or (lvl == 'both' and want == 'upper')) else 'upper'
         out.append(entry)
 
@@ -199,7 +217,7 @@ def assign(args):
     json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str)
     print(file=sys.stderr)
     for e in out:
-        print(f"  reel {e['reel_no']}: {e['type']}, shape {e['shape']}" + (f" — {e['topic']['topic']} ({e['topic']['subject']}, {e['topic']['level']})" if e['topic'] else ''), file=sys.stderr)
+        print(f"  reel {e['reel_no']}: {e['type']}, shape {e['shape']}" + (f" — {e['topic']['topic']} ({e['topic']['subject']}, {e['topic']['level']})" + (', picked from the topic research' if e['topic'].get('research') else '') if e['topic'] else ''), file=sys.stderr)
     if any(tilt.values()): print('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items() if w), file=sys.stderr)
     if feedback: print(f'  feedback.md: {len(feedback)} line(s) in "feedback" — read them before planning', file=sys.stderr)
     for p in problems: print('  PROBLEM: ' + p, file=sys.stderr)
