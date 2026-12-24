@@ -1,5 +1,5 @@
--- PROPOSED, not applied: Armaan applies it in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg),
--- after youtube_publish.sql. Tested locally against reels/supabase/tests/stubs.sql
+-- Applied by Armaan in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg), after youtube_publish.sql:
+-- on 2026-12-22, and private.ig_photo_containers (alt text) again on 2026-12-24. Tested locally against reels/supabase/tests/stubs.sql
 -- (reels/supabase/tests/test_instagram_publish_sql.py).
 --
 -- Posting approved reels to Instagram, @get_memora (docs/superpowers/specs/2026-12-21-instagram-autopost-design.md).

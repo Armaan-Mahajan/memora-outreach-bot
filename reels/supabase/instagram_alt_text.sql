@@ -1,10 +1,10 @@
--- PROPOSED, not applied: Armaan runs it in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg), on top
--- of the instagram_publish.sql applied on 2026-12-22. The same function is in instagram_publish.sql; a test keeps the two
+-- Applied by Armaan on 2026-12-24, in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg), on top of
+-- the instagram_publish.sql applied on 2026-12-22. The same function is in instagram_publish.sql; a test keeps the two
 -- identical (reels/supabase/tests/test_instagram_publish_sql.py).
 --
 -- What it does: carousel and image posts carry alt text, the description that is read out to people who can't see the
 -- picture. It replaces one function, private.ig_photo_containers, the one that hands Instagram the images. No table,
--- setting or permission changes. Running it twice is harmless. Until it runs, posts go up as before, without alt text.
+-- setting or permission changes. Running it twice is harmless. Posts from before it went up without alt text.
 --
 -- The texts are already in the database by then: the bots store them with each post, in outreach_drafts.content_json or
 -- teaching_posts.platforms. A post never fails over its alt text: if the texts don't match the images, or Instagram
