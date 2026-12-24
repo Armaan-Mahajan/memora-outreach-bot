@@ -165,8 +165,8 @@ node ~/ob/reels/voice/check.mjs
 2. Read `recent_by_type` in `assignment.json`. Within the assigned type, topic and **shape** (KIT.md "Shapes"), the angle and
    look are yours: plan it fresh, different from those reels and from any example. Set `plan.topic.slug` to the assigned
    topic's slug and `plan.shape` to the assigned shape (`shape_alt` only if the reel truly can't take it; say why in the report).
-   A topic with `research` is already covered by the Shorts its `notes` name, by other people: take a different angle, with a
-   title, a script and pictures of your own.
+   A topic with `research` is popular in other people's Shorts; its `notes` say how they tell it. Take a different angle,
+   with a title, a script and pictures of your own.
    Before writing any voice line, read KIT.md "Narrate the screen" and "How it should sound", then the `feedback` lines in
    `assignment.json` (from `reels/feedback.md`): adjustments measured on how earlier reels actually did, kept current weekly
    by memora-improvement-bot. Apply each one that fits today's reels. KIT.md's content rules and the accuracy checks still
