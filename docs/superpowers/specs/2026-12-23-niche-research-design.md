@@ -56,8 +56,8 @@ the writing.
    we've covered, already picked or passed over, and points out look-alikes; the bot reads both lists for the rest. Left
    out: filmed experiments, faces, news, and anything our fact-check couldn't confirm.
 5. Armaan answers with numbers. Only those go into the bots' `topics.json`, marked with the day.
-6. Each bot uses a marked topic first, at most one a day, inside its usual rules (no repeats, approval in chat). Marked
-   topics go to reels only.
+6. Each bot uses a marked topic first, at most one a day, inside its usual rules (no repeats, approval in chat). The
+   learning bot makes its usual reel, carousel and image of it. In the outreach bot it goes to a reel, never a carousel.
 
 Only the subject and the kind of question are borrowed. Scripts, pictures and titles are always ours, and the topic's
 entry names the Shorts to stay away from.
