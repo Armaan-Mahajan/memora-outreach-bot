@@ -1,4 +1,4 @@
--- PROPOSED, not applied: Armaan applies it in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg).
+-- Applied by Armaan (December 2026) in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg).
 -- Tested locally against reels/supabase/tests/stubs.sql (reels/supabase/tests/test_youtube_publish_sql.py).
 --
 -- Publishing approved Shorts (docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md). Both bots upload each

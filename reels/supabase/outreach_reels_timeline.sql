@@ -1,5 +1,5 @@
--- PROPOSED (not applied). For Armaan to run in the Supabase SQL editor (memora-outreach, dtyiuknezuzqohdxicbg); the
--- routine never applies schema changes. Kept here as the record once applied.
+-- Applied by Armaan (in use since the first weekly run, 2026-12-20) in the memora-outreach project, dtyiuknezuzqohdxicbg; the
+-- routine never applies schema changes. Kept here as the record.
 --
 -- For memora-improvement-bot (weekly), which lines a reel's YouTube audience-retention curve up with what was on screen:
 --   timeline  {"seconds": 24.6,
