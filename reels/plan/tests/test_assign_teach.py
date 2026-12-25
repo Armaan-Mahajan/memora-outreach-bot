@@ -102,49 +102,74 @@ def test_steering_names_are_the_types_and_shapes_in_use():
     assert {d: list(v) for d, v in w.items()} == {'type': list(FEATURES), 'shape': list(SHAPES)}
 
 
-# ── topics Armaan picked from the weekly topic research (memora-improvement-bot): first, one a day ──────────────────────
-def picked(slug, subject, level='younger', research='2026-12-13'):
+# ── topics memora-improvement-bot adds from popular videos: the next ones made (Armaan, 2026-12-25) ─────────────────────
+def new(slug, subject, level='younger', research='2026-12-13'):
     return {'subject': subject, 'topic': slug, 'slug': slug, 'archetype': 'micro-lesson', 'level': level, 'reel': True, 'research': research}
 
 
-def assign_with(tmp_path, monkeypatch, extra, reels=(), **kw):   # Biology has no reels, so three picked topics leave three subjects
+def assign_with(tmp_path, monkeypatch, extra, reels=(), **kw):   # Biology has no reels, so three new topics leave three subjects
     monkeypatch.setitem(TOPICS, 'topics', TOPICS['topics'] + extra)
     return assign(tmp_path, reels, **kw)
 
 
-def test_a_picked_topic_goes_first(tmp_path, monkeypatch):
-    got = assign_with(tmp_path, monkeypatch, [picked('new-one', 'Chemistry')])
-    assert [e['topic']['research'] for e in got if e['topic']['slug'] == 'new-one'] == ['2026-12-13']
+def slugs(got): return [e['topic']['slug'] for e in got]
+
+
+def test_a_new_topic_goes_first(tmp_path, monkeypatch):
+    got = assign_with(tmp_path, monkeypatch, [new('new-one', 'Chemistry')])
+    assert [e['topic'].get('research') for e in got] == ['2026-12-13', None] and got[0]['topic']['slug'] == 'new-one'
     assert len({e['topic']['subject'] for e in got}) == 2 and {e['topic']['level'] for e in got} == {'upper', 'younger'}
 
 
-def test_a_picked_topic_finds_room_whatever_its_level_and_subject(tmp_path, monkeypatch):
-    # the first reel wants an "upper" topic, and Physics comes first in the list: it must leave Physics to the picked one
+def test_a_new_topic_goes_first_whatever_its_level_and_subject(tmp_path, monkeypatch):
     for level in ('upper', 'younger', 'both'):
         for subject in ('Physics', 'Math', 'Chemistry'):
             with monkeypatch.context() as m:
-                got = assign_with(tmp_path, m, [picked('new-one', subject, level)])
-            assert 'new-one' in {e['topic']['slug'] for e in got} and len({e['topic']['subject'] for e in got}) == 2
+                got = assign_with(tmp_path, m, [new('new-one', subject, level)])
+            assert slugs(got)[0] == 'new-one' and len({e['topic']['subject'] for e in got}) == 2
 
 
-def test_one_picked_topic_a_day(tmp_path, monkeypatch):
-    extra = [picked(f'new-{i}', s) for i, s in enumerate(('Math', 'Physics', 'Chemistry'))]
-    for n in (2, 3):
-        with monkeypatch.context() as m:
-            assert sum(1 for e in assign_with(tmp_path, m, extra, n=n) if e['topic']['slug'].startswith('new-')) == 1
+def test_new_topics_take_every_reel_until_they_are_used(tmp_path, monkeypatch):
+    """they replace whatever was due"""
+    extra = [new('new-0', 'Math'), new('new-1', 'Math'), new('new-2', 'Physics', 'upper')]; monkeypatch.setitem(TOPICS, 'topics', TOPICS['topics'] + extra)
+    reels, days = [], []
+    for k in range(14, 17):
+        got = assign(tmp_path, reels, date=f'2026-12-{k}'); days.append([s for s in slugs(got) if s.startswith('new-')])
+        reels += [{'run_date': f'2026-12-{k}', 'reel_type': e['type'], 'topic': e['topic']['slug'], 'topic_subject': e['topic']['subject'], 'status': 'approved'} for e in got]
+    assert [len(d) for d in days] == [2, 1, 0] and sorted(sum(days, [])) == ['new-0', 'new-1', 'new-2'] and 'new-2' in days[0]      # two subjects while it can
 
 
-def test_a_picked_topic_once_used_is_ordinary_again(tmp_path, monkeypatch):
+def test_subjects_and_levels_differ_while_the_batch_allows_it(tmp_path, monkeypatch):
+    with monkeypatch.context() as m: assert slugs(assign_with(tmp_path, m, [new('new-0', 'Math'), new('new-1', 'Math'), new('new-2', 'Physics')])) == ['new-0', 'new-2']
+    got = assign_with(tmp_path, monkeypatch, [new('new-0', 'Math'), new('new-1', 'Chemistry'), new('new-2', 'Physics', 'upper')])
+    assert slugs(got) == ['new-2', 'new-0'] and [e['topic']['level'] for e in got] == ['upper', 'younger']
+
+
+def test_a_new_topic_never_repeats_a_posted_one(tmp_path, monkeypatch):
+    posted = [{'run_date': '2026-10-20', 'reel_type': 'course', 'topic': 'new-one', 'status': 'approved', 'topic_subject': 'Chemistry'}]      # 55 days ago
+    assert 'new-one' not in slugs(assign_with(tmp_path, monkeypatch, [new('new-one', 'Chemistry')], posted))
+
+
+def test_two_of_one_subject_both_go_next(tmp_path, monkeypatch):
+    assert slugs(assign_with(tmp_path, monkeypatch, [new('new-0', 'Math'), new('new-1', 'Math')])) == ['new-0', 'new-1']
+
+
+def test_a_newer_batch_goes_before_an_older_one(tmp_path, monkeypatch):
+    got = assign_with(tmp_path, monkeypatch, [new('older', 'Physics', research='2026-12-06'), new('newer-0', 'Math'), new('newer-1', 'Math')])
+    assert slugs(got) == ['newer-0', 'newer-1']
+
+
+def test_a_new_topic_once_used_is_ordinary_again(tmp_path, monkeypatch):
     used = [{'run_date': '2026-12-20', 'reel_type': 'course', 'topic': 'new-one', 'status': 'rejected', 'topic_subject': 'Chemistry'}]
-    got = assign_with(tmp_path, monkeypatch, [picked('new-one', 'Chemistry')], used, date='2027-01-20')
+    got = assign_with(tmp_path, monkeypatch, [new('new-one', 'Chemistry')], used, date='2027-01-20')
     assert 'new-one' not in {e['topic']['slug'] for e in got}
 
 
-def test_a_picked_topic_the_learning_bot_posted_is_skipped(tmp_path, monkeypatch):
-    got = assign_with(tmp_path, monkeypatch, [picked('new-one', 'Chemistry')], skip=['new-one'])
+def test_a_new_topic_the_learning_bot_posted_is_skipped(tmp_path, monkeypatch):
+    got = assign_with(tmp_path, monkeypatch, [new('new-one', 'Chemistry')], skip=['new-one'])
     assert 'new-one' not in {e['topic']['slug'] for e in got}
 
 
 def test_a_mark_that_is_not_a_date_is_ignored(tmp_path, monkeypatch):
-    got = assign_with(tmp_path, monkeypatch, [picked('odd', 'Chemistry', research='soon'), picked('odder', 'Chemistry', research=7)])
+    got = assign_with(tmp_path, monkeypatch, [new('odd', 'Chemistry', research='soon'), new('odder', 'Chemistry', research=7)])
     assert len(got) == 2 and not any(e['topic'].get('research') for e in got)

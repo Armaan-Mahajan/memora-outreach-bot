@@ -3,7 +3,8 @@
 Proposed December 23, 2026 as a monthly study with a trial first. On December 24 Armaan approved it and asked for it in
 every weekly run of the improvement bot. I first built it so that Armaan did the searching and pasted the results. That
 wasn't the request: "that whole look at other viral videos and copy their topics" is the bot's job. Rebuilt the same day.
-The first automatic look comes with the run of December 27, once Armaan has run `supabase/youtube_popular.sql`.
+Armaan ran its SQL on December 25 and decided the rest: the bot adds its topics by itself, and they become the next ones made,
+in place of whatever was due. The first automatic look comes with the run of December 27.
 
 ## Why
 
@@ -17,15 +18,18 @@ The steps are in memora-improvement-bot, `RUNBOOK.md` stage 10; `research.py` th
 1. **The bot looks.** Three database calls ask YouTube for the most viewed short videos of the last 30 days on 15 searches
    ("math explained", "physics simulation", "why does ice", …), 15 videos each. It gets title, channel, views, length and
    the start of the description. Armaan does nothing for this.
-2. **It suggests up to 5 topics**, about 3 for the learning bot and 2 for the outreach bot, working down from the most
+2. **It chooses up to 5 topics**, about 3 for the learning bot and 2 for the outreach bot, working down from the most
    viewed. Each comes with links to the videos it's from, one of them with at least 100,000 views. If a bot already has the
-   topic on its list, it suggests moving that one to the front.
-3. **It checks them.** The script refuses topics we've covered, picked or passed over, points out look-alikes, and refuses
-   another channel's name, title or view count in our own text. Left out: filmed experiments, faces, news, exam prep, and
-   anything our fact-check couldn't confirm.
-4. **Armaan answers with numbers**, that day or days later. Only those go into the bots' `topics.json`, marked with the day.
-5. **Each bot uses a marked topic first**, one a day at most, inside its usual rules (no repeats, approval in chat). The
-   learning bot makes its usual reel, carousel and image of it. In the outreach bot it goes to a reel, never a carousel.
+   topic on its list, it moves that one to the front.
+3. **It checks them.** The script refuses topics we've covered, ones already next in line and ones Armaan has taken out
+   before, points out look-alikes, and refuses another channel's name, title or view count in our own text. Left out: filmed
+   experiments, faces, news, exam prep, and anything our fact-check couldn't confirm.
+4. **It adds them** to the bots' `topics.json`, marked with the day, without asking. The report ends with the numbered list
+   and links to the videos; if Armaan answers with a number, that topic is taken out and not suggested again.
+5. **They're the next topics made.** Marked topics take every reel and post until each has been used once, the newest first,
+   in place of whatever was due: the turn between maths and physics, a series part, the long post. The no-repeat rules still
+   hold, and Armaan still approves every post in chat. The learning bot makes its usual reel, carousel and image of them,
+   always short. In the outreach bot they go to the reels, never a carousel.
 
 Only the topic and the kind of question are borrowed. Titles, scripts and pictures are always ours. The topic's entry says
 how the popular videos tell it, so that ours tells it another way.
@@ -75,12 +79,15 @@ built the bot. Fixed on December 24, before it had moved any weight:
 - Why people keep watching. It finds topics that get picked up. Where our own Shorts lose viewers stays the weekly bot's job.
 - Whether a topic will work for us. Many of these videos come from channels with a big head start, which is why the
   comparison above exists.
+- What our own balance would have been. With five topics a week, about one video in six comes from this list, and in the days
+  after a Sunday run it can be all of them.
 - What the videos show. The bot reads titles and descriptions; it doesn't watch them.
 - Anything about Instagram.
 
 ## What it took
 
 In memora-improvement-bot: `supabase/youtube_popular.sql` (a new read-only function; Armaan runs it once), `research.py`,
-its settings and tests, and the runbook's stage 10. In both bots: a small change to the planner so picked topics go first.
+its settings and tests, and the runbook's stage 10. In both bots: a small change to the planner so these topics go first. In
+the weekly bot's scheduled prompt: one line that lets it save `topics.json` in both bots.
 The search uses 15 of the 100 searches a day YouTube gives us, apart from the allowance for uploads. No new account, no new
 scheduled task, no ElevenLabs credits.

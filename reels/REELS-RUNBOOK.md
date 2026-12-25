@@ -35,9 +35,9 @@ voiceover, and Armaan's verdict (approved = posted, or rejected). Today's reels 
   sent least recently) and each reel's topic and shape. Topics are the `topics.json` entries marked `"reel": true` (Math, Physics,
   Chemistry; basic high-school ideas): never one posted in the last 90 days (as a reel or as a single-image or slideshow post),
   never one the learning bot has posted (`--skip-topics`, stage 3), never one sent for review in the last 14 days, least
-  recently used first, levels alternating, no two reels on the same subject. A topic Armaan picked from the weekly topic
-  research (memora-improvement-bot; `"research"` in `topics.json`) goes first, one a day at most. **Use its assignment as
-  given**: it's the cheapest, most reliable layer against repeats.
+  recently used first, levels alternating, no two reels on the same subject. Topics from popular videos (`"research"` in
+  `topics.json`; memora-improvement-bot's weekly run adds them) come before all others until each has been used once, even
+  two of one subject. **Use its assignment as given**: it's the cheapest, most reliable layer against repeats.
 - Its `recent_by_type` lists the last reels of each of today's features (hook, format, topic, verdict). Read them before
   planning: today's reel must take a **different angle**, not reword an old one.
 - **`plan.sh validate`** then refuses a plan whose hook matches an earlier reel's, or whose voiceover shares most of its words
@@ -240,7 +240,7 @@ Then record what you sent (this is what keeps tomorrow from repeating today):
 python3 ~/ob/reels/plan/reel_sql.py sent ~/reels-run/plans ~/reels-run/out/summary.json > ~/reels-run/history/sent.sql
 ```
 Run that SQL exactly as printed with `execute_sql` (never hand-write it). It returns one row per reel with status `sent`.
-Report: one line per reel — `reel <n>`: type, topic (and "from the topic research" if the assignment gives it a `research`
+Report: one line per reel — `reel <n>`: type, topic (and "from popular videos" if the assignment gives it a `research`
 date), voice, length, OK or FLAGGED (what you saw), and its thumbnail's grid-crop line from `check/<slug>/thumbnail.txt`
 (e.g. "thumbnail: hook inside the 3:4 crop, y 727–920"); dropped reels with reasons;
 total run time; the `hardware` line from summary.json; every retry (yours + summary.json `retries`, with `run_attempt` if 2), or

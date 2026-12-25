@@ -80,8 +80,8 @@ def assign_single_image(history):
 
 
 def assign_slideshow(history, topics_doc):
-    # "reel_only" topics (outreach teach reels) need a diagram, which slideshows never carry. "research" topics were picked for
-    # a reel in the weekly topic research: a carousel on one would keep the reel away for 90 days (reels/plan/history.py).
+    # "reel_only" topics (outreach teach reels) need a diagram, which slideshows never carry. "research" topics, from popular
+    # videos, are the reels' next ones: a carousel on one would keep the reel away for 90 days (reels/plan/history.py).
     all_topics = [t for t in topics_doc["topics"] if not (t.get("reel_only") or t.get("research"))]
     subject_of = {t["slug"]: t["subject"] for t in all_topics}
     archetype_counts = history.get("archetype_counts", {})
