@@ -17,7 +17,7 @@ from voice_lint import untag
 
 FEATURES = ('course', 'quiz', 'flashcards')
 SHAPES = ['puzzle', 'build-up', 'wrong-guess', 'picture-first', 'backwards']   # the learning bot's (its FORMAT.md "Shapes")
-SECONDS = (35, 45)   # Armaan, 2026-12-19: short-first (54-61 s reels lost viewers on YouTube); was 45-75
+SECONDS = (35, 45)   # Armaan, 2026-12-19: short-first (on YouTube the shorter reels perform best); was 45-75
 
 STOP = set("""about above after again against also because been before being below between both came come could does doing
 down during each even every from further have having here into itself just like made make many more most much must never only

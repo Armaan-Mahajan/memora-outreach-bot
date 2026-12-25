@@ -20,7 +20,7 @@ A part Instagram refuses holds `{"error": "..."}` and the rest still comes back.
   returns an error instead of raising it.
 - **Grants:** `service_role` only; not `anon` or `authenticated`. The token is never returned.
 - **Follower change:** the function stores nothing, so the report compares with the number in its own last post. The first
-  run has no comparison. Meta's own follower-change metrics need 100+ followers.
+  run has no comparison.
 - **Comments** are off on purpose and are not reported.
 
 ## What each token can read

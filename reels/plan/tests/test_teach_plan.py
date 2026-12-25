@@ -95,7 +95,7 @@ def test_spelled_numbers_normalised():
 
 
 def test_seconds_bounds():
-    # Armaan, 2026-12-19: outreach reels are 35-45 s (they ran 54-61 s and lost viewers)
+    # Armaan, 2026-12-19: outreach reels are 35-45 s (they ran 54-61 s; the shorter ones perform best)
     for bad in ([30, 40], [50, 70], [60, 90]):
         p = [x for x in teach_problems(plan(seconds=bad), CONTENT, None) if 'seconds' in x]
         assert p and '35-45' in p[0], bad

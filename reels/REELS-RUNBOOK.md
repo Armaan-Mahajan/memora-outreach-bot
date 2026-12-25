@@ -75,7 +75,7 @@ shape the teach part shows, asserts each claim, and writes `data.json` (`plan.sh
 and in the generated content (spelled-out numbers count). This is the accuracy layer: if a claim can't be computed and
 asserted, don't make it.
 
-**Length.** 35–45 s (`seconds`; short-first since 2026-12-19: longer reels lost viewers on YouTube), 5–20 voice lines, at most 1000 characters, every line with an `id`.
+**Length.** 35–45 s (`seconds`; short-first since 2026-12-19: on YouTube the shorter reels perform best), 5–20 voice lines, at most 1000 characters, every line with an `id`.
 
 ## Voices
 ElevenLabs, model `eleven_v4`, from the roster in `reels/config.json`: one voice, **Clyde** (male, British, deep,

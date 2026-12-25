@@ -1,11 +1,10 @@
 # Short-first, four a day — design (approved by Armaan, 2026-12-19: "4 then. Let's use that.")
 
 ## Why
-YouTube views and new subscribers fell sharply in the week everything got longer (Dec 11–17 against Dec 4–10): the learning
-bot started 66–86 s long reels on Dec 12 and its short ones crept to 44–54 s; the outreach reels went from 20–45 s to
-54–61 s with the Dec 15 rework. People also watched a clearly smaller share of each video than of the early 34–45 s reels.
-(The figures were taken out on Dec 24: this repository is public.) Long reels on famous topics still did well (Koch snowflake, 75 s, best of the week), so they stay, rarely.
-One noisy week on a small channel: a strong hint, not proof.
+On YouTube the early 34–45 s reels are the best performing length, and everything had got longer since: the learning bot
+started 66–86 s long reels on Dec 12 and its short ones crept to 44–54 s; the outreach reels went from 20–45 s to 54–61 s
+with the Dec 15 rework. Long reels on famous topics can still do well (Koch snowflake, 75 s, was the best of its week), so
+they stay, rarely. That's a strong hint, not proof.
 
 ## Goals
 - Short by default: learning reels 25–40 s, outreach reels 35–45 s (its two app-footage segments need about 15 s).

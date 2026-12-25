@@ -8,8 +8,8 @@ in place of whatever was due. The first automatic look comes with the run of Dec
 
 ## Why
 
-Our channel is too small for its own view counts to say much about topics. Other people's short maths and science videos
-reach millions. What those are about is the evidence we don't have.
+Our own numbers only cover topics we've already made. Other people's short maths and science videos reach millions, and what
+those are about is the evidence we don't have.
 
 ## How it works
 
@@ -77,8 +77,8 @@ built the bot. Fixed on December 24, before it had moved any weight:
 ## What it won't tell us
 
 - Why people keep watching. It finds topics that get picked up. Where our own Shorts lose viewers stays the weekly bot's job.
-- Whether a topic will work for us. Many of these videos come from channels with a big head start, which is why the
-  comparison above exists.
+- Whether a topic will work for us. Many of these videos come from very big channels, which is why the comparison
+  above exists.
 - What our own balance would have been. With five topics a week, about one video in six comes from this list, and in the days
   after a Sunday run it can be all of them.
 - What the videos show. The bot reads titles and descriptions; it doesn't watch them.

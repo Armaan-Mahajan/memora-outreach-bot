@@ -77,7 +77,7 @@ Chat bubble (Mora only — used as the avatar in `chat-mockup`):
 
 ## Guardrails baked into every layout
 
-- No user-count or scale claims anywhere in the layout — Memora is pre-launch at ~86 registered users, and the site itself says "Public release soon."
+- No user-count or scale claims anywhere in the layout — Memora is pre-launch, and the site itself says "Public release soon."
 - No countdown/urgency elements, no fabricated testimonials or stats.
 - Feature claims are grounded in what the product actually does (see `claude-knowledge/memora-overview.md`) — e.g. a quiz's "adaptive" claim is the rebuild after a session (retire / reword / add), not that it changes mid-quiz; a rebuild costs credits, so never call it free.
 - Tone shifts a notch more peer-to-peer than the site's own SaaS-style copy, per `outreach-bot-brief.md` — "a sharp peer talking to another student under deadline pressure," not marketing copy.
