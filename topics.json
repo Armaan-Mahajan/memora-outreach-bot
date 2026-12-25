@@ -1461,8 +1461,9 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "A ratio compares parts (2:3 means 2 for every 3). A percentage is a fraction out of 100, so 10% of 80 is 8, and increasing 80 by 10% lands on 88. One recipe-scaling example and one percentage example. No reverse percentages (finding the original amount) and no 'percentage points', which is a different idea from a percent change.",
-      "reel": true
+      "notes": "A ratio compares parts (2:3 means 2 for every 3). A percentage is a fraction out of 100, so 10% of 80 is 8, and increasing 80 by 10% lands on 88. One recipe-scaling example and one percentage example. No reverse percentages (finding the original amount) and no 'percentage points', which is a different idea from a percent change. Popular Shorts already tell it this way: as a shortcut for quick sums: strike out two zeros, then multiply. Take a different angle.",
+      "reel": true,
+      "research": "2026-12-25"
     },
     {
       "subject": "Math",
@@ -2128,6 +2129,18 @@
       "notes": "Particles move randomly and spread from where there are many to where there are few, with no push needed. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why dams throw their water into the air",
+      "slug": "dam-water-energy",
+      "archetype": "micro-lesson",
+      "level": "younger",
+      "safe_for": "all",
+      "notes": "Water that drops 100 m arrives at about 44 m/s (160 km/h), whatever its mass, because mgh = ½mv². Landing at the foot of the dam, it would dig out the rock the dam stands on, so a curved lip throws it far downstream. This ignores friction; say so. Popular Shorts already tell it this way: as engineering: what the ramp at the foot of a dam is for. Take a different angle.",
+      "reel": true,
+      "reel_only": true,
+      "research": "2026-12-25"
     }
   ]
 }
