@@ -164,7 +164,7 @@ def resolve(plan_dir, voice_dir, cap_dir=None, root=ROOT):
         if hi - lo > FASTEST * long + .05: die(f'app: {hi - lo:.1f} s of recording in {long:.1f} s would need to run {(hi - lo) / long:.1f} times faster, at most {FASTEST:.0f}: choose a shorter piece')
         if hi - lo < long - 1.2: die(f'app: {hi - lo:.1f} s of recording for a window of {long:.1f} s: choose a longer piece')
         pub = root / 'public/reels' / slug; shutil.rmtree(pub, ignore_errors=True); pub.mkdir(parents=True); shutil.copy(Path(cap_dir) / 'clip.mp4', pub / 'clip.mp4')
-        R['app'] = {'at': r3(t), 'end': r3(end), 'clip': f'reels/{slug}/clip.mp4', 'from': r3(lo), 'to': r3(hi), 'rate': round(max(1., (hi - lo) / long), 3), 'length': r3(clip), **({'view': a['view']} if a.get('view') else {})}
+        R['app'] = {'at': r3(t), 'end': r3(end), 'clip': f'reels/{slug}/clip.mp4', 'from': r3(lo), 'to': r3(hi), 'rate': round(max(1., (hi - lo) / long), 3), 'length': r3(clip), 'events': evs, **({'view': a['view']} if a.get('view') else {})}
     shutil.copy(plan_dir / 'scene.ts', src / 'scene.ts')
     for f in plan_dir.glob('*.json'):
         if f.name not in ('plan.json', 'data.json'): shutil.copy(f, src / f.name)

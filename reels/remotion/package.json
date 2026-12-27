@@ -1,22 +1,16 @@
 {
-  "name": "reel-remotion",
+  "name": "memora-reels",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Draws the reels: 3D pictures (tools/draw.mjs) and the words over them (tools/words.mjs)",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "tsc --noEmit && node --no-warnings --test tools/test_scene.mjs tools/test_words.mjs"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
-    "@react-three/fiber": "^9.8.2",
     "@remotion/bundler": "^4.0.529",
-    "@remotion/cli": "^4.0.529",
     "@remotion/renderer": "^4.0.529",
-    "@remotion/three": "^4.0.529",
     "@types/three": "^0.171.0",
-    "katex": "^0.16.22",
+    "esbuild": "0.28.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "remotion": "^4.0.529",
@@ -25,5 +19,6 @@
   "devDependencies": {
     "@types/react": "^19.3.0",
     "typescript": "^5.9.3"
-  }
+  },
+  "private": true
 }

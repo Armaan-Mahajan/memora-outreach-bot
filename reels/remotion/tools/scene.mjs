@@ -1,8 +1,11 @@
 // Runs a reel's scene in Node, without drawing it: finds mistakes in seconds and tells whether a shot's picture changed.
+//   serve(dir, mod, name, to)            the bundle that draw.mjs and words.mjs render from
 //   load(dir) → { scene, R, kit }        scene.ts and resolved.json of a reel; kit has labelsAt, moment, sweep, camOf …
 //   dry(kit, scene, R, shot) → { print, most, … }   every frame of a shot through a stand-in for the drawing: throws where the real one would
 import { buildSync } from 'esbuild';
 import crypto from 'crypto'; import fs from 'fs'; import path from 'path'; import url from 'url';
+// a mistake in a plan or a scene is told in one line, not with a stack (DEBUG=1 for that)
+if (!process.env.DEBUG) process.on('uncaughtException', e => { console.error(`error: ${e?.message ?? e}`); process.exit(1); });
 export const ROOT = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 const SCENE = path.join(ROOT, 'src', 'scene');
 /** a reel by its slug (src/reels/<slug>) or by its folder */
@@ -16,6 +19,10 @@ export const load = async a => { const dir = reelDir(a), R = JSON.parse(fs.readF
   if (!m.scene) throw new Error('scene.ts has no `export const scene`'); return { dir, scene: m.scene, R, kit: m }; };
 
 const PLANETS = ['earth', 'moon', 'mars', 'jupiter', 'saturn', 'sun'], SHAPES = ['ball', 'rod', 'pill', 'box', 'ring', 'disc', 'cone', 'arrow', 'tube', 'slab', 'sheet', 'turned', 'solid', 'dots', 'beam', 'glow', 'card', 'planet', 'group', 'mood', 'label', 'dim', 'trace'];
+/** bundles a reel for the browser, with the root component `name` of src/<mod> around its scene; returns the bundle's folder */
+export const serve = async (dir, mod, name, to) => { const { bundle } = await import('@remotion/bundler'), entry = path.join(ROOT, 'out', 'entry', `${path.basename(dir)}-${name}-${process.pid}.ts`), q = JSON.stringify; fs.mkdirSync(path.dirname(entry), { recursive: true });
+  fs.writeFileSync(entry, `import { registerRoot } from 'remotion';\nimport { ${name} } from ${q(path.join(ROOT, 'src', mod))};\nimport { scene } from ${q(path.join(dir, 'scene'))};\nimport R from ${q(path.join(dir, 'resolved.json'))};\nregisterRoot(${name}(scene as any, R as any));\n`);
+  try { return await bundle({ entryPoint: entry, publicDir: path.join(ROOT, 'public'), outDir: to, enableCaching: true, symlinkPublicDir: true }); } finally { fs.rmSync(entry, { force: true }); } };
 /** which argument of a call is its look, and what it is made of if nothing is said */
 const LOOK = { ball: 2, rod: 3, pill: 3, box: 2, ring: 3, disc: 3, cone: 3, arrow: 3, tube: 2, slab: 2, sheet: 1, turned: 1, solid: 2, dots: 2 }, WORDS = new Set(['label', 'dim', 'trace']);
 const nums = (v, where) => { if (typeof v === 'number') { if (!Number.isFinite(v)) throw new Error(`${where}: ${v} is not a number that can be drawn`); } else if (Array.isArray(v)) for (const x of v) nums(x, where); else if (v && typeof v === 'object') for (const x of Object.values(v)) nums(x, where); };

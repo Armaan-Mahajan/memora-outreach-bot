@@ -1,0 +1,17 @@
+// node --test tools/test_words.mjs
+import test from 'node:test'; import assert from 'node:assert/strict'; import { YOU, captions, cut, isYou, rows } from '../src/words/text.ts';
+const say = (text, s = 0) => text.split(' ').map((w, i) => ({ w, s: s + i * .35, e: s + i * .35 + .3 })), join = c => c.map(x => x.map(w => w.w).join(' '));
+test('captions: at most four words, broken at punctuation, never ending on "the", no word alone', () => {
+  assert.deepEqual(join(cut(say('When the wind pushes the tower left, the ball stays behind.'))), ['When the wind pushes', 'the tower left,', 'the ball stays behind.']);
+  for (const t of ['A stiff tower would crack instead.', 'It weighs as much as four hundred cars.', 'Then it swings and pulls the tower back to where it was before the wind.', 'Yes. That one.', 'You see it from the side, twisted.']) { const c = cut(say(t)); assert.equal(join(c).join(' '), t); for (const x of c) { assert.ok(x.length <= 5); } assert.ok(c.slice(0, -1).every(x => !/^(the|a|of|to)$/i.test(x[x.length - 1].w)), join(c).join(' | ')); }
+});
+test('captions of a reel: not the hook, not the end card, one at a time, and only the fact of "If you used Memora"', () => {
+  const R = { kind: 'line', lines: [['a', 'The first line is a hook.', 0.1], ['b', 'Second line here.', 3], ['you', `${YOU} this shape is a hyperboloid.`, 5], ['end', 'To learn more, sign up today.', 11]].map(([id, t, s]) => ({ id, at: s, dur: 2, words: say(t, s) })) }, C = captions(R);
+  assert.ok(isYou(R.lines[2]) && !isYou(R.lines[1])); assert.deepEqual([...new Set(C.map(c => c.line))], ['b', 'you']); assert.equal(C.filter(c => c.line === 'you').flatMap(c => c.words.map(w => w.w)).join(' '), 'this shape is a hyperboloid.'); assert.ok(YOU.endsWith("you'd know that"));
+  for (let i = 1; i < C.length; i++) assert.ok(C[i - 1].e <= C[i].s + 1e-9);
+});
+test('rows: even rows, as few as fit, letters at most a little smaller to save a row', () => {
+  assert.deepEqual(rows([500, 540, 500, 540], 40, 1000), { rows: [[0, 1], [2, 3]], k: 1000 / 1080 });
+  assert.deepEqual(rows([200, 200], 20, 1000), { rows: [[0, 1]], k: 1 }); assert.deepEqual(rows([300, 300, 300, 300], 20, 1000).rows, [[0, 1], [2, 3]]);
+  const r = rows(Array(13).fill(260), 20, 1000); assert.equal(r.rows.length, 3); assert.ok(r.k < 1 && r.k >= .74); assert.equal(r.rows.flat().join(), '0,1,2,3,4,5,6,7,8,9,10,11,12');
+});
