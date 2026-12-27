@@ -1,0 +1,1 @@
+{ "slug": "smoke-water", "kind": "line", "dur": 2, "bpm": 120, "end_card": 2, "lines": [], "shots": [{ "id": "plain", "place": "bay", "at": 0, "end": 1 }, { "id": "light", "place": "bay", "at": 1, "end": 2 }] }
