@@ -1,0 +1,128 @@
+"""script_rules.py: full sentences in everyday words, one claim, one answer, Memora once (REELS-RUNBOOK.md "The script")."""
+import copy, os, re, sys
+import pytest
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..'))
+from script_rules import YOU, END, script_problems, spoken_numbers, numbers_in, syllables
+
+LINES = {'claim': 'This skyscraper is built to move in the wind.',
+         'top': 'On a stormy day, the top can swing a whole meter.',
+         'stiff': 'If it were completely stiff, the wind would slowly crack it.',
+         'ball': 'So engineers hang a giant steel ball near the top.',
+         'weigh': 'It weighs as much as four hundred cars.',
+         'wind': 'When the wind pushes the building left, the ball stays behind.',
+         'pull': 'Then the ball swings over and pulls the building back.',
+         'you': f'{YOU} the ball is called a *damper*.',
+         'answer': 'So the skyscraper still moves, but it never moves too far.',
+         'end': END}
+DATA = {'top_sway_m': 1.0, 'ball_in_cars': 400}
+APP = {**LINES, 'you': 'Ask Memora about it, and it makes you a set of flashcards.'}
+OLD = ['Every stick in this curvy tower is dead straight.', "They start upright, between two rings. So where's the waist from?", 'Twist the top ring. The middle pulls in. Nobody bent a stick.',
+       'Look down from above. Each stick cuts across the circle.', "Its middle is the closest bit to the centre. That's the waist.", 'Lean a second set the other way. Same curve, same waist.']
+
+
+def plan(lines=None, kind='line', **kw):
+    lines = LINES if lines is None else lines
+    p = {'kind': kind, 'shape': 'build-up', 'payoff': 'answer', 'terms': {}, 'vo': {'voice': 'Jack John', 'lines': [{'id': k, 'text': t} for k, t in lines.items()]}, **kw}
+    if kind == 'app' and 'app' not in p: p['app'] = {'on': 'you'}
+    return copy.deepcopy(p)
+
+
+def said(problems, *words): return any(all(w in x for w in words) for x in problems)
+
+
+def test_plain_scripts_pass():
+    assert script_problems(plan(), DATA) == []
+    assert script_problems(plan(APP, 'app'), DATA) == []
+
+
+def test_the_test_reels_old_script_fails_on_echo_and_clipped_sentences():
+    p = script_problems(plan({**{f'l{i}': t for i, t in enumerate(OLD)}, 'you': LINES['you'], 'answer': 'So the curvy tower is made of straight sticks.', 'end': END}), DATA)
+    assert said(p, 'echo', 'Same curve, same waist') and said(p, 'in a row')
+
+
+@pytest.mark.parametrize('t', ['No glue, no nails.', 'Same speed, same time, same place.', 'It leans the other way, same curve, same waist.', 'More weight, more pull.', 'One ball, one wall.', 'It spins fast. It tips over. It falls down flat.'])
+def test_echoes_are_refused(t):
+    assert said(script_problems(plan({**LINES, 'stiff': t}), DATA), 'echo', '"stiff"')
+
+
+@pytest.mark.parametrize('t', ['A strip like this has no front, no back and no inside.', 'The faster it spins, the faster it falls to the ground.', 'It takes the same path at the same speed every single time.'])
+def test_repeating_a_word_in_a_full_sentence_is_fine(t):
+    assert not said(script_problems(plan({**LINES, 'stiff': t}), DATA), 'echo')
+
+
+def test_length():
+    ids = list(LINES); few = {k: LINES[k] for k in ids if k not in ('top', 'stiff')}; assert said(script_problems(plan(few), DATA), 'lines', '8')
+    assert said(script_problems(plan({k: t for k, t in LINES.items() if k != 'wind'}), DATA), 'words') is (sum(len(t.split()) for k, t in LINES.items() if k != 'wind') < 78)
+    long = {**LINES, 'top': 'On a stormy day the very top of it can swing by a whole meter, and people up there feel it move.'}; assert said(script_problems(plan(long), DATA), 'at most 100')
+
+
+def test_sentences():
+    p = script_problems(plan({**LINES, 'wind': 'When the wind pushes the building over to the left the heavy ball that hangs inside it stays behind for a while.'}), DATA); assert said(p, '"wind"', '20')
+    assert said(script_problems(plan({**LINES, 'top': 'It really moves. A lot.', 'ball': 'They add weight.'}), DATA), 'under 4 words')
+    assert said(script_problems(plan({**LINES, 'top': 'Watch the top move. It swings a meter.'}), DATA), 'in a row', '"top"')
+    assert said(script_problems(plan({k: ('The ball swings back.' if k not in ('claim', 'you', 'answer', 'end') else t) for k, t in LINES.items()}), DATA), 'average')
+
+
+def test_the_claim():
+    assert said(script_problems(plan({**LINES, 'claim': 'Is this skyscraper built to move in the wind?'}), DATA), 'line 1', 'question')
+    assert said(script_problems(plan({**LINES, 'claim': 'This very tall skyscraper is built so that it can move around in the wind.'}), DATA), 'line 1', '13')
+
+
+def test_long_words_are_explained_where_they_come_up():
+    hard = {**LINES, 'pull': 'Then the hyperboloid swings over and pulls the building back.'}
+    assert said(script_problems(plan(hard), DATA), 'hyperboloid', 'terms')
+    assert script_problems(plan(hard, terms={'hyperboloid': 'you'}), DATA) == []                       # explained in the next line
+    assert said(script_problems(plan(hard, terms={'hyperboloid': 'top'}), DATA), 'hyperboloid', 'right after')
+    assert said(script_problems(plan(hard, terms={'hyperboloid': 'nope'}), DATA), 'hyperboloid', 'nope')
+    assert said(script_problems(plan(terms={'velocity': 'top'}), DATA), 'velocity', 'never says')
+    for t in ('Any helicopter pilot can usually see it from above.', 'The mathematician Srinivasa Ramanujan loved the number.', 'It moves about ten kilometers every single day.'): assert not said(script_problems(plan({**LINES, 'pull': t}), {**DATA, 'n': 10}), 'terms'), t
+
+
+def test_syllables():
+    for w, n in {'hyperboloid': 4, 'velocity': 4, 'probability': 5, 'gravitational': 5, 'triangular': 4, 'parabola': 4, 'pushes': 2, 'pulled': 1, 'started': 2, 'circle': 2, 'places': 2, 'tuned': 1, 'engineers': 3, 'station': 2, 'whole': 1, 'exponential': 4, 'the': 1}.items(): assert syllables(w) == n, w
+
+
+def test_the_answer_calls_back_to_the_claim():
+    assert said(script_problems(plan({**LINES, 'answer': 'So that is how they keep it safe in a storm.'}), DATA), 'answer', 'line 1')
+    assert said(script_problems(plan(payoff='nope'), DATA), 'payoff', 'nope') and said(script_problems(plan(payoff='claim'), DATA), 'payoff', 'second half')
+
+
+def test_memora_comes_up_once():
+    assert said(script_problems(plan({**LINES, 'top': 'Memora says the top can swing by a whole meter.'}), DATA), 'Memora', '"top"')
+    assert said(script_problems(plan({**LINES, 'you': 'If you had Memora you would know the ball is called a damper.'}), DATA), YOU)
+    assert said(script_problems(plan({**LINES, 'you': f'{YOU} physics is fun.'}), DATA), 'at least')
+    assert said(script_problems(plan({**LINES, 'you': 'The heavy ball up there is called a damper.'}), DATA), YOU)
+    assert said(script_problems(plan({**APP, 'you': 'Now look at how the flashcards about it are made.'}, 'app'), DATA), 'Memora', 'app')
+    assert said(script_problems(plan(LINES, 'app'), DATA), YOU, 'line') and said(script_problems(plan(kind='advert'), DATA), 'kind')
+    assert script_problems(plan({**{k: t for k, t in APP.items() if k not in ('stiff', 'answer', 'end')}, 'read': 'Then you flip a card and check what you remember.', 'answer': APP['answer'], 'end': END}, 'app', app={'on': 'you', 'lines': ['read']}), DATA) == []
+
+
+def test_the_phrase_is_the_one_on_screen():
+    ts = open(os.path.join(HERE, '..', '..', 'remotion/src/words/text.ts'), encoding='utf-8').read(); assert re.search(r'YOU = "([^"]+)"', ts)[1] == YOU
+
+
+def test_the_last_line_is_fixed():
+    assert said(script_problems(plan({**LINES, 'end': 'Sign up today to learn more.'}), DATA), END)
+    assert said(script_problems(plan({**LINES, 'top': END}), DATA), 'only at the end')
+
+
+def test_numbers_come_from_the_calculation():
+    assert said(script_problems(plan({**LINES, 'weigh': 'It weighs as much as five hundred cars.'}), DATA), '500', 'data.json')
+    assert script_problems(plan({**LINES, 'weigh': 'It weighs as much as 400 cars.'}), DATA) == []
+
+
+def test_story_shapes():
+    assert said(script_problems(plan(shape='spiral'), DATA), 'shape')
+    assert said(script_problems(plan(shape='puzzle'), DATA), 'puzzle', '?') and script_problems(plan({**LINES, 'top': 'So why would anyone build a tower that swings like this?'}, shape='puzzle'), DATA) == []
+    assert said(script_problems(plan(shape='wrong-guess'), DATA), 'guess') and said(script_problems(plan(shape='wrong-guess', guess='pull'), DATA), 'guess', 'first half') and script_problems(plan(shape='wrong-guess', guess='stiff'), DATA) == []
+
+
+def test_line_ids():
+    p = plan(); p['vo']['lines'][3]['id'] = 'top'; assert said(script_problems(p, DATA), 'id')
+    p = plan(); del p['vo']['lines'][3]['id']; assert said(script_problems(p, DATA), 'id')
+
+
+def test_spelled_numbers():
+    assert spoken_numbers('ninety percent of it') >= {90.0} and 0.9 in numbers_in('a share of 0.9') and 90.0 in numbers_in('90%') and spoken_numbers('nought point nine') == {0.9}
+    assert spoken_numbers('two hundred and fifty thousand') == {250000.0} and spoken_numbers('no one knows') == set()
+    third = spoken_numbers('a third of it'); assert len(third) == 1 and abs(third.pop() - 1 / 3) < 1e-9

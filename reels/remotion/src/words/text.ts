@@ -31,3 +31,8 @@ export const rows = (widths: number[], space: number, room: number, most = 3, mi
       for (let to = from + 1; to <= widths.length - left + 1; to++) go(to, left - 1, [...got, Array.from({ length: to - from }, (_, i) => from + i)], Math.max(wide, sum(from, to))); };
     go(0, n, [], 0); best = top!; if (room / best!.wide >= less) break; }
   return { rows: best!.rows, k: Math.max(min, Math.min(1, room / best!.wide)) }; };
+
+/** a title's words, and which of them are *marked* as its key words */
+export const marked = (title: string): { words: string[]; hot: boolean[] } => { let on = false; const words: string[] = [], hot: boolean[] = [];
+  for (const w of title.split(/\s+/).filter(Boolean)) { on ||= w.startsWith('*'); hot.push(on); words.push(w.replace(/\*/g, '')); if (/.\*[^\w*]*$/.test(w)) on = false; }
+  return { words, hot }; };

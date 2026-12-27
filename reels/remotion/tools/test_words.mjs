@@ -1,5 +1,5 @@
 // node --test tools/test_words.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import { YOU, captions, cut, isYou, rows } from '../src/words/text.ts';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { YOU, captions, cut, isYou, marked, rows } from '../src/words/text.ts';
 const say = (text, s = 0) => text.split(' ').map((w, i) => ({ w, s: s + i * .35, e: s + i * .35 + .3 })), join = c => c.map(x => x.map(w => w.w).join(' '));
 test('captions: at most four words, broken at punctuation, never ending on "the", no word alone', () => {
   assert.deepEqual(join(cut(say('When the wind pushes the tower left, the ball stays behind.'))), ['When the wind pushes', 'the tower left,', 'the ball stays behind.']);
@@ -14,4 +14,10 @@ test('rows: even rows, as few as fit, letters at most a little smaller to save a
   assert.deepEqual(rows([500, 540, 500, 540], 40, 1000), { rows: [[0, 1], [2, 3]], k: 1000 / 1080 });
   assert.deepEqual(rows([200, 200], 20, 1000), { rows: [[0, 1]], k: 1 }); assert.deepEqual(rows([300, 300, 300, 300], 20, 1000).rows, [[0, 1], [2, 3]]);
   const r = rows(Array(13).fill(260), 20, 1000); assert.equal(r.rows.length, 3); assert.ok(r.k < 1 && r.k >= .74); assert.equal(r.rows.flat().join(), '0,1,2,3,4,5,6,7,8,9,10,11,12');
+});
+
+test('the marked words of a title light up, the marks are never shown', () => {
+  assert.deepEqual(marked('Built to *sway*'), { words: ['Built', 'to', 'sway'], hot: [false, false, true] });
+  assert.deepEqual(marked('A *tuned damper*, at work.'), { words: ['A', 'tuned', 'damper,', 'at', 'work.'], hot: [false, true, true, false, false] });
+  assert.deepEqual(marked('No marks here'), { words: ['No', 'marks', 'here'], hot: [false, false, false] });
 });

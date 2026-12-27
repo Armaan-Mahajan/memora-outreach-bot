@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """voice_lint.py — catches the habits that make a script read as written by an LLM rather than said by a person.
 
-The same file lives in memora-teaching-bot (reels/remotion/tools/) and memora-outreach-bot (reels/plan/); keep them identical.
-
-Used by the plan / script checks on every voice line (spoken=True: all rules), on YouTube text (yt_meta.py; spoken=False: no
-rhythm, colon or dash rules), and from the command line:
+Used by the plan checks on every voice line (spoken=True: all rules), on YouTube text (yt_meta.py; spoken=False: no colon or
+dash rules), and from the command line. How long sentences are is checked in script_rules.py.
   voice_lint.py spoken <file>      one line per spoken line
   voice_lint.py caption <file> --kind reel|carousel|image --topic "<name>"
                                    an Instagram caption as it will be posted, without its hashtags (spoken=False, plus
@@ -12,7 +10,7 @@ rhythm, colon or dash rules), and from the command line:
                                    post ("Newton's third law", "collision theory", "flashcards"), not a description.
                                    A caption that goes out as a reel and a carousel: --kind reel.
 Exit 1 and one line per problem if anything is found. Exit 2: --kind or --topic is missing.
-Alt text (alt_problems) has no command: publish.py insert-sql and teach_sql.py verdict check it before they print any SQL.
+Alt text (alt_problems) has no command: the scripts that print SQL check it first.
 
 Delivery tags: a spoken line may carry eleven_v4 audio tags in square brackets, e.g. "[deadpan] Fair enough." They are sent
 to ElevenLabs but never shown or counted: untag() removes them for captions, word counts, timing and every rule below.
@@ -22,15 +20,15 @@ Text that gets posted or shown (captions, hooks, titles, YouTube text) must have
 Why each rule: these are the patterns people recognise as "AI voice" — contrast framing ("it's not X, it's Y"),
 one-word question reveals ("The result?"), stock openers ("Ever wondered"), presenter filler ("let's dive in"), marketing
 buzzwords, benefit claims instead of what's on screen, slogan triplets ("Fast, simple, free."), dashes used as pauses, and
-slogan fragments ("One prompt. A whole course."), vague speed claims ("in seconds"), and every sentence being the same
-length. A person talking to a friend does none of this.
+slogan fragments ("One prompt. A whole course.") and vague speed claims ("in seconds"). A person talking to a friend does
+none of this.
 """
 import argparse, re, sys, unicodedata
 
 MARKUP = re.compile(r"[*_~]")
 TAG = re.compile(r"\[([^\[\]\n]{1,40})\]")
 TAGS = {"deadpan", "dry", "flat", "sarcastic", "unimpressed", "matter-of-fact", "sighs", "pause", "short pause", "quietly",
-        "amused", "curious", "surprised", "under breath"}
+        "amused", "curious", "surprised", "under breath", "conversational", "warm"}
 MAX_TAGS = 4
 
 
@@ -106,12 +104,6 @@ def lint(texts, spoken=True, label=lambda i: f"line {i + 1}"):
     if spoken:
         allt = " ".join(untag(MARKUP.sub("", t)) for t in texts)
         if allt.count("!") > 1: p.append(f"{allt.count('!')} exclamation marks: at most one in a script (excitement goes in the words)")
-        ss = sentences(allt); n = [len(s.split()) for s in ss]
-        if len(n) >= 6:
-            mean = sum(n) / len(n); sd = (sum((x - mean) ** 2 for x in n) / len(n)) ** 0.5
-            if sd / mean < 0.3 or min(n) > 4:
-                p.append(f"rhythm: {len(n)} sentences of {min(n)}–{max(n)} words (spread {sd / mean:.2f}); people mix very short ones "
-                         "(2–4 words) with longer ones. Need a spread ≥ 0.30 and at least one sentence of ≤ 4 words")
     return p
 
 

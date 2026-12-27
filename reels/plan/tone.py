@@ -1,17 +1,14 @@
 """tone.py — one tone for the whole reel.
 
-The same file lives in memora-outreach-bot (reels/plan/, field vo.tone, KIT.md "Tone") and memora-teaching-bot
-(reels/remotion/tools/, field "tone" in script.json, FORMAT.md "Tone"); keep them identical.
-
-The reel names its tone once; the voice step puts it in front of the one take ("[matter-of-fact] First line…"), and on
-eleven_v4 a tag holds until the next one, so every line is said the same way. Lines can't carry their own delivery tag:
+The reel names its tone once (vo.tone); the voice step puts it in front of the one take ("[conversational] First line…"),
+and on eleven_v4 a tag holds until the next one, so every line is said the same way. Lines can't carry their own delivery tag:
 on 2026-12-09 changes of delivery between lines (separate takes, then per-line tags) made the voice audibly switch.
 Only pauses stay allowed inside a line.
 """
 import re
 
-TONES = {'matter-of-fact', 'deadpan', 'dry', 'flat'}
-DEFAULT = 'matter-of-fact'
+TONES = {'conversational', 'curious', 'warm'}
+DEFAULT = 'conversational'
 PAUSES = {'pause', 'short pause'}
 TAG = re.compile(r'\[([^\[\]\n]{1,40})\]')
 
@@ -22,7 +19,7 @@ def tone_of(vo):
 
 
 def tone_problems(vo, where='vo.'):
-    """vo: the dict holding "tone" and "lines" (outreach: plan["vo"]; teaching: script.json). where: how messages name it."""
+    """vo: the dict holding "tone" and "lines" (plan["vo"]). where: how messages name it."""
     vo = vo or {}; p = []
     if 'tone' in vo and vo['tone'] not in TONES:
         p.append(f'{where}tone "{vo["tone"]}" must be one of: {", ".join(sorted(TONES))} (default {DEFAULT})')

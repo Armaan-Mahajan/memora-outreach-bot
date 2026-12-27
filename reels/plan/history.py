@@ -49,7 +49,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from teach_rules import FEATURES, SHAPES   # teach reels (REELS-RUNBOOK.md "The reel"): what the app generates; the learning bot's shapes
+from script_rules import FEATURES, SHAPES
 TYPES = list(FEATURES)                     # course, quiz, flashcards (agent / adaptive / overview / autopilot retired 2026-12-13)
 TOPIC_LED = set(TYPES)
 REEL_SUBJECTS = ('Math', 'Physics', 'Chemistry')
@@ -57,7 +57,7 @@ POSTED_TOPIC_DAYS, SENT_TOPIC_DAYS, RECENT_SUBJECT_DAYS = 90, 14, 3
 POSTED_ANGLE_DAYS, SENT_ANGLE_DAYS = 365, 30
 VO_SIMILARITY, HOOK_SIMILARITY, CAPTION_SIMILARITY = 0.6, 0.7, 0.6
 RECENT_PER_TYPE = 15
-# shapes: the arc a reel takes (teach_rules.SHAPES). Recorded as a "[shape] " prefix on format_summary (reel_sql.py sent).
+# shapes: the arc a reel takes (script_rules.SHAPES). Recorded as a "[shape] " prefix on format_summary (reel_sql.py sent).
 SHAPE_RE = re.compile(r'^\[([a-z-]+)\]')
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEERING, FEEDBACK = os.path.join(HERE, '..', 'steering.json'), os.path.join(HERE, '..', 'feedback.md')
