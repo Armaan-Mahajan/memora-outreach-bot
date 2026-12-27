@@ -1,0 +1,77 @@
+"""python3 -m pytest reels/sound/test_sound.py   (needs numpy, ffmpeg)"""
+import json, math, re, subprocess, sys
+import numpy as np, pytest
+from pathlib import Path
+HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
+import sound as S
+SR = S.SR; TRACKS = json.loads((HERE / 'tracks/tracks.json').read_text())
+ends = [(n, b) for n, t in TRACKS.items() for b in range(int(math.ceil(31.8 / (60 / t['bpm']))), int(37.5 / (60 / t['bpm'])) + 1)]
+
+
+def onset(x, a, b):
+    """when the biggest jump in loudness between a and b happens, in seconds"""
+    m = x.mean(1); h = SR // 500; e = np.array([np.log10((m[i:i + h] ** 2).mean() + 1e-7) for i in range(int(a * SR), int(b * SR), h)])
+    return a + (int(np.argmax(e[3:] - e[:-3])) + 3) * h / SR
+
+
+@pytest.mark.parametrize('name,beats', ends)
+def test_music_ends_on_the_card_and_joins_cleanly(name, beats):
+    end = beats * 60 / TRACKS[name]['bpm']; dur = end + 3.3; x, joints = S.music(name, end, dur)
+    assert abs(len(x) / SR - dur) < .001 and x.shape[1] == 2
+    assert abs(onset(x, end - .1, end + 1.2) - end) < .03
+    step = np.abs(np.diff(x.mean(1))); loud = np.percentile(step, 99.9)
+    for j in joints: assert step[int((j - .015) * SR):int((j - .002) * SR)].max() <= loud, f'a click at {j:.2f} s'
+    bar = 240 / TRACKS[name]['bpm']; assert all(abs(j / bar - round(j / bar)) < .002 or abs(j - end) < .001 for j in joints), 'joints sit on bar lines'
+    assert np.sqrt((x[int((end + 2.6) * SR):int((end + 3) * SR)] ** 2).mean()) < .35 * np.sqrt((x[int(8 * SR):int(20 * SR)] ** 2).mean()), 'rings out'
+
+
+def test_music_never_goes_quiet_on_the_way():
+    for name in TRACKS:
+        x, _ = S.music(name, 72 * 60 / TRACKS[name]['bpm'], 41); r = np.array([np.sqrt((x[i:i + SR // 2] ** 2).mean()) for i in range(0, int(36.5 * SR) - SR // 2, SR // 2)])
+        assert 20 * np.log10(r.min() / np.median(r)) > -9, name
+
+
+def test_loudness_agrees_with_ffmpeg(tmp_path):
+    x, _ = S.music('Orbit', 34.909, 38); x = x * .4; S.save(tmp_path / 'a.wav', x)
+    e = subprocess.run(['ffmpeg', '-hide_banner', '-i', str(tmp_path / 'a.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary:')[1]
+    assert abs(float(re.search(r'I:\s+(-?[\d.]+)', e)[1]) - S.loudness(x)) < .3 and abs(float(re.search(r'Peak:\s+(-?[\d.]+)', e)[1]) - S.true_peak(x)) < .3
+
+
+def voice(dur, seed):
+    """something with the spectrum and rhythm of speech: a buzzing tone through two formants, four syllables a second"""
+    r = np.random.default_rng(seed); t = np.arange(int(dur * SR)) / SR; f = 115 * (1 + .1 * np.sin(2 * np.pi * .7 * t + seed)); p = 2 * np.pi * np.cumsum(f) / SR; x = sum(np.sin(k * p) / k * (np.exp(-((k * 115 - 600) / 350) ** 2) + .5 * np.exp(-((k * 115 - 1700) / 500) ** 2) + .1) for k in range(1, 40))
+    return .2 * x * np.clip(np.sin(2 * np.pi * 2 * t) ** 2 + .15, 0, 1) + .002 * r.standard_normal(len(t))
+
+
+@pytest.fixture(scope='module')
+def reel(tmp_path_factory):
+    d = tmp_path_factory.mktemp('reel'); (d / 'vo').mkdir(); T = TRACKS['Rockets']; end = 34.0; at = [0.15, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34.15]; lines = []
+    for i, a in enumerate(at):
+        L = 1.75 if i == 9 else 2.9; S.save(d / f'vo/line-{i + 1}.wav', np.stack([voice(L, i)] * 2, 1) * (.4 if i % 2 else 1)); lines.append({'id': f'l{i + 1}', 'at': a, 'dur': L, 'file': f'line-{i + 1}.wav'})
+    R = {'track': 'Rockets', 'bpm': T['bpm'], 'beat': 60 / T['bpm'], 'dur': 37.0, 'end_card': end, 'payoff': 24.5, 'lines': lines, 'shots': [{'id': f's{i}', 'at': a, 'end': b} for i, (a, b) in enumerate(zip([0, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28], [3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34]))],
+         'sounds': [{'play': 'tick', 'at': 8.0, 'times': 12, 'over': 1.2, 'climb': 12}, {'play': 'clank', 'at': 15.2, 'gain': -2}, {'play': 'bell', 'at': 22, 'note': 2}, {'play': 'rise', 'at': 24.5}]}
+    (d / 'resolved.json').write_text(json.dumps(R)); return d, R
+
+
+def test_mix_is_loud_enough_clean_and_the_voice_is_on_top(reel):
+    d, R = reel; m = S.mix(R, d / 'vo'); x = m['mix']
+    assert abs(len(x) / SR - R['dur']) < .001 and x.shape[1] == 2 and np.isfinite(x).all()
+    assert abs(S.loudness(x) + 15) < 1 and S.true_peak(x) <= -1.5
+    assert all(v >= 9 for v in m['clear'].values()), m['clear']
+    lv = [20 * np.log10(np.sqrt((m['voice'][int(l['at'] * SR):int((l['at'] + l['dur']) * SR)] ** 2).mean())) for l in R['lines']]
+    assert max(lv) - min(lv) < 2.5, 'every line is said equally loud'
+
+
+def test_command_writes_the_file_and_says_what_is_wrong(reel):
+    d, R = reel; go = lambda f: subprocess.run([sys.executable, str(HERE / 'sound.py'), str(f), str(d / 'vo'), str(d / 'sound.wav')], capture_output=True, text=True)
+    p = go(d / 'resolved.json'); assert p.returncode == 0, p.stderr; assert (d / 'sound.wav').stat().st_size > 37 * SR * 4 * .99
+    for bad, words in (({'play': 'explosion', 'at': 3}, 'boom'), ({'play': 'tick', 'at': 99}, '37'), ({'play': 'tick', 'at': 3, 'gian': 2}, 'gian')):
+        (d / 'bad.json').write_text(json.dumps({**R, 'sounds': [bad]})); p = go(d / 'bad.json'); assert p.returncode == 1 and words in p.stderr and 'Traceback' not in p.stderr, p.stderr
+
+
+def test_every_effect_is_documented_and_lands_on_its_moment():
+    fx = json.loads((HERE / 'sfx/sfx.json').read_text()); assert set(fx) == {p.stem for p in (HERE / 'sfx').glob('*.flac')} and len(fx) >= 20
+    for n, d in fx.items():
+        x = S.load(HERE / f'sfx/{n}.flac'); assert d['about'] and .05 < len(x) / SR < 4.5, n
+        assert abs(20 * np.log10(np.abs(x).max())) < .6, f'{n}: peak at 0 dB'; assert np.abs(x[-int(.004 * SR):]).max() < .02 and np.abs(x[0]).max() < .2, f'{n}: starts and ends without a click'
+        e = np.array([(x[i:i + 480] ** 2).mean() for i in range(0, len(x) - 480, 240)]); top = np.argmax(e) * 240 / SR; assert abs(top - d['hit']) < d.get('slack', .06), f'{n}: loudest at {top:.2f} s, not at {d["hit"]}'
