@@ -1,0 +1,101 @@
+"""The bot does exactly what its guides say, so every command, flag, file and name in them has to exist, and the numbers and the
+order have to be Armaan's (27 December 2026): two single images, four reels with a carousel each, posted images, carousels, reels."""
+import json, os, re, shutil, subprocess, sys
+from pathlib import Path
+import pytest
+REELS = Path(__file__).parents[2]; ROOT = REELS.parent; PLAN = REELS / 'plan'; sys.path.insert(0, str(PLAN))
+from script_rules import FEATURES, SHAPES
+from tone import TONES
+from validate_plan import PLACES, SFX, TRACKS
+RUNBOOK, KIT, IMAGES, MAP, README, SKILL = ((ROOT / f).read_text() for f in ('reels/REELS-RUNBOOK.md', 'reels/KIT.md', 'RUNBOOK.md', 'reels/APP-MAP.md', 'README.md', '.claude/skills/publish-shorts/SKILL.md'))
+GUIDES = {'runbook': RUNBOOK, 'kit': KIT, 'images': IMAGES, 'map': MAP, 'readme': README}
+flat = lambda t: re.sub(r'\\\n\s*', ' ', t)
+
+
+def commands(text):
+    """(script, arguments) of every python command in a guide, its short names ($G, $U …) written out"""
+    t = flat(text); short = dict(re.findall(r'`([A-Z])` is `(python3 [^`]+)`', t))
+    for k, v in short.items(): t = re.sub(rf'\${k}\b', lambda m: v, t)
+    out = []
+    for m in re.finditer(r'python3 (?:~/ob/)?((?:reels/plan|pipeline)/[\w.]+\.py)((?: (?!\|)[^\n`|>]*)?)', t): out.append((ROOT / m[1], m[2].strip()))
+    return out
+
+
+@pytest.mark.parametrize('name', GUIDES)
+def test_every_command_exists_with_its_flags(name):
+    seen = commands(GUIDES[name]); assert seen or name in ('kit', 'map', 'readme')
+    for script, args in seen:
+        assert script.exists(), script; src = script.read_text(); word = args.split()[0] if args.split() else ''
+        if re.fullmatch(r'[a-z]+(-[a-z]+)*', word) and script.name not in ('assign.py', 'checks.py'): assert re.search(rf"['\"]{word}['\"]", src), f'{script.name} has no command "{word}"'
+        for flag in re.findall(r'(?<![\w-])--[a-z][a-z-]+', args): assert flag in src or f"'{flag[2:]}'" in src, f'{script.name} has no {flag} ({args[:80]})'
+
+
+def test_the_phases_and_files_the_runbook_names_exist():
+    sh = (REELS / 'plan.sh').read_text(); phases = set(re.findall(r'^#   bash reels/plan\.sh (\w+)', sh, re.M)); assert phases == {'prepare', 'validate', 'record', 'voice', 'check', 'draw', 'finish', 'status'}
+    for name, t in GUIDES.items():
+        for p in re.findall(r'plan\.sh (\w+)', t): assert p in phases | {'does'}, f'{name}: plan.sh {p}'
+        for f in re.findall(r'(?<![\w/.~$>-])((?:reels|pipeline|post-templates|claude-knowledge|docs)/[\w./-]+\.\w+)', t): assert (ROOT / f).exists() or '<' in f, f'{name}: {f}'
+    assert phases <= set(re.findall(r'plan\.sh (\w+)', RUNBOOK))
+
+
+def test_what_a_day_makes():
+    assert re.search(r'\*\*2 single images\*\*', RUNBOOK) and re.search(r'\*\*4 reels\*\*', RUNBOOK) and re.search(r'\*\*4 carousels\*\*', RUNBOOK) and json.loads((REELS / 'config.json').read_text())['daily_reels'] == 4
+    assert 'posts 1 and 2' in IMAGES and '35 to 40 s' in RUNBOOK and 'Jack John' in RUNBOOK and 'Jack John' in KIT
+
+
+def test_instagram_goes_images_carousels_reels():
+    order = re.search(r'(?i)in this order: \*\*single images, then carousels, then reels\*\*', RUNBOOK); assert order
+    a, b, c = (RUNBOOK.index(h) for h in ('#### 1. The single images', '#### 2. The carousels', '#### 3. The reels')); assert RUNBOOK.index('### Post to Instagram') < a < b < c
+    assert '--kind carousel' in RUNBOOK[b:c] and 'put-photos' in RUNBOOK[b:c] and 'start-photos-sql' in RUNBOOK[b:c] and 'reserve-draft-sql' in RUNBOOK[a:b] and '--cover' in RUNBOOK[c:]
+
+
+GONE = ['Clyde', 'deadpan', 'Reel.tsx', 'lint_reel', 'teach_rules', 'resolve_plan', 'thumb_check', 'thumbnail.jpg', 'recent_by_type', '--skip-topics', 'run.sh', 'r1-orbit-falling', 'TeachReel', 'sync_teach', 'Second Derivative',
+        '78–100', '78-100', 'matter-of-fact', 'learnt it from Memora', 'learning bot (memora-teaching-bot)']
+
+
+def test_nothing_of_the_old_run_is_left():
+    for name, t in GUIDES.items():
+        for g in GONE: assert g.lower() not in t.lower(), f'{name} still says "{g}"'
+    assert 'posts 4–5' not in IMAGES and '2 slideshows' not in RUNBOOK + IMAGES
+    for t in (RUNBOOK, SKILL, README): assert 'both bots' not in t and 'both Memora bots' not in t
+
+
+def names(heading):
+    """the `names` in the table or list under a heading of the kit guide"""
+    m = re.search(rf'^#+ {heading}[^\n]*\n(.*?)(?=^#+ |\Z)', KIT, re.S | re.M); assert m, heading; return m[1]
+
+
+def test_the_kit_guide_lists_what_there_is():
+    src = lambda f: (REELS / 'remotion/src/scene' / f).read_text()
+    assert set(re.findall(r'^\| `([a-z]+)`', names('Places'), re.M)) == set(PLACES)
+    assert set(re.findall(r'^\| `([a-z]+)`', names('Sounds'), re.M)) | set(re.findall(r', `([a-z]+)`', names('Sounds'))) >= set(SFX)
+    calls = set(re.findall(r'^  (?:/\*\*.*?\*/\s+)?([a-z]+)\(', re.search(r'interface Draw \{(.*?)\n\}', src('types.ts'), re.S)[1], re.M | re.S)); said = set(re.findall(r'`g\.([a-z]+)', KIT)); assert calls <= said, calls - said; assert said <= calls, said - calls
+    props = set(re.findall(r'^export const ([a-z]+) = \(g: Draw', src('props.ts'), re.M)); told = names('Ready-made things'); assert all(f'`{p}' in told for p in props), [p for p in props if f'`{p}' not in told]
+    look = src('look.ts'); mats = set(re.findall(r"'([a-z]+)'", re.search(r'export type Mat = ([^;]+);', src('types.ts'))[1])); colors = set(re.findall(r'(\w+): \'#', re.search(r'COLORS = \{(.*?)\}', look, re.S)[1])); M = names('Materials and colors')
+    assert all(f'`{m}`' in M for m in mats) and all(f'`{c}`' in M for c in colors), [c for c in colors if f'`{c}`' not in M]
+    for x in (*TRACKS, *SHAPES, *FEATURES, *TONES): assert x in KIT, x
+
+
+def test_the_kit_guides_example_is_a_plan_the_checks_know():
+    p = json.loads(re.sub(r'\s+//[^\n]*', '', re.search(r'```json\n(\{\n "slug".*?)```', KIT, re.S)[1])); real = json.loads((REELS / 'examples/r1-twisted-tower/plan.json').read_text())
+    assert set(p) >= set(real) and set(p) - set(real) <= {'guess', 'app'} and p['vo']['voice'] == 'Jack John'
+    for k in ('shots', 'sounds', 'carousel'): assert p[k] and all(isinstance(x, dict) for x in p[k])
+
+
+def test_the_kit_guides_scene_draws():
+    """the worked snippets are real code: they pass the scene check and draw every moment of a made-up reel"""
+    code = re.findall(r'```ts\n(.*?)```', KIT, re.S); whole = [c for c in code if 'export const scene' in c]; assert len(whole) == 1
+    said = {'hook': 'When you throw a ball it falls', 'why': 'That is because gravity pulls it down', 'end': 'To learn more, sign up today.'}; at = {'hook': .15, 'why': 3.1, 'end': 6.3}
+    lines = [{'id': k, 'at': at[k], 'dur': 2.5, 'text': t, 'words': [{'w': w, 's': at[k] + i * .3, 'e': at[k] + i * .3 + .25} for i, w in enumerate(t.split())]} for k, t in said.items()]; shots = [{'id': 'throw', 'place': 'field', 'at': 0, 'end': 3}, {'id': 'pull', 'place': 'field', 'at': 3, 'end': 9}]
+    d = REELS / f'remotion/src/reels/r9-guide-{os.getpid()}'; d.mkdir(parents=True)       # in the kit's own folder, where '../../scene' is; git ignores it
+    try:
+        (d / 'scene.ts').write_text(whole[0]); (d / 'data.json').write_text(json.dumps({'reach': 2.4, 'height': 3})); (d / 'resolved.json').write_text(json.dumps({'slug': d.name, 'kind': 'line', 'dur': 9, 'bpm': 110, 'end_card': 6, 'lines': lines, 'shots': shots}))
+        p = subprocess.run([sys.executable, str(REELS / 'remotion/tools/lint_scene.py'), str(d)], capture_output=True, text=True); assert p.returncode == 0, p.stdout
+        if not (REELS / 'remotion/node_modules/esbuild').exists(): pytest.skip('npm ci has not run in reels/remotion')
+        js = "const m = await import('./tools/scene.mjs'), { scene, R, kit } = await m.load(process.argv[1]); console.log(JSON.stringify(R.shots.map(s => m.dry(kit, scene, R, s.id, 3).inside)))"
+        p = subprocess.run(['node', '--input-type=module', '-e', js, d.name], cwd=REELS / 'remotion', capture_output=True, text=True); assert p.returncode == 0, p.stderr[-600:]; assert min(json.loads(p.stdout)) > .5
+    finally: shutil.rmtree(d, ignore_errors=True)
+
+
+def test_the_carousels_wait_for_the_database_change_without_stopping_the_run():
+    assert '2026-12-one-bot.sql' in RUNBOOK and re.search(r'reels only', RUNBOOK) and '.zip' in RUNBOOK

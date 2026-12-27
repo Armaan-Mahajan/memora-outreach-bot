@@ -25,7 +25,9 @@ class Day:
         if kind == 'app': (d / 'capture.json').write_text(json.dumps({**CAPTURE, 'name': slug})); (d / 'content').mkdir(); (d / 'content/flashcards.json').write_text(json.dumps(PACK))
         return d
 
-    def __call__(self, *a, **env): r = subprocess.run(['bash', str(self.root / 'plan.sh'), *a], capture_output=True, text=True, env={**self.env, **env}, timeout=170); return r.returncode, r.stdout + r.stderr
+    def __call__(self, *a, **env):
+        E = {**self.env, **env}; a[0] == 'prepare' or E.pop('MEMORA_WEB', None)       # only prepare is told where the app's repository is: record finds it by itself
+        r = subprocess.run(['bash', str(self.root / 'plan.sh'), *a], capture_output=True, text=True, env=E, timeout=170); return r.returncode, r.stdout + r.stderr
 
     def calls(self, word): return [l for l in (self.tmp / 'calls.txt').read_text().splitlines() if word in l]
 

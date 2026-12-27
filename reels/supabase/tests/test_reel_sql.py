@@ -78,3 +78,18 @@ def test_a_verdict_with_something_missing_is_not_printed(tmp_path, change, says)
 
 def test_without_the_summary_the_carousel_has_no_alt_texts(tmp_path):
     p = judged(tmp_path, {'approved': [said(1)]}, 'gone.json'); assert p.returncode == 0 and 'no alt texts' in p.stderr and 'alt_text' not in p.stdout
+
+
+def test_the_runbooks_own_selects_feed_the_picker(db, tmp_path):
+    """stage 3 as the bot does it: the three SELECTs as they stand in the runbook, their answers saved, history.py assign on them"""
+    book = RUNBOOK.read_text(encoding='utf-8'); stage = book[book.index('### 3. Today'):book.index('### 4. ')]; selects = re.findall(r'```sql\n(.*?);\n```', stage, re.S); names = re.findall(r'as `~/reels-run/history/(\w+)\.json`', stage)
+    assert len(selects) == 3 and names == ['reels', 'teaching', 'drafts']; sent(db, tmp_path); topics = json.loads((PLAN.parents[1] / 'topics.json').read_text())['topics']; reel = [t for t in topics if t.get('reel')]; first = reel[0]
+    db.run(f"update public.outreach_reels set run_date = current_date, topic = '{first['slug']}' where reel_no = 1; insert into public.outreach_reels (run_date, reel_no, file_name, slug, reel_type, topic, vo_text, status, created_at) values (current_date - 200, 9, 'x.mp4', 'old', 'agent', 'old-one', 'An old script', 'rejected', now() - interval '200 days')")
+    try:
+        for q, n in zip(selects, names):
+            rows = db.json(f'select coalesce(json_agg(t), \'[]\'::json) from ({q}) t'); (tmp_path / f'{n}.json').write_text(json.dumps(rows))
+        got = {r['slug']: r for r in json.loads((tmp_path / 'reels.json').read_text())}; assert got['r1-x']['vo_text'] == SUMMARY['reels'][0]['script'] and got['r1-x']['track'] == 'Orbit' and got['old']['vo_text'] is None
+        a = [sys.executable, str(PLAN / 'history.py'), 'assign', *(x for n in names for x in (f'--{n}', str(tmp_path / f'{n}.json'))), '--topics', str(PLAN.parents[1] / 'topics.json'), '--date', '2031-02-04']
+        p = subprocess.run(a, capture_output=True, text=True); assert p.returncode == 0, p.stderr + p.stdout[-600:]; day = json.loads(p.stdout)
+        assert [r['kind'] for r in day['reels']] == ['line', 'app', 'line', 'app'] and len({r['topic']['slug'] for r in day['reels']}) == 4 and not day['problems']; assert day['recent']
+    finally: db.run('truncate public.outreach_reels')

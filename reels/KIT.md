@@ -1,248 +1,310 @@
-# KIT — writing a teach reel
+# KIT: how a reel is written and drawn
 
-Every outreach reel is a teach reel (REELS-RUNBOOK.md "The reel"): hook → ask Memora → the app generates → turn → teach →
-outro. The hook and the teach part use the learning bot's kit (`../../teach`, a copy of memora-teaching-bot's kit kept in
-step by `remotion/tools/sync_teach.sh`); the app part is the real recording. `reels/examples/r1-orbit-falling/` is a
-complete example of every file below.
-
-A planned reel is a folder `~/reels-run/plans/<slug>/`:
+One reel is one folder, `~/reels-run/plans/<slug>/`:
 
 | File | What it is |
 |---|---|
-| `plan.json` | feature, topic, shape, title block, length, timeline, voiceover |
-| `compute.py` → `data.json` | every number and every path or shape the teach part shows, computed and asserted (see Accuracy) |
-| `capture.json` | the recording script the runner plays against the demo app (APP-MAP.md has the pages and selectors) |
-| `content/*.json` | what the app "generates" on camera: `course.json`, `quiz.json` or `flashcards.json`, matching `feature` |
-| `Reel.tsx` (+ any `./*.tsx`) | the reel's own Remotion code: `<TeachReel>` around a 3D teach scene and the app windows |
+| `compute.py` | works out every number and shape, asserts each claim, writes `data.json` next to itself |
+| `plan.json` | the script, the shots, the sounds, the cover, the carousel (and the app window) |
+| `scene.ts` | how each shot looks: a camera and a `draw` function per shot |
+| `capture.json`, `content/` | app reels only: what is recorded in the demo app, and what the app "makes" there |
 
-`plan.sh validate <slug>` runs `compute.py` and checks all of it offline in seconds. Run it after every edit.
+**Read both examples before writing your first reel**: `reels/examples/r1-twisted-tower/` (a `line` reel) and
+`reels/examples/r2-falling-astronauts/` (an `app` reel). They pass every check. Learn how they are built, then make something that
+looks nothing like them.
 
-## plan.json
+Work in this order: find the one surprising thing about the topic, and what the viewer has to *see* to get it. Write the script. Check
+the numbers in `compute.py`. Give every sentence a picture. Then write the scene.
+
+## The script
+You are explaining something interesting out loud to a friend who is 15. They hear it once, while pictures move. So:
+
+- **Full, simple sentences.** 20 words at most, 7 to 14 on average. One idea in each. Nothing clipped, no fragments, no echoes.
+- **Everyday words.** A word of four or more syllables, or eleven or more letters, goes in `plan.terms` with the line that explains it,
+  the line it comes up in or the one right after. Two in a reel is a lot. If the word isn't the point, use a simpler one.
+- **9 to 15 lines, 96 to 110 words** in total, last line included. Aim for about 102: Jack John says 3.2 words a second.
+- **Line 1 is the claim**: what is surprising, said straight out, 13 words at most, no question. The first picture already shows it.
+- **Say what you see.** Each line is about the picture that is on while it's said.
+- **One line is the answer** (`payoff`). It shares a key word with line 1, so the end closes what the start opened. Put it in the
+  second half. The music and the picture give it a hit of its own.
+- **Memora comes up once.** In a `line` reel, one line says exactly "If you used Memora, you'd know that …" and finishes with at least
+  four words of real answer (it can be the payoff line). In an `app` reel, the line over the window says what the app is doing.
+- **The last line is always** "To learn more, sign up today."
+- Every number said is in `data.json` ("ninety percent" = 90 or 0.9, "a third" = 0.333).
+- American spelling. `[pause]` or `[short pause]` may stand inside a line; no other tags, no dashes, no colons.
+
+| Instead of | Say |
+|---|---|
+| "Same curve, same waist." | "Both towers get thinner in the middle." |
+| "No glue. No nails. Just sticks." | "The sticks hold each other up, so it needs no glue." |
+| "The kicker? It never lands." | "The ball keeps falling, but it never reaches the ground." |
+| "Angular momentum is conserved." | "When she pulls her arms in, she has to spin faster." |
+| "Not magic. Physics." | say what happens, and leave this out |
+| "Here's where it gets interesting." | go straight to the interesting thing |
+
+Read it out loud before you check it. If you wouldn't say a sentence to someone sitting next to you, rewrite it. `validate` refuses
+contrast framing ("not just X, but Y"), set-ups ("here's the thing"), presenter filler, buzzwords, slogans and claims about how
+useful the app is. When it flags a line, say the whole thing another way. A synonym for the flagged word has the same problem.
+
+**The story shapes** (`shape`, from the assignment):
+
+| Shape | How it goes |
+|---|---|
+| `puzzle` | the strange thing; line 2, 3 or 4 asks the question out loud ("So why does it stay up?"); the pictures work it out; the answer |
+| `build-up` | start with something anyone could make or do, change one thing at a time, end at the surprising result |
+| `wrong-guess` | say what most people would guess, in the first half (`"guess"` in the plan names that line); show why it fails; what is true |
+| `picture-first` | start with the finished, strange picture; take it apart until it makes sense; put it back together |
+| `backwards` | start with how it ends, go back to the start, and follow it forward to the end |
+
+`tone` is one of `conversational` (the usual one), `curious` (strange things, big questions) and `warm` (people, animals, everyday life).
+
+## The plan
 ```json
 {
- "slug": "r1-orbit-falling",               // = folder name; starts with the assigned reel number r<n>-
- "feature": "course",                      // course | quiz | flashcards (the assigned one)
- "shape": "build-up",                      // the assigned shape (see Shapes)
- "topic": {"slug": "<assigned topic slug>", "topic": "Orbits: falling, not floating", "subject": "Physics", "level": "upper"},
- "seconds": [38, 45],                      // inside 35-45; the final length must land inside
- "kicker": "Orbits",                       // the title block: a small caps topic word,
- "title": "Orbit is *falling*",            //   a claim (never a question; *word* is the highlight),
- "subtitle": "you just keep missing the ground",   // an italic line under it,
- "reveal": "Falling, *forever*",           //   and what the title becomes at the payoff (optional)
- "timeline": [
-  {"id": "hook",  "kind": "scene", "dur": "fit", "min": 3},       // "fit": as long as its lines need (+0.6 s), at least min
-  {"id": "ask",   "kind": "footage", "from": "rec_start", "to": "card_open", "max": 7},   // the app generating; max = at most 7 s
-  {"id": "turn",  "kind": "footage", "from": "card_open", "to": "rec_end"},               // one thing from what it generated
-  {"id": "teach", "kind": "scene", "dur": "fit"},                 // the lesson; more teach_… scenes may follow
-  {"id": "outro", "kind": "scene", "dur": 3}
+ "slug": "r1-twisted-tower",                 // the folder's name: the assignment's slug_prefix and a short name
+ "kind": "line", "shape": "build-up", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Rockets, Daybreak)
+ "topic": {"slug": "hyperboloid-tower", "topic": "A curved tower made of straight sticks", "subject": "Math", "level": "high school"},
+ "hook": "Curved tower, *straight* sticks",  // the cover's title: 42 letters at most, three to five words, no question, the key word in *stars*
+ "payoff": "name",                           // the line that gives the answer
+ "terms": {"hyperboloid": "name"},           // hard word -> the line that explains it
+ "vo": {"voice": "Jack John", "tone": "conversational", "lines": [
+  {"id": "hook", "text": "This tower looks curved, but every stick in it is *straight*."},
+  {"id": "build", "text": "You can build one from two rings and some *sticks*."}
+ ]},
+ "shots": [
+  {"id": "tower", "on": "hook", "place": "bay"},                      // starts with a line
+  {"id": "one", "on": "hook", "word": "every", "place": "bay"},       // or on a word of it ("n": 2 = the second time it is said)
+  {"id": "rings", "on": "build", "place": "desk"}
  ],
- "thumbnail": {"seg": "hook", "at": 0.5},  // the cover: a hook or teach frame (see Thumbnail)
- "beats": [{"ev": "click:card", "region": "WIDE"}],   // optional camera framing for the footage (see Beats)
- "vo": {"voice": "Clyde", "tone": "matter-of-fact", "lines": [
-   {"id": "hook",   "text": "Astronauts in orbit aren't floating. They're falling, the whole time.", "at": "seg:hook+0.3", "shows": "…"},
-   {"id": "ask",    "text": "So I asked Memora to teach me orbits.", "at": "seg:ask+0.2", "shows": "…"},
-   {"id": "turn",   "text": "Now that I've learnt it from Memora, let me take you through it.", "at": "seg:turn+0.1", "shows": "…"},
-   {"id": "gravity","text": "Up at the space station, gravity is still about ninety percent as strong.", "at": "seg:teach+0.3", "shows": "…"},
-   {"id": "cannon", "text": "Picture a cannon on a mountain that high, firing sideways.", "at": "next", "shows": "…"},
-   {"id": "payoff", "text": "So it's falling, and it never lands. That's an orbit.", "at": "next", "shows": "…"}
-   // "id": required, lowercase, unique: the scene times itself by it (B.line('cannon')).
-   // "at": "seg:<id>+s" (seconds into a segment), "ev:<anchor>" (a recording moment), or "next" (0.15 s after the line before)
-   // "shows" (required): what is on screen while the line is spoken, specifically (see Narrate the screen)
- ]}
+ "sounds": [
+  {"play": "ting", "on": "hook", "word": "straight"},
+  {"play": "tick", "on": "build", "word": "from", "times": 20, "over": 1.3, "climb": 7}
+ ],
+ "cover": {"shot": "one", "at": 0.85, "alt": "A white tower made of thin sticks stands in a bay at sunset. One stick glows yellow."},
+ "carousel": [
+  {"shot": "tower", "at": 0.6, "title": "Every stick in it is straight", "text": "The tower gets thinner in the middle, but nobody bent anything to build it.", "alt": "The whole tower at sunset, wide at both ends and thin in the middle."},
+  {"shot": "rings", "at": 0.8, "title": "What to remember", "recap": ["Straight sticks can make a curved tower", "Turning a ring makes the middle thinner", "The shape is called a hyperboloid"], "alt": "The model on the desk, with three lines to remember."}
+ ]
 }
 ```
-`validate` (plan/teach_rules.py) holds the reel to the format:
-- the timeline is `hook`, optional `ask_…` scenes, `ask` (footage), `turn` (footage), one or more `teach…` scenes, `outro`;
-- line 1 is in the hook and is a claim, not a question; the title is a claim too;
-- an `ask` line asks Memora in the first person ("I asked Memora…"), and the `turn` line names Memora;
-- the line with id `payoff` is in the teach part and calls back to line 1 or the title (shares its key words);
-- every number said outside the ask and turn lines is in `data.json` and in `content/` (spelled-out numbers count);
-- 5-20 lines, ≤ 1000 characters, 35-45 s; the shape's own check (see Shapes).
+(The comments are for you; the real file has none. It also needs 9 to 15 lines, 8 to 16 shots, 4 or more sounds and 4 to 7 slides.)
 
-**Anchors** name a moment in the recording: `rec_start`, `rec_end`, any `mark` you put on a capture step, or `click:<as>`;
-then optional `#n` (n-th occurrence) and `+s`/`-s`. `resolve_plan.py` lists the known anchors when one is wrong.
-**`max`** caps a footage segment's length: a longer slice plays faster to fit (frames dropped, up to 6×; beyond that `check`
-fails: record that stretch faster with `speed` instead). The app part is a bridge: keep `ask` + `turn` to about 12-16 s.
+- **`lines`**: one sentence each. Words in `*stars*` are key words: amber in the captions. One per line, the word that matters.
+- **`shots`**: 8 to 16, in the order they are said, in at least two places. The first starts with line 1. No shot stays for more than 18
+  words (about 6 s), and most should be shorter: a line with two ideas in it gets two pictures. The payoff line has a shot of its own.
+  The last line has none: the end card comes over the last picture. The cut lands on the beat just before the word, by itself.
+- **`sounds`**: at least 4, made by what is *in the picture* (see "Sounds").
+- `app`: only in app reels (see "App reels").
+
+`plan.sh validate` checks all of it. When it says a line has a problem, change the line; when it says a shot stays too long, add a picture.
 
 ## Accuracy: compute.py
-`compute.py` (plain Python 3, standard library only) works out every number the reel says or shows and every path, curve or
-shape the teach scene draws, **asserts each claim** (`sys.exit` with the claim on failure) and writes `data.json` next to
-itself. `plan.sh validate` runs it first; a failed assert stops the plan. The scene imports `./data.json` and draws from it;
-it never hard-codes a number, a coordinate list or a label with a number in it. Round the way the voice says it ("about
-ninety percent" → assert `round(x, -1) == 90`) and keep the exact value beside it. Write each claim as one line in
+`compute.py` (plain Python 3, standard library only) works out every number the reel says or shows and every path, curve or shape the scene
+draws, **asserts each claim**, and writes `data.json` next to itself. `validate` runs it first; a failed assert stops the plan. The scene
+imports `./data.json` and draws from it. It never holds a number that is a fact, or a label with a number in it. Round the way the voice says it
+("about ninety percent": assert that it rounds to 90) and keep the exact value beside it. Write each checked claim as a line in
 `data["claims"]`, so the fact-check subagent can read what was checked.
 
-**Narrate the screen.** Every voice line is about what the viewer sees **while it's spoken**: in the app part, the thing
-just typed, the outline that just appeared, the card that just flipped; in the teach part, the shape that just moved, the
-number that just appeared, said specifically ("it split photosynthesis into nine lessons", not
-"it builds a whole course"). Never a line about how useful the app is, how the viewer will feel, or what it "helps you" do.
-Each line's `"shows"` says what's on screen then; `check` renders a frame 60% through every line (`line-<n>.jpg`, `lines.jpg`)
-and lists them beside the `shows` (`lines.txt`). In stage 6 each frame must show what its line and `shows` say.
+Draw the physics as it is: a thrown ball follows its real curve, a pendulum its real swing, a gear its real ratio. If something is not
+to scale on purpose (the distance of the Moon), don't let a line or a label claim that it is.
 
-**How it should sound.** Said, not written: one student who knows the app cold, showing another something on their laptop.
-Mostly short sentences, some very short ("Wait.", "Nine lessons."), the odd longer one; contractions; first person where
-it fits; plain words. Aim for a median of about five words a sentence, with half the sentences five words or fewer and the
-longest under twenty. Read every line out loud. `validate` runs `plan/voice_lint.py` on the lines (and the hook) and refuses what makes a script read as
-LLM-made:
-- contrast framing: "not just X", "it's not X, it's Y";
-- set-ups and reveals: "here's the thing", "the best part?", "the result? …", "honestly?", "but wait", "get this";
-- stock openers and presenter filler: "ever wondered", "did you know", "let's dive in", "let's break it down";
-- buzzwords and ad copy: unlock, game-changer, level up, seamless, effortless, "study smarter", "whether you're…", "no more…";
-- benefit claims instead of the screen: "saves you hours", "makes studying easier", "helps you remember", "so you can", "in seconds", "instantly";
-- slogan triplets ("Fast, simple, free.") and slogan fragments ("One prompt. A whole course.");
-- dashes and colons in spoken lines (two sentences instead), more than one "!";
-- even rhythm: six or more sentences all about the same length, or none of 4 words or fewer.
-When it flags a line, rewrite the line the way you'd say it; a synonym for the flagged word is the same habit.
+## The scene
+`scene.ts` exports `scene`: for every shot id in the plan, a camera and a `draw`. This one is complete:
+```ts
+import { type Draw, type S, type Scene, type V3, add, orbit, out3, person, prog } from '../../scene';
+import data from './data.json';
 
-**Attitude.** Deadpan and knowledgeable: the friend who has seen every study hack, knows exactly what this app does, and
-says the impressive part as if it were routine. Calm and certain, never gushing; the surprise comes from what's on screen,
-not the voice. Dry rather than sarcastic, and quietly unimpressed by the situation: exam season, cramming, the textbook,
-the syllabus, making flashcards by hand, rereading the same page, study-hack hype. What that sounds like:
-- **Ask, then answer flat.** A real question, then the answer in one to three words, no build-up: "How many lessons?
-  Nine." / "Which ones did it bring back? The two I got wrong."
-- **Understate.** Say what just happened on screen in the plainest words available and stop. No "insane", no "crazy",
-  no "mind-blowing".
-- **Use the exact numbers.** Read out the real numbers on screen, one at a time, instead of "loads" or "a whole course":
-  "Twelve cards. Three due today. One I keep missing."
-- **One exact detail.** Name the specific thing on screen (the term, the question, the score), not a summary of it.
-- **Let the app act.** A dry line can treat the app as if it did it on purpose: "It retired the cards I already knew.
-  Finally, something with standards."
-- **Pause before the flat answer**, not after the joke: `[short pause]` on the answer line is usually enough.
+const { reach: R, height: H } = data;
+/** where the ball is, from 0 (it leaves the hand) to 1 (it lands): the same curve in every shot */
+const at = (k: number): V3 => [-1.1 + R * k, .2 + H * 1.5 * (1 - k * k), 0];
+const path = (k: number) => Array.from({ length: 24 }, (_, i) => at(k * i / 23));
+const cliff = (g: Draw) => { g.box([-3, H / 2, 0], [2.6, H, 2.6], 'stone'); person(g, { at: [-2.3, H, 0], size: .42 }, { shirt: 'orange', arms: [10, 80] }); };
 
-A few lines it fits:
-- "Nine lessons on photosynthesis. My textbook gave it two pages and a diagram."
-- "Twelve cards. That's twelve more than I was going to make."
-- "It marked me wrong. Fair enough."
-- "I could write these out by hand. I could also not."
-- "It's free. Sign up, or keep rereading the same page."
-- "I typed one line. It came back with nine lessons."
-- "Rereading your notes for the fourth time. Bold strategy."
-- "It retired the cards I already knew. Finally, something with standards."
-Limits, because the audience is 13–18 and every word goes out on Memora's account:
-- **Two or three dry lines a reel**, and the hook can be one. The rest narrates the screen plainly, and the dry lines must
-  narrate it too (the thing on screen is what they're dry about).
-- **Tease the habit, never the person.** "Bold strategy" about rereading is fine; mocking the viewer, a person, a teacher,
-  a school, an exam board or another product is not (no names, no brands).
-  Never mean, no swearing, no slurs, nothing about bodies, money worries or mental health.
-- **Cynical about the grind, never about learning**: no "school is pointless", no "you'll fail anyway", no hopelessness.
-- **Jokes don't make claims.** Nothing about what Memora does beyond what's on screen, and no invented facts or numbers
-  (the textbook line is a shrug, not a statistic). The content rules below still apply word for word.
-- In the teach part the dryness is about the idea, never the facts: understate the surprising result and let the picture
-  do the work. The voice ends on the payoff; the sign-up line is on the end card.
+export const scene: Scene = {
+  // the ball leaves the hand on the word "throw" and draws its path behind it
+  throw: { blur: 3, cam: orbit({ look: [[-1.4, 3.4, 0], [-.7, 3, 0]], size: [6.4, 5.2], az: [116, 80], el: [-3, -5], fov: 44 }),
+    draw: (g, s) => { cliff(g); const k = prog(s.said('throw'), .1, 1); g.ball(at(k), .24, 'plastic red'); g.trace(path(k), { color: '#ffd84a', width: 8 }); } },
+  // close to it, half way down: what pulls on it
+  pull: { cam: orbit({ look: [add(at(.5), [0, -.5, 0]), add(at(.62), [0, -.5, 0])], size: [2.6, 2.1], az: [70, 98], el: [-9, -5], fov: 44 }),
+    draw: (g, s) => { cliff(g); const p = at(.5 + .12 * s.k), k = out3(s.on('gravity', .5)); g.ball(p, .24, 'plastic red'); g.trace(path(.5 + .12 * s.k), { color: '#ffd84a', width: 8 });
+      if (k > 0) { g.arrow(add(p, [0, -.34, 0]), add(p, [0, -.36 - 1.1 * k, 0]), .06, 'glow amber'); g.label('gravity', add(p, [0, -.9, 0]), { side: 'right', k }); } } },
+};
+```
+Everything is worked out from the moment `s`, never remembered from the frame before: frames are drawn out of order. So no
+`Math.random` (use `rand(i, seed)`), no dates, no timers, no network. A scene imports `'../../scene'`, `./data.json` and its own `./files`.
+Sizes: y is up, the ground or table top is y = 0, the subject stands at the origin and is about 6 units tall.
 
-**Tone.** One tone for the entire reel. The voiceover is spoken as one take, and the plan names its tone once, as
-`vo.tone`: `matter-of-fact` (the default), `deadpan`, `dry` or `flat`. The voice is told it once, at the start of the
-take, and keeps it for every line; the dryness comes from the words, not from changing how a line is said. So no line
-carries its own delivery tag (`[sarcastic]`, `[deadpan]`, `[sighs]` … in a line are refused by `validate`); the only tags
-allowed inside a line are `[pause]` and `[short pause]`, for the beat before a flat answer. Pick the tone that suits the
-whole script, say which in the report, and if Armaan hears the tone overacted, change `vo.tone` and re-voice
-(`plan.sh voice <slug>`). Tags are never shown or counted: captions, timing, word counts and the history drop them.
+**The moment, `s`:**
 
-**Shapes.** `history.py assign` gives each reel a shape (least recently used first, none repeated on a day) and a fallback
-`shape_alt`. They are the learning bot's shapes, and they shape the **teach** part; hook, ask and turn stay as above.
+| | |
+|---|---|
+| `s.t`, `s.k`, `s.dur` | seconds since the shot began; 0 to 1 through the shot; how long it lasts |
+| `s.said('word')` | seconds since the voice began that word, below 0 before it. Any word of the script; `s.said('word', 2)` is the second time it is said |
+| `s.on('word', .4)` | 0 to 1 over 0.4 s from that word (`s.on('word', .4, out3, 2)`: eased, the second time): for things that appear, grow or turn |
+| `s.line('id')` | seconds since a line began |
+| `s.beat`, `s.T` | beats of the music, seconds, both since the reel began |
 
-| shape | the arc of the teach part | `validate` checks |
-|---|---|---|
-| `puzzle` | Pose the question the picture answers, then let the picture answer it. | the first or second teach line ends with "?" |
-| `build-up` | Build the idea in small steps, each one a change on screen, to the payoff. | — |
-| `wrong-guess` | Say the tempting wrong answer first, show why it fails, then the right one. | a teach line in the first half marks it `~wrong~` |
-| `picture-first` | Show the picture almost alone first, then explain what you just saw. | the first two teach lines ≤ 12 words together |
-| `backwards` | Start from the result and work back to why. | — |
+Things should happen **on the word that names them**. Time them with `s.said` and `s.on`; use `s.k` for slow moves that last the whole shot. The
+real voice may be a little faster or slower than you expect, so never build on `s.t` reaching a certain value late in a shot.
 
-**Voice**: 5-20 lines, ≤ 1000 characters, every line with an `id`. **Budget 2.4 words per second** (the roster voices on
-eleven_v4 measure 2.4-2.6); `validate` prints each line's estimate and refuses a script that leaves under ~6 s of the reel
-without words (the app's own moments and the outro need them): at 35-45 s that is about **70-90 words in all**, so the
-teach part gets one idea and the few lines that land it. Time the teach lines with `"next"` and the teach scene grows
-to fit them (`"dur": "fit"`), so the picture and the voice never fight over length.
+**The camera** always moves. Every number can be a pair `[from, to]`:
+- `orbit({look, size, az, el, fov, roll})` looks at the point `look` from around it. `size`: how many units tall the part of the picture is that
+  no words cover (bigger = further away). `az`: the side in degrees (90 is the front, with +x to the right), `el`: the height in degrees. `fov` 20 is flat,
+  34 usual, 60 dramatic.
+- `top({look, size, spin})`: straight down, flat like a drawing. For circles, maps, angles, paths.
+- `rail({from, to})` goes straight from one camera to another; `blend(a, b, k)` swings between two. Or write your own:
+  `cam: s => ({ pos: […], look: […], fov: 60 })`.
+- `blur: 3` (up to 5) on a shot smooths things that move fast. It makes the shot that many times slower to draw: only where it shows.
 
-**Thumbnail**: one frame is the Instagram cover **and** the YouTube Shorts thumbnail: the **payoff picture** with the title
-block, exactly as the hook shows it (the hook is the teach scene frozen at `show`), plus a "Made with Memora" chip.
-`"thumbnail": {"seg": "hook", "at": 0.5}` is the usual pick; a `teach…` frame is allowed when a moment there says more
-(`validate` refuses footage frames). `check` renders it at 1080×1920 without captions (`thumbnail.jpg`).
-- Make the payoff picture worth a cover: the whole idea in one frame (the orbit closed and glowing, the shape complete,
-  the arrows that explain it), big, high-contrast, not an empty stage or a half-built shape.
-- Instagram's grid crops the cover to **3:4** (y 240–1680): keep text between y 260 and 1660 (`plan/thumb_check.py`).
-- In stage 6, look at `thumbnail.jpg` and `thumbnail-grid.jpg`: title readable at grid size, the picture readable on its own.
+**What you draw with:**
 
-**Beats** (optional): the automatic camera frames typing (a read-zoom on the field, released 0.7 s after the typing ends unless
-another shot takes over), the Agent flow, and results pages. In the Agent flow the outline and the build are framed as the
-**whole dialog** (every node in view), and a course is shown **full-page**; it zooms in only for a flashcard or quiz used
-inside a lesson — clicks whose `as` contains `card`, `flip`, `quiz`, `option`, `answer`, `check` or `mcq` — and goes back to
-full-page 1.6 s after the last one. Held shots are perfectly still (no slow push-in). Everything else stays wide; add a beat to frame something it
-wouldn't (a results panel, a chart, a card). `region` is one of:
-- `"box"` — **preferred**: the element the event recorded. Clicks record their target; for any other moment put `"mark"` and
-  `"box": <target>` on the capture step (e.g. `{"do":"wait","for":{"text":"Review Complete"},"mark":"results_open","box":{"css":"…"}}`).
-- `"click"` — the click target with context around it. `"WIDE"` — the whole window.
-- `{x, y, w, h}` — a box in the 1320×860 viewport. Only from a recording you've looked at, never guessed from what the page
-  "probably" shows: content depends on the seeded data (e.g. Autopilot has two exam cards, not four).
-`check` measures every beat against the real recording and **fails if the camera would settle on an empty area**.
+| Call | What it draws |
+|---|---|
+| `g.ball(at, r, look)` | a ball; `r` as `[x, y, z]` makes an egg |
+| `g.rod(a, b, r, look)`, `g.pill(a, b, r, look)` | a round stick from a to b, flat or round ends |
+| `g.box(at, [x, y, z], look, turn)` | a block; `at` is its middle; `turn` like `['y', 30]` or `[['y', 30], ['x', 10]]` |
+| `g.ring(at, r, thick, look, axis)`, `g.disc(at, r, h, look, axis, hole)` | a hoop of wire; a coin or washer |
+| `g.cone(base, tip, r, look)`, `g.arrow(a, b, r, look)` | |
+| `g.tube(points, r, look, closed)` | a bent pipe or wire through points |
+| `g.slab([[x, z], …], h, look, holes)` | a flat shape with a thickness, lying on y = 0 |
+| `g.sheet((u, v) => [x, y, z], look, [n, m])` | any curved surface, u and v from 0 to 1 |
+| `g.turned([[radius, height], …], look)` | a shape turned on a lathe: vases, bottles, bowls |
+| `g.solid(points, faces, look)` | any shape with flat faces |
+| `g.dots(points, r, look, colors)` | many balls at once: crowds, atoms, stars. Use it instead of hundreds of `g.ball` |
+| `g.planet('earth', at, r, {spin, tilt, sun})` | earth, moon, mars, jupiter, saturn or sun, with their real surface |
+| `g.beam(a, b, width, color, k)`, `g.glow(at, r, color, k)` | light: a line of it, a soft blob of it |
+| `g.card(at, w, h, key, paint, {turn, lit})` | a picture you paint on a canvas: a graph, a page, a sign. Put everything that changes into `key` |
+| `g.group({at, turn, size}, () => {…})` | moves, turns and sizes everything drawn inside together |
+| `g.mood({dark, tint, lean, lamp, bare})` | the light: `dark` 0 to 1 (glowing things stand out), a color it leans to, one extra lamp |
+| `g.label('text', at, {side, k, size, color, sub})` | words at a point, on a dark plate |
+| `g.dim(a, b, '2.5 cm', {k, color, size})` | a measured length between two points |
+| `g.trace(points, {k, color, width, dash, close})` | a bright line over the picture: a path, an outline, an angle |
 
-## capture.json
+A misspelled call or color is refused with the right names.
+
+### Materials and colors
+A look is `'steel'`, `'plastic red'`, `'glow amber'`, `'#ff3b22'` or `{mat: 'wood', color: 'sand', opacity: .4, glow: 1.5, rough: .2}`.
+- Materials: `matte`, `plastic`, `metal`, `steel`, `chrome`, `brass`, `gold`, `copper`, `wood`, `paper`, `stone`, `rubber`, `glass`, `water`, `ice`, `glow`.
+- Colors: `white`, `cream`, `sand`, `brown`, `black`, `ink`, `grey`, `silver`, `red`, `orange`, `amber`, `yellow`, `green`, `leaf`, `teal`, `blue`, `sky`, `navy`,
+  `violet`, `lilac`, `pink`, `skin`, `blood`.
+
+### Ready-made things
+Each takes `g` first, then where it is: `{at: [x, y, z], turn: ['y', 40], size: .5}`.
+
+| | |
+|---|---|
+| `person(g, f, {shirt, trousers, arms, legs, out})`, `astronaut(g, f, {arms, legs, bend})` | 6.5 tall, facing +x; `arms: [left, right]` in degrees raised to the front |
+| `car(g, f, {look, roll, lights})`, `plane(g, f, {look})`, `boat(g, f, {look, sail})`, `rocket(g, f, {look, fire, t})`, `station(g, f)` | 5, 9 and 4 long, 6 tall, 11 wide |
+| `tree(g, f, height, 'leaf' or 'pine')`, `mountain(g, f, {h, r, snow})`, `house(g, f, {look, roof, lit})` | |
+| `mat(g, size)` | the blue cutting mat with centimeters for the desk; its top is at `MAT` |
+| `ruler(g, a, b, {wide, roll})`, `spring(g, a, b, {r, turns})`, `gear(g, at, r, teeth, degrees, look)`, `magnet(g, f)`, `bulb(g, f, on)` | |
+| `dice(g, f, size)`, `coin(g, f, r, look, mark)`, `clock(g, f, r, hour)`, `cup(g, f, {r, h, level, drink})`, `phone(g, f, key, paint)` | |
+| `atom(g, f, {r, electrons, t})` | |
+
+Helpers: `add sub times dot cross len unit mix` for points, `polar(degrees, r, y)`, `rot(point, axis, degrees)`, `lerp clamp`, `prog(t, a, b)` (0 to 1
+while t goes from a to b), `smooth in3 out3 out5 io back glide` to ease, `hit(t)` a shake, `pulse(t)` a flash that fades, `rand(i, seed)`, `noise(seed, t)`, `DEG`.
+
+### Places
+Each is a real setting with its own light. Take the one where the thing really happens, and change at least once in a reel.
+
+| Place | |
+|---|---|
+| `desk` | a wooden workbench: models, geometry, anything you could build |
+| `lab` | a white table in an old physics lab: experiments, chemistry, measuring |
+| `studio` | a dark polished floor and violet light: shapes, numbers, atoms |
+| `bay` | the open sea at sunset: towers, bridges, ships, waves |
+| `field` | a green valley under mountains: throwing, falling, plants, animals, weather |
+| `stadium` | the grass of an empty stadium: sport, running, distances |
+| `rooftop` | a city roof in the evening: light, sound, electricity |
+| `night` | a rocky desert under the Milky Way: stars, light, big questions |
+| `hall` | an old aircraft hangar with sun through tall windows: machines, engines, swinging and crashing things |
+| `desert` | sand and rock under a hard sun: heat, geology, history |
+| `city` | a cobbled quay among modern buildings: cars, crowds, houses, money, maps |
+| `space` | space with the real Milky Way: planets, orbits, gravity |
+| `deep` | under water, or inside a living thing: cells, molecules, pressure |
+
+## What makes a picture work
+The whole look depends on this list. Go through it for every shot.
+
+- **Show the sentence, don't illustrate the topic.** "The middle gets thinner" shows the middle getting thinner on the word "thinner". A nice view of
+  the object while the voice talks about something else is a wasted shot.
+- **Big.** The subject fills the picture area, about y 480 to 1440 of 1920. A thing 6 to 7 units tall needs `size` 5.5 to 7.5. If in doubt,
+  move closer: a close-up of the one part that matters beats the whole object.
+- **Something happens** in every shot, not only the camera: it turns, falls, lights up, breaks, grows, is measured.
+- **The words need room.** The first line is a big title down to about y 500, so in its shots keep the top of the subject below that: raise the
+  `look` point. Captions sit at y 260 to 340 in all other shots, the mark at the bottom from about y 1480. Nothing important goes there.
+- **Low cameras look best** (`el` -4 to 7). From high up everything becomes a small model on a floor; use `top` when the idea is flat.
+- **One thing at a time is bright.** Fade what isn't the point with `{mat: 'wood', opacity: .3}`, or darken the place with `g.mood({dark: .6})` and let the
+  one thing glow.
+- **Light that shows**: a `beam` inside a stick is hidden by the stick. Draw the lit part again with `'glow amber'`, a hair thicker, and add a wide,
+  faint `beam` around it. Glows add up: ten that overlap are a white blot. Keep `k` near .1 for each, .02 for steam or mist.
+- **Labels stand beside the thing**, never over the arrow or the part they name. Three words at most, two labels in a picture at most.
+- **The first frame counts.** The reel starts mid-movement on its strangest picture, not on an empty table.
+- **Cut to something different**: another size, another side, another place. Two shots in a row that look alike feel like one that doesn't move.
+- `person` is for scale and for doing things. Never two people just standing there.
+
+`check` measures all this: a shot that stands still, is nearly black or white, or hides its subject behind the words is refused with
+its name; "moves little" is a warning worth acting on.
+
+## Sounds
+Sounds make the pictures real. Give them to what you see hitting, turning, lighting up. The cuts, the first frame, the answer and the
+end card have theirs already. `on` + `word` (or `shot`) says when, `after` adds seconds, `gain` changes the level in dB (-8 for something in the
+background), `times`, `over` (seconds) and `climb` (semitones) make a row of them, `note` 0 to 6 picks the pitch of the tuned ones (`bell`, `sparkle`, `rise`, `swell`).
+
+| Sound | |
+|---|---|
+| `boom`, `crash`, `thud`, `rumble` | something big arrives, falls, takes off |
+| `knock`, `clank`, `ting`, `tick`, `pop`, `snap`, `click` | wood, metal, glass; one small thing clicks into place, appears, breaks |
+| `whoosh`, `swish`, `gust`, `wind` | something passes, a quick move, a slow big one, outside |
+| `rise`, `swell`, `bell`, `sparkle`, `coin` | leads up to something; a label; many things light up; a point won |
+| `spring`, `creak`, `ratchet`, `engine`, `zap`, `ticktock`, `heart`, `shutter`, `typing` | what they say |
+| `splash`, `drop` | water |
+
+## The cover and the carousel
+**The cover** (`cover`) is one moment of one shot (`at` 0 to 1 through it, or on a `word`), with the hook on it. It is seen as a small tile in the profile's
+grid, so take the simplest, brightest, strangest picture: one thing, close up. `alt` says in one or two plain sentences what the picture shows.
+
+**The carousel** has 4 to 7 slides of your own; the cover comes before them and the sign-up card after them.
+- Each slide is a moment of a shot with a `title` (42 letters at most) and a `text` (one or two full sentences, 150 letters at most). It explains the same thing
+  as the reel to someone who never saw it: read alone, the slides have to make sense.
+- **The picture shows what the slide says.** A title about two rings needs both rings in the picture. Slides are cropped to the middle of the
+  frame (1080 x 1350), and the words cover the bottom third: pick a moment where what matters is in the upper two thirds.
+- The first of your slides (slide 2) should work as a second cover: Instagram shows it to people who scrolled past the first.
+- The last one is the recap people save: `"recap"` with exactly three lines of at most 60 letters, instead of `text`.
+- No two slides show the same moment. Numbers in them are in `data.json` too. Every slide has its own `alt`.
+
+## App reels
+```json
+"app": {"feature": "course", "on": "ask", "lines": ["steps"], "from": "rec_start+0.5", "to": "results_open+4"}
+```
+The window shows a piece of the recording, for 5 to 8 seconds, over the shot that is on while the line `on` (and the `lines` right after it) is
+said. Never over the first line or the payoff. `feature` (`course`, `quiz` or `flashcards`) is the assigned one.
+- **`from` and `to`** are places in the recording: `rec_start`, `rec_end`, `click:<name>`, or a `mark`, plus or minus seconds (`click:generate-0.4`). A longer piece is
+  played up to twice as fast. Take the part where something visibly happens: the prompt being typed and the course building itself,
+  a card flipping, a question being answered.
+- **The line says what the window shows**: "If you ask Memora why, it builds you a whole course." Never how useful it is.
+- The camera follows the clicks by itself. `"view": {"still": true}` keeps the whole page still instead (for recordings that move on their own).
+- The picture behind the window keeps moving, quietly: a slow, calm shot, no labels.
+
+**`content/`** is what the app "makes" on camera, on the reel's own topic: `course.json`, `quiz.json` or `flashcards.json`, matching `feature`. Start from
+the example's or from `reels/plan/validate_content.py`, which says what each needs. A course has **7 to 9 nodes**, even if only the first shows; write
+`node_content` for at least the first 3 and any the reel opens. Its text follows the script's rules: simple, true, American spelling. The
+prompt typed in the recording has to contain one of the pack's `match` words.
+
+**`capture.json`** drives the demo app:
 `{"name": "<slug>", "start_url": "/agent", "viewport": {"w": 1320, "h": 860}, "steps": [...]}`
 Steps: `pause {ms ≤ 5000}` · `hover {target}` · `click {target, as?, expect_url?, cut?}` (cut: edit out the wait for the next page) · `type {text}` (≤ 180 chars total) ·
 `wait {for: {load|url|enabled|css|role+name|text}, cut?}` · `press {key, times?}` · `scroll {dy | to: "top"|"bottom", ms}` (scrolls the
 open dialog if there is one, else the main scroll area; `to` goes exactly to that end) · `speed {k: fast|normal, x?}` ·
-any step can carry `"mark": "name"` (plus `"box": <target>` to record where an element is, for a `"box"` beat). Start URL per
-feature is checked (`validate_capture.py`: `/agent`, `/quizzes`, `/flashcards`).
-The recorder is frame-stepped: animations are smooth at any speed, the real mouse glides to each target, a missing target fails
-in 20 s. Recording is slow in real time (roughly 10-13× the clip length: every frame is a lossless screenshot), so keep scripts purposeful.
+any step can carry `"mark": "name"` (plus `"box": <target>` to record where an element is). The start URL per feature is checked
+(`/agent`, `/quizzes`, `/flashcards`). `APP-MAP.md` lists the pages and targets that work; the four scripts in `reels/capture/reels/` and the example's
+`capture.json` are step sequences that ran: change their prompt and marks rather than writing one from nothing.
+Recording takes 10 to 13 times as long as the clip, so stop it a second after the last thing you show. The mouse glides to each target;
+a target that isn't there stops it after 20 s.
 
-## Reel.tsx
-```tsx
-import React, { useMemo } from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
-import { AppWindow, Seg, TEACH_WINDOW, TeachReel, teachVo, type Resolved } from '../../kit';
-import { Stage3D, Ball, Tube, Solid, Halo, C, beats, enter, move, orbitCam } from '../../teach';
-import D from './data.json';
-
-const Scene: React.FC<{ R: Resolved }> = ({ R }) => {
-  const t = useCurrentFrame() / useVideoConfig().fps;          // reel seconds: the scene runs on the reel's clock
-  const B = useMemo(() => beats(teachVo(R)), [R]);             // B.line('cannon'), B.lineEnd(id), B.word(id, 'eight')
-  return <AbsoluteFill>
-    <Stage3D P={{ cx: 540, cy: 835, unit: 300 }} cam={tt => orbitCam({ az: 0.2 * Math.sin(0.13 * tt), el: 0.1, framing: 2.75 })}>
-      <Ball at={[0, 0, 0]} r={300} color={C.blue} />
-      {/* …solids and tubes from D, each change keyed to a line: enter(t, B.line('slow'), 0.4)… */}
-    </Stage3D>
-  </AbsoluteFill>; };
-
-export default function Reel({ R }: { R: Resolved }) {
-  const B = beats(teachVo(R));
-  const win = { ...TEACH_WINDOW, url: 'the-memora.com/agent' };
-  return <TeachReel R={R} scene={<Scene R={R} />} show={B.line('payoff') + 1.2} reveal={{ at: B.line('payoff') }}>
-    <Seg R={R} id="ask"><AppWindow R={R} id="ask" layout={win} /></Seg>
-    <Seg R={R} id="turn"><AppWindow R={R} id="turn" layout={win} /></Seg>
-  </TeachReel>; }
+**Look at the recording** when it is done. `~/reels-run/recordings/<slug>/` has `clip.mp4` and `events.json` (every mark and click with its time). Put a picture of every
+second on one sheet and read it:
+```bash
+cd ~/reels-run/recordings/<slug> && ffmpeg -v error -y -i clip.mp4 -vf "fps=1,scale=440:-2,tile=5x8" -frames:v 1 sheet.jpg
 ```
-- **`<TeachReel>`** puts the parts together: the hook (the scene frozen at `show`, leaning in, under the title block and
-  line 1), the app part (its children: one `<Seg>` + `<AppWindow>` per footage segment), the teach part (the scene, live),
-  the captions, the corner mark, the end card at the outro, voice, music and sounds. `show` = the reel second of the payoff
-  picture (inside the teach part, so after the payoff line has drawn it); `reveal.at` = when the title turns into `reveal`;
-  `endLine` = the end card's sign-up line (default "Sign up free. Learn anything this way."); `sfx` = extra sounds.
-- **The scene** is the learning bot's kind of code (its FORMAT.md is the long guide): a component that reads
-  `useCurrentFrame()` and draws with `../../teach`: `Stage3D` (camera `'flat'`, an orbit `{az, el, framing, target}`, or a
-  function of time), `Solid` (an extruded 2D outline), `Tube` (a path), `Ball`, `Arrow3D`, `Surface`, `project(cam, point)` to
-  pin DOM labels to 3D points, `Halo` (the payoff's glow), `C` colours, `enter` / `move` / `easeInOut`. World units are
-  plane units; `P.unit` px per unit. Key **every** change to the voice with `B.line(id)` / `B.word(id, w)`, never to
-  hand-picked seconds: with the real take the same calls return the real times.
-- The scene is rendered at the top of the reel, not inside a `<Seg>`, so its frame is the reel's frame. Keep the stage
-  between the title block and the captions (y ≈ 520–1330) and text inside `SAFE`.
-- `TEACH_WINDOW` places the app window between the title band and the captions; add `cursor: false` only for footage that
-  already shows a cursor.
-- The voice never reads the address; the end card shows it.
-
-`lint_reel.py` enforces: only `react`, `remotion`, `../../kit`, `../../teach`, `./data.json`, `./resolved.json`,
-`./content/*.json` and local imports; no network, timers, effects, randomness or dates (frames render out of order:
-everything is a pure function of time); `<TeachReel` and `<Stage3D` present; every footage segment has a `<Seg>` and an
-`<AppWindow>`, its id as a string literal; no urgency copy, no user or scale counts.
-
-## Courses (`content/course.json`)
-Plan a real-sized course: **7-9 nodes**, even if the reel only opens the first two or three (nodes after the first generate in
-parallel, so the build takes no longer on camera). Author `node_content` for at least the first 3 nodes (and any node the reel
-opens); the rest get a key-concept outline from the demo app. `expected_tokens` and `structure.error` are optional (install fills
-them; the outline no longer shows word estimates). `validate` checks all of this.
-
-## Running phases
-`prepare`, `record` and `finish` report in `status.json` (poll that). `validate`, `voice` and `check` report in
-`status-<phase>.json` and their own output, so running them while `prepare` works never overwrites its status.
-`check` also re-verifies the recording itself: a clip cut off mid-write (e.g. the container paused) fails with
-"RECORDING UNREADABLE" — re-record it with `plan.sh record <slug>`.
+It shows your topic, no error, no spinner that stays, no login page. Otherwise fix the steps and record again.

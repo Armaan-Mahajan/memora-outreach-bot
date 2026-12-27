@@ -68,25 +68,30 @@ def test_skill_reaches_the_backlog_when_nothing_waits_on_youtube():
     assert 'Instagram backlog' in s
 
 
+def part(title, until):
+    """one kind of post in the runbook's "Post to Instagram", from its heading to the next"""
+    s = section(open(RUNBOOK, encoding='utf-8').read(), 'Post to Instagram')
+    return s[s.index(title):s.index(until)] if until else s[s.index(title):]
+
+
 def test_runbook_posts_to_instagram_after_the_verdict():
     doc = open(RUNBOOK, encoding='utf-8').read()
     assert doc.index('reel_sql.py verdict') < doc.index('### Post to Instagram') < doc.index('## Hard limits')
     s = section(doc, 'Post to Instagram')
-    order = ['get_publishable_keys', '$G reserve-sql --bot outreach', '$G put S', '$G start-sql S', '$G status-sql S',
-             '$G delete S', '$G publish-sql S', '$G fail-sql S', '$G leftovers-sql']
-    pos = [s.index(x) for x in order]
-    assert pos == sorted(pos), dict(zip(order, pos))
-    assert '-thumbnail.jpg' in s and '~/reels-run/history/ig-<n>.txt' in s
+    assert s.index('get_publishable_keys') < s.index('$G reserve-draft-sql') and all(x in s for x in ('$G status-sql S', '$G delete S', '$G publish-sql S', '$G fail-sql S', '$G leftovers-sql'))
+    reels, carousels = part('#### 3. The reels', '**Last:**'), part('#### 2. The carousels', '#### 3. The reels')
+    for p, order in ((reels, ['$G reserve-sql --bot outreach', '$G put S', '$G start-sql S', 'wait', 'delete', 'publish']), (carousels, ['$G reserve-sql --bot outreach --kind carousel', '$G put-photos S', '$G start-photos-sql S', 'wait', 'delete', 'publish'])):
+        pos = [p.index(x) for x in order]; assert pos == sorted(pos), dict(zip(order, pos))
+    assert '-cover.jpg' in reels and '$H/ig-<n>.txt' in reels and '$H/ig-<n>-carousel.txt' in carousels
     assert 'Posted to Instagram' in s and 'Instagram failed' in s and 'check the profile' in s
     assert 'comments_off' in s and 'comments still on' in s.lower()
-    assert re.search(r'\*\*always\*\*[^\n]*delete', s, re.I)
+    assert re.search(r'delete S[^\n]*\*\*always\*\*', s, re.I)
 
 
 def test_runbook_hard_limits_allow_instagram_posting():
     s = section(open(RUNBOOK, encoding='utf-8').read(), 'Hard limits')
     assert 'ig_post.py' in s and 'get_publishable_keys' in s
-    assert not re.search(r'except After review.s private YouTube uploads with `yt_upload.py`: not Instagram', s)
-    assert re.search(r'posts?\s+approved\s+reels\s+to\s+Instagram', s)
+    assert re.search(r'approved single images, carousels and reels on Instagram', s)
 
 
 # ── One run: reels and image posts (docs/superpowers/specs/2026-12-21-outreach-one-run-design.md) ──────────────────
@@ -99,34 +104,31 @@ def runbook():
 
 def test_reels_runbook_makes_the_image_posts():
     doc = runbook()
-    assert doc.index('### 9. Deliver') < doc.index('## Image posts') < doc.index('## After review')
-    s = section(doc, 'Image posts')
-    for must in ('RUNBOOK.md', '3 single images', '2 carousels', '~/work/post-<n>/draft_id.txt', 'Sonnet',
-                 '~/previews/preview/', 'voice_lint.py caption'):
+    assert doc.index('### 5. Make the reels') < doc.index('### 6. The single images') < doc.index('### 8. Deliver') < doc.index('## After review')
+    s = doc[doc.index('### 6. The single images'):doc.index('### 7. Finish')]
+    for must in ('RUNBOOK.md', 'two single images', '~/work/post-<n>/draft_id.txt', 'Sonnet', 'voice_lint.py caption', 'Stages 0 to 8'):
         assert must in s, must
-    assert re.search(r'one file message per image post', s, re.I)
-    assert 'Stage 9' in s  # the image stages end at Stage 8: no dashboard report
+    d = doc[doc.index('### 8. Deliver'):doc.index('## After review')]
+    assert '~/previews/preview/' in d and re.search(r'one call per single image', d, re.I) and re.search(r'one call per reel', d, re.I)
     assert 'github_preview_token' not in doc
     assert 'memora-outreach-render-previews' in section(doc, '1. Find the code')
 
 
 def test_after_review_records_the_image_verdict():
-    s = section(runbook(), 'After review: Instagram and YouTube text')
+    s = section(runbook(), 'After review')
     assert 'publish.py verdict-sql' in s and '~/work/images-verdict.json' in s
-    assert re.search(r'"reels? [^"\n]*; images? [^"\n]*"', s), 'example reply names reels and images'
-    assert re.search(r'one row per (draft|image post)', s, re.I)
+    assert re.search(r'"reels? [^"\n]*; images? [^"\n]*"', runbook()), 'example reply names reels and images'
+    assert re.search(r'one row per draft', s, re.I)
 
 
 def test_post_to_instagram_order_and_limit():
     s = section(runbook(), 'Post to Instagram')
-    pos = [s.index(x) for x in ('$G reserve-sql --bot outreach', '$G leftovers-sql', 'reserve-draft-sql', 'start-draft-sql')]
+    pos = [s.index(x) for x in ('reserve-draft-sql', 'start-draft-sql', '$G reserve-sql --bot outreach --kind carousel', '$G put-photos', '$G reserve-sql --bot outreach --date', '$G start-sql', '$G leftovers-sql')]
     assert pos == sorted(pos), pos
-    after = s[pos[3]:]
-    assert all(x in after for x in ('$G status-sql S', '$G publish-sql S', '$G fail-sql S'))
-    assert 'reels, then carousels, then single images' in s
-    assert "Dropped: over today's limit of 12" in s and '`dropped`' in s
-    draft = s[s.index('#### Image posts on Instagram'):]
-    assert '$G put' not in draft and '$G delete' not in draft and 'put-photos' not in s
+    assert 'single images, then carousels, then reels' in s
+    assert re.search(r"Dropped: over today's\s+limit of 12", s) and '`dropped`' in s
+    draft = part('#### 1. The single images', '#### 2. The carousels')
+    assert '$G put' not in draft and '$G delete' not in draft
     assert 'draft_id.txt' in draft
 
 
@@ -143,9 +145,9 @@ def test_image_runbook_has_no_dashboard():
 
 def test_runbook_hard_limits_allow_the_image_posts():
     s = section(runbook(), 'Hard limits')
-    for must in ('pipeline/publish.py', 'Sonnet', '~/previews', 'verdict-sql', 'render_requests', 'storage.objects'):
+    for must in ('publish.py', 'Sonnet', 'verdict-sql', 'root `RUNBOOK.md`'):
         assert must in s, must
-    assert re.search(r'`outreach_drafts`[^\n]*only[^\n]*verdict-sql', s)
+    assert re.search(r"draft's status changes only[^\n]*verdict-sql", s)
     assert 'read-only to you' not in s
 
 
@@ -168,8 +170,8 @@ def assert_safe_after_errors(s, times=1):
 
 def test_publish_errors_and_deletes_are_safe():
     s = section(runbook(), 'Post to Instagram')
-    assert_safe_after_errors(s, times=2)   # reels, and image posts
-    assert '`delete` (step 4), then `fail-sql`' in re.sub(r'\s+', ' ', s)
+    assert_safe_after_errors(s)            # one rule for every kind of post
+    assert re.search(r'delete its staged files first \(below\), then `\$G fail-sql', re.sub(r'\s+', ' ', s))
     skill = text()
     assert_safe_after_errors(skill)
     assert '`delete` (step 6), then `fail-sql`' in re.sub(r'\s+', ' ', skill)

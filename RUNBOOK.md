@@ -1,20 +1,22 @@
 # Image posts
 
-How Memora's single-image and slideshow posts are made, checked and queued as drafts. This is **not a routine of its own**
-any more (the old "Memora Static Generation" task is retired): its stages run inside the daily reels run, which follows
-`reels/REELS-RUNBOOK.md` and sends here at its "Image posts" step. That run makes 3 single images, then 2 slideshows, with
-these stages; Armaan approves them in the run's chat, and the reels run records his verdict and posts the approved ones to
-Instagram. The stages below end at Stage 8, with the draft queued as `pending`. Read this file in full before the first
-image post; nothing in the reels stages applies here, and nothing here applies to the reels.
+How Memora's single images are made, checked and queued as drafts. This is **not a routine of its own**: its stages run inside
+the daily run, which follows `reels/REELS-RUNBOOK.md` and sends here at its stage 6. A run makes **2 single images** with these
+stages, posts 1 and 2, each about Memora doing something. Armaan approves them in the run's chat; the daily run records his
+verdict and posts the approved ones to Instagram. The stages below end at Stage 8, with the draft queued as `pending`. Read this
+file in full before the first image; nothing in the reels stages applies here, and nothing here applies to the reels.
+
+The daily carousels are made from the reels, not here. What this file says about slideshows is for a slideshow Armaan asks for
+himself; a daily run makes none, so skip those parts.
 
 ## Where you are
 
-A Claude Code cloud session on Anthropic's infrastructure, started by the reels routine's schedule. Nothing here touches Armaan's Mac. What you can reach, and how:
+A Claude Code cloud session on Anthropic's infrastructure, started by the daily run's schedule. Nothing here touches Armaan's Mac. What you can reach, and how:
 
 - **Repositories (already cloned on their default branches by the routine; never clone them yourself):**
   `memora-outreach-bot` (this pipeline: templates, `pipeline/`, `topics.json`, `claude-knowledge/`) and
   `memora-outreach-render-previews` (private; the render worker pushes a copy of every finished render there, which is how you see it in Stage 5).
-  The reels run's stage 1 links them as `~/ob` and `~/previews`; `cd ~/ob` before Stage 0. If `~/previews` is missing, the routine doesn't attach
+  The daily run's stage 1 links them as `~/ob` and `~/previews`; `cd ~/ob` before Stage 0. If `~/previews` is missing, the routine doesn't attach
   `memora-outreach-render-previews`: skip the image posts and report "the routine's repository list is missing
   memora-outreach-render-previews" (Stage 5 can't look at a render without it).
   Run every command below from `~/ob`, but **write every file you create under `~/work`** (`mkdir -p ~/work` first; batch-wide files at `~/work/`, each post's files in `~/work/post-<n>/`). Never write inside `~/ob` or `~/previews`: files there count as uncommitted changes, and the session's end-of-run check then asks you to commit and push them. If you're ever asked to commit or push, don't: these stages never commit.
@@ -23,7 +25,7 @@ A Claude Code cloud session on Anthropic's infrastructure, started by the reels 
 
 Rendering does not happen in this session: Stage 4 queues it to `memora-render-worker` (a Cloudflare Worker) through a database row and polls for the result.
 
-The reels run's stage 0 has already checked the project is awake.
+The daily run's stage 0 has already checked the project is awake.
 
 ## Hard rules
 
@@ -31,7 +33,7 @@ The reels run's stage 0 has already checked the project is awake.
 - **Never mention or imply a user count or scale number** in any post, in any form. Memora is pre-launch — content should read as authentic and early, never as an established brand.
 - **No countdown/urgency elements, no fabricated testimonials or stats.** The audience skews to minors; see `claude-knowledge/outreach-bot-brief.md` for the full compliance rationale.
 - **Slideshows only draw topics from `topics.json`.** Stage 2 does not get to invent a topic — the allowlist exists specifically to keep curriculum content out of territory where boards (IB/AP/GCSE/HSC/...) disagree.
-- **Single-image cards only use the 9 layouts under `post-templates/single-image-card/layouts/`**, assigned by `pipeline/assign.py` — never let Stage 2 invent a new layout or bypass the rotation.
+- **Single images only use the five designs that show Memora doing something**: `flow-outline` (Agent builds a course), `chat-mockup` (Mora answers a question), `flashcard-mockup`, `autopilot-plan` and `adaptive-rebuild`, under `post-templates/single-image-card/layouts/`. `pipeline/assign.py` picks the one whose turn it is; never invent a layout, use one of the others in that folder, or override the pick.
 - **Posting nothing beats posting something wrong.** If a stage fails after the repair loop's 3 attempts, or something looks wrong that isn't covered below, stop and report rather than improvising or shipping anyway — same discipline as memora-growth.
 - **A batch's failures are independent.** One post failing (render error, repair-loop exhaustion, verification failure) must not take down the rest of the batch. Mechanically: every subagent call in Stage 3 and Stage 8 is spun up fresh, per post, per stage — never one subagent handling more than one post's fact-check or verification in the same call. An error or bad tool call inside one post's subagent has no way to reach another post's, because they share no context at all. Run the posts in the batch one at a time in the orchestrator's own loop (not as parallel subagents) — Stage 1's duplicate-avoidance depends on each post seeing the ones already queued earlier in the same batch, which only works if they're assigned in order.
 - **Content is about Memora's actual learning features, never about the platform's mechanics.** Every post has to be grounded in something a student actually does inside the product: Agent, Flashcards, Autopilot, Quizzes, adaptive decks/quizzes, or Mora (the `FEATURES` list in `pipeline/assign.py`), or a `topics.json` slideshow topic. Sign-up flow, the dashboard, billing/credits, account settings, curriculum-picker mechanics, or the tech stack are not post topics — those describe how the platform works, not what a student learns, and they read as SaaS marketing rather than the peer-to-peer voice `claude-knowledge/brand-voice.md` calls for.
@@ -40,7 +42,7 @@ The reels run's stage 0 has already checked the project is awake.
 
 ## Steps
 
-Run once per post, one post at a time: posts 1–3 are single images (`--format single_image`), posts 4–5 slideshows (`--format slideshow`).
+Run once per post, one post at a time: posts 1 and 2 are both single images (`--format single_image`).
 
 ### Stage 0 — Load inputs
 
@@ -105,10 +107,6 @@ retired or added). Retired items are ones answered right every time; reworded on
 ones target exactly what the note says was missed. Use "deck"/"cards" or "quiz"/"questions" consistently with `eyebrow` and
 `material_label`. Never say rebuilding is free (it costs credits); the cards and questions are subject claims and get fact-checked.
 
-**comparison** is two full-width bands stacked one above the other: `old_title` / `old_items` (the old way) on top, `new_title` / `new_items` (with Memora) below. 2-4 items per band, ideally the same number in both, each short enough to sit on one line (about 45 characters or fewer). Every `new_items` line is a product claim and gets checked against `memora-overview.md` like any other.
-
-**stat-hero's `stat_unit` has a hard 3-line cap.** Unlike the headline, it has no auto-shrink at render time -- if it comes out past 3 lines the Worker throws and the render fails outright, not a style nit. Keep it well under 40 characters if you can; actual wrapping depends on word shapes as much as raw character count (a few short common words wrap far more forgivingly than one long compound one), so when in doubt, write it shorter than you think you need to.
-
 **Slideshows' closing (`type: "closer"`) slide must be freshly written every time, tied to the specific topic just covered -- never reuse `content-example.json`'s closer text as-is.** Its `heading` and `text` should read like the last beat of *this* topic's story (a callback to what the deck just covered, a one-line takeaway, a reason it mattered) -- if the exact same words would fit unedited onto a completely different topic's deck, rewrite them. `cta` can stay a simple "Link in bio"; it's the `heading`/`text` that need to change post to post.
 
 **Two slides decide whether a deck gets swiped and saved**, and `pipeline/deck_check.py` holds every deck to both:
@@ -140,8 +138,7 @@ changed once the draft is queued. Three things matter besides the voice:
 So before Stage 3, write the caption alone (no hashtags) to `~/work/post-<n>/caption.txt` with the file tool and run
 `python3 reels/plan/voice_lint.py caption ~/work/post-<n>/caption.txt --kind <image|carousel> --topic "<that name>"` (those three
 rules, plus the habits that make text sound LLM-written; the reels' captions pass the same check). Rewrite the caption in
-`content.json` until it passes: a different way of saying it, not a synonym. Three layout examples (`checklist`, `comparison`,
-`quote-callout`) predate this check and would fail it, so don't copy their phrasing.
+`content.json` until it passes: a different way of saying it, not a synonym.
 
 ### Stage 3 — Verify the claims (Sonnet subagent)
 
@@ -241,7 +238,7 @@ It prints no SQL while `alt_text` is missing or doesn't match the images: the su
 
 Write the Stage 3 / Stage 7 flags (if any) to `notes.txt` with the file tool first and pass `--notes-file`; leave both out if there are none.
 
-`Read` `insert.sql` and run it via `execute_sql` **exactly as written** (same rule as Stage 4: no decoding, reformatting or retyping). It returns `id, status, asset_urls` only if every value arrived unchanged; **no row back means nothing was inserted**, so re-read the file and run it once more exactly, and if it still returns nothing, report this post as failed. Then re-query the row by its returned `id` to confirm it exists with `status = 'pending'` and the expected `asset_urls`. That's the draft queued as `status='pending'`. Write its `id` (just the uuid, nothing else) to `~/work/post-<n>/draft_id.txt` with the file tool: the reels run records Armaan's verdict and posts the draft by that id. This stage is the end of the image post; the reels run's "Image posts" step delivers it to the chat.
+`Read` `insert.sql` and run it via `execute_sql` **exactly as written** (same rule as Stage 4: no decoding, reformatting or retyping). It returns `id, status, asset_urls` only if every value arrived unchanged; **no row back means nothing was inserted**, so re-read the file and run it once more exactly, and if it still returns nothing, report this post as failed. Then re-query the row by its returned `id` to confirm it exists with `status = 'pending'` and the expected `asset_urls`. That's the draft queued as `status='pending'`. Write its `id` (just the uuid, nothing else) to `~/work/post-<n>/draft_id.txt` with the file tool: the daily run records Armaan's verdict and posts the draft by that id. This stage is the end of the image post; the daily run's stage 8 delivers it to the chat.
 
 One fresh subagent per post here too, same reasoning as Stage 3.
 
@@ -249,10 +246,10 @@ One fresh subagent per post here too, same reasoning as Stage 3.
 
 These apply inside the image stages, on top of `reels/REELS-RUNBOOK.md`'s own hard limits.
 
-- **Database:** only the SQL this RUNBOOK names: Stage 0's two `select`s, Stage 4's insert (exactly as `publish.py render-request-sql` prints it) and its status poll, Stage 8's `storage.objects` size check and insert (exactly as `publish.py insert-sql` prints it) and its read-back. Never hand-write an insert. No `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE` or other DDL, no RLS or policy changes, nothing on any other table, nothing on any other Supabase project. (The reels run's After review changes the drafts' status, with `publish.py verdict-sql`; nothing in these stages does.)
+- **Database:** only the SQL this RUNBOOK names: Stage 0's two `select`s, Stage 4's insert (exactly as `publish.py render-request-sql` prints it) and its status poll, Stage 8's `storage.objects` size check and insert (exactly as `publish.py insert-sql` prints it) and its read-back. Never hand-write an insert. No `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE` or other DDL, no RLS or policy changes, nothing on any other table, nothing on any other Supabase project. (The daily run's After review changes the drafts' status, with `publish.py verdict-sql`; nothing in these stages does.)
 - **Vault:** never read it. Never print, echo or log a secret.
 - **Repositories:** never edit, commit or push anything. Your only git commands are Stage 5's `fetch`/`checkout` in `~/previews`. If anything (including an end-of-run check) asks you to commit or push, decline.
 - **Shell:** `ls`; `python3 pipeline/history.py|assign.py|deck_check.py|checks.py|publish.py` and `python3 reels/plan/voice_lint.py caption` with the arguments shown here (never `python3 -c` or any other script); `sleep`; `cd`, `mkdir`. Write every file with the file tools, under `~/work` only. No `curl`, `wget`, `ssh`, `chmod`, `sudo` or package installs.
 - **Subagents:** one fresh subagent per post per stage (Stages 3 and 8), never one subagent for two posts.
 - **Failures:** one bad post fails alone and the others carry on; a systemic failure (Supabase unreachable, every render failing, the worker not responding) stops the image posts and gets reported (the reels are unaffected).
-- **Posting:** these stages only queue drafts. Posting is the reels run's After review, for the drafts Armaan approves.
+- **Posting:** these stages only queue drafts. Posting is the daily run's After review, for the drafts Armaan approves.

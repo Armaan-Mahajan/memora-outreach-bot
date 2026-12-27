@@ -52,7 +52,7 @@ The Forces and Motion deck has 10 cards.
 Multiple-choice viewer; it also ends in the adaptive rebuild panel. Not yet verified step by step: if a reel uses it, keep the
 steps to what's on screen and expect the recording to fail fast if a guess is wrong.
 
-### Generators (the existing reel formats)
+### Generators (what an app reel records)
 - Agent `/agent`: textarea → Generate → outline (`/agent/…` outline, then course build) → course viewer. Content from `content/course.json`
   (7-9 nodes; the default demo course has 8, with authored content for nodes 1-3 and 7). The outline shows titles and subnodes
   only (no word estimates). The course viewer's sidebar lists every node; the existing scripts open nodes 1-3.
@@ -65,16 +65,15 @@ steps to what's on screen and expect the recording to fail fast if a guess is wr
 - Flashcards `/flashcards/ai-gen`: textarea → "Generate … Flashcards" → `/flashcards/ai-gen/save` → study. Pack from `content/flashcards.json`.
 - Quiz `/quizzes/ai-gen`: textarea → Generate → quiz. Pack from `content/quiz.json`.
 The typed prompt must contain one of the pack's `match` fragments (validate_content.py checks this).
-The four `capture/reels/*.json` scripts show working step sequences for these; read them before writing a new one.
+The scripts in `capture/reels/` and `examples/r2-falling-astronauts/capture.json` are step sequences that worked; read one before writing a new one.
 
 ## What's seeded vs. what a plan can change
 - A plan can bring its own flashcard pack, MCQ pack, or Agent course (`content/`), which only matters for the generator pages.
 - Autopilot exams, the adaptive deck, the rebuild result, dashboard items and the lander are **seeded** and fixed: Forces and
-  Motion (physics) and Photosynthesis (biology). Autopilot / adaptive / overview reels talk about what's actually on screen,
-  not the night's topic from topics.json.
+  Motion (physics) and Photosynthesis (biology). An app reel is about its own topic, so it records a generator page, not these.
 
 ## Timing notes
-- `speed: fast` (x 1.5–12) compresses real waiting and repetitive actions; the edit shows a "Sped up" chip for exactly that stretch.
-  Always close it with `speed: normal` before anything the viewer should read.
+- `speed: fast` (x 1.5–12) compresses real waiting and repetitive actions. Always close it with `speed: normal` before anything the
+  viewer should read.
 - `wait` with `"cut": true` drops dead time (blank page loads) from the clip entirely.
-- Every step with `"mark": "name"` drops an event the plan's timeline and voice lines can anchor to; clicks drop `click:<as>`.
+- Every step with `"mark": "name"` drops an event the plan's `app.from` and `app.to` can name; clicks drop `click:<as>`.

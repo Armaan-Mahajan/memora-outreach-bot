@@ -5,7 +5,7 @@ description: Publish the Memora Shorts waiting on the YouTube list - run by Arma
 
 # /publish-shorts
 
-The bots upload each approved Short to YouTube as **private** and put it on a waiting list
+The daily bot uploads each approved Short to YouTube as **private** and puts it on a waiting list
 (`public.youtube_publish_queue` in the memora-outreach Supabase project, `dtyiuknezuzqohdxicbg`). This skill takes each
 waiting Short the rest of the way in YouTube Studio: checks done and clean, audience right, related video set, public.
 Design: `docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md`.
@@ -60,16 +60,16 @@ When every Short on the list has been handled (or left waiting), go to **Instagr
 
 ## Instagram backlog
 The Shorts that went public before Instagram posting was automated are posted to Instagram (@get_memora), oldest first,
-**2 per run**, so a new account doesn't get them all in one afternoon. New reels don't come through here: the bots post them
-at approval. The backlog shares Instagram's **12 posts a day** (the IST calendar day) with both bots; on a full day it
-waits for a later run. Design: `docs/superpowers/specs/2026-12-21-instagram-autopost-design.md`. No browser needed: the database
+**2 per run**, so a new account doesn't get them all in one afternoon. New reels don't come through here: the bot posts them
+at approval. The backlog shares Instagram's **12 posts a day** (the IST calendar day) with the bot, which makes 10 at most; on a full
+day it waits for a later run. Design: `docs/superpowers/specs/2026-12-21-instagram-autopost-design.md`. No browser needed: the database
 makes every Instagram call; you only stage each video in the private `ig-staging` bucket for a few minutes.
 
 `G` is `python3 reels/plan/ig_post.py` (in this repo), `F` is `~/Documents/Projects/Memora/instagram-backlog` (Armaan's unzipped Google
 Takeout export: YouTube → videos). Run every printed SQL with `execute_sql` exactly as printed.
 1. If `F` doesn't exist or holds no videos: say "Instagram backlog: unzip the Takeout export into ~/Documents/Projects/Memora/instagram-backlog
    first" and skip this part.
-2. `$G backlog-fill-sql`: it adds every public Short not yet on Instagram to the list (a reel the bots already posted is
+2. `$G backlog-fill-sql`: it adds every public Short not yet on Instagram to the list (a reel the bot already posted is
    never added). If it errors because `instagram_backlog_fill` doesn't exist: say "instagram_publish.sql isn't applied
    yet" and skip this part.
 3. `$G backlog-next-sql 10`: the next ten, oldest first, each with `youtube_video_id`, `title`, `caption`. None: say the
