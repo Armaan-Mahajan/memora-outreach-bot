@@ -5,7 +5,7 @@ Supabase connector (execute_sql), exactly as printed. Never write these statemen
 apostrophes and emoji, and the quoting here is what keeps them whole.
 
   reel_sql.py sent <summary.json>
-      after stage 7: one row per delivered reel, status 'sent'. The same date and number again replaces the row. "timeline" holds
+      after stage 8: one row per delivered reel, status 'sent'. The same date and number again replaces the row. "timeline" holds
       when each line was said and each shot shown, for memora-improvement-bot.
   reel_sql.py verdict <date> <verdict.json> <summary.json>
       after Armaan's review. verdict.json:

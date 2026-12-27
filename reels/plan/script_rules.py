@@ -1,4 +1,4 @@
-"""script_rules.py: what a reel's script must hold (REELS-RUNBOOK.md "The script").
+"""script_rules.py: what a reel's script must hold (KIT.md "The script").
 
 script_problems(plan, data) -> list of problems (empty = fine):
   - 9 to 15 lines, 96 to 110 words: that is 35 to 40 seconds in this voice, with the pauses

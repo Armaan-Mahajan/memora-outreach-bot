@@ -73,7 +73,7 @@ The scripts in `capture/reels/` and `examples/r2-falling-astronauts/capture.json
   Motion (physics) and Photosynthesis (biology). An app reel is about its own topic, so it records a generator page, not these.
 
 ## Timing notes
-- `speed: fast` (x 1.5–12) compresses real waiting and repetitive actions. Always close it with `speed: normal` before anything the
-  viewer should read.
+- `speed: fast` (x 1.5–12) compresses real waiting and repetitive actions; the reel shows a "Sped up" label for exactly that stretch.
+  Always close it with `speed: normal` before anything the viewer should read.
 - `wait` with `"cut": true` drops dead time (blank page loads) from the clip entirely.
 - Every step with `"mark": "name"` drops an event the plan's `app.from` and `app.to` can name; clicks drop `click:<as>`.

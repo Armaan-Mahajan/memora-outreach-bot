@@ -45,7 +45,7 @@ export const scene: Scene = {
   // a ring, the sticks one by one all round it, then the other ring
   rings: { cam: orbit({ look: [[0, 1.9, 0], [0, 3.7, 0]], size: [5.4, 7.4], az: [14, 66], el: [24, 7] }), blur: 3,
     draw: (g, s) => { const lid = prog(s.said('sticks'), -.12, .2), gap = (s.t - s.said('sticks') - .75) / N; model(g, 0, { low: 5 * (1 - out3(prog(s.t, -.1, .15))) * (s.t < .15 ? 1 : 0), lid: lid > 0 ? 6 * (1 - lid ** 1.6) : null, drop: i => { const at = .4 + i * 7 % N * gap, k = prog(s.t, at, at + .2); return k > 0 ? 5.5 * (1 - k ** 3) : null; } }); } },
-  upright: { cam: orbit({ look: [[0, 2.6, 0], [0, 4.3, 0]], size: [6.2, 5.2], az: [62, 84], el: [3, 6], fov: 40 }), draw: (g, s) => { model(g, 0); const k = s.on('straight', .5); if (k > 0) { const [p, q] = red(0); shine(g, p, mix(p, q, k), .07, 'red'); } } },
+  upright: { cam: orbit({ look: [[0, 3.7, 0], [0, 3.9, 0]], size: [7.4, 5.8], az: [66, 100], el: [7, 2] }), draw: (g, s) => { model(g, 0); const k = s.on('straight', .5); if (k > 0) { const [p, q] = red(0); shine(g, p, mix(p, q, k), .07, 'red'); } } },
   twist: { cam: orbit({ look: [[0, 5.9, 0], [0, MID + .1, 0]], size: [5, 6.9], az: [58, 112], el: [24, 7] }),
     draw: (g, s) => { const a = turned(s); model(g, a); const k = s.on('thinner', .45); if (k > 0) g.ring([0, MID, 0], lerp(2.6, 1.09, k), .05, 'glow amber'); } },
   // a ruler slides down the red stick: they touch all the way
@@ -61,7 +61,7 @@ export const scene: Scene = {
   // night falls while every stick lights up
   inside: { cam: s => ({ pos: [.2, lerp(.7, 1.5, s.k), .1], look: [.02, 9, 0], fov: lerp(70, 80, s.k), up: polar(40 + 60 * s.k, 1) }),
     draw: (g, s) => { g.mood({ dark: lerp(.3, .8, s.k) }); tower(g, (i, way) => out3(prog(s.t, (way > 0 ? .05 : .5) + i * .03, (way > 0 ? .4 : .85) + i * .03)), 0, .12); } },
-  lit: { cam: orbit({ look: [[0, 3.4, 0], [0, 4, 0]], size: [5.6, 8.3], az: [222, 250], el: [-6, -3], fov: 48 }), draw: (g, s) => { g.mood({ dark: 1 }); tower(g, (i, way) => .88 + .12 * Math.sin(s.T * 7 - i * .9 + way), 1, .16); } },
+  lit: { cam: orbit({ look: [[0, 4.35, 0], [0, 4, 0]], size: [6.4, 8.4], az: [222, 252], el: [-5, -3], fov: 48 }), draw: (g, s) => { g.mood({ dark: 1 }); tower(g, (i, way) => .88 + .12 * Math.sin(s.T * 7 - i * .9 + way), 1, .16); } },
   plant: { cam: orbit({ look: [[0, 3.1, 0], [0, 3.5, 0]], size: [5.6, 7], az: [60, 94], el: [2, 6], fov: 46 }),
     draw: (g, s) => { cooling(g, [0, 0, 0], s.T, prog(s.said('straight'), -.1, .9)); cooling(g, [-3.8, 0, -7], s.T + 3); cooling(g, [5.6, 0, -11], s.T + 6); for (const [x, z, h] of [[-2.6, 2.2, .8], [2.9, 1.6, 1], [3.6, .4, .7], [-3.3, .6, 1.1], [1.9, 3, .6]]) tree(g, { at: [x, 0, z] }, h); } },
 };

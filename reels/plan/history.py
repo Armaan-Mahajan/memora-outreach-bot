@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 What the bot has made, so nothing repeats: today's four reels, and a plan or a caption against everything made before
-(REELS-RUNBOOK.md stage 2, stage 3 and "After review").
+(REELS-RUNBOOK.md stage 3, stage 5 through "plan.sh validate", and "After review").
 
 This never talks to the database itself. The routine runs the three SELECTs the runbook gives, saves each result (the plain JSON
 rows, or the connector's whole output as it came) and passes the files in:

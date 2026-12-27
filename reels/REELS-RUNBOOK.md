@@ -112,7 +112,7 @@ Run these three with the Supabase connector (`execute_sql` on `dtyiuknezuzqohdxi
 file tool, **whole, exactly as it came back** (the text around the rows may stay; `history.py` finds them). An answer the tool saved to
 a file itself because it was long: pass that file's path instead.
 ```sql
-select run_date, reel_no, slug, reel_type, topic, topic_level, hook, format_summary, status, created_at, timeline->>'track' as track, case when timeline ? 'kind' then vo_text end as vo_text, case when run_date > current_date - 60 then caption end as caption from outreach_reels order by created_at desc limit 400;
+select run_date, reel_no, slug, reel_type, topic, topic_level, hook, left(format_summary, 60) as format_summary, status, created_at, timeline->>'track' as track, case when timeline ? 'kind' and run_date > current_date - 45 then vo_text end as vo_text, case when run_date > current_date - 21 then caption end as caption from outreach_reels order by created_at desc limit 400;
 ```
 as `~/reels-run/history/reels.json`,
 ```sql

@@ -1,4 +1,4 @@
-"""script_rules.py: full sentences in everyday words, one claim, one answer, Memora once (REELS-RUNBOOK.md "The script")."""
+"""script_rules.py: full sentences in everyday words, one claim, one answer, Memora once (KIT.md "The script")."""
 import copy, os, re, sys
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..'))

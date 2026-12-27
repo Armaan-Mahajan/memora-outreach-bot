@@ -1,5 +1,5 @@
 """validate_plan.py <plan_dir> <config.json>: everything about a plan.json that can be checked before the voice is paid for
-(REELS-RUNBOOK.md "The plan"). The script itself is in script_rules.py, phrases in voice_lint.py."""
+(KIT.md "The plan"). The script itself is in script_rules.py, phrases in voice_lint.py."""
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from script_rules import FEATURES, never_problems, plain, script_problems, unknown_numbers
