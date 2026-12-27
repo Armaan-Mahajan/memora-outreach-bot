@@ -1,0 +1,37 @@
+// Runs a reel's scene in Node, without drawing it: finds mistakes in seconds and tells whether a shot's picture changed.
+//   load(dir) → { scene, R, kit }        scene.ts and resolved.json of a reel; kit has labelsAt, moment, sweep, camOf …
+//   dry(kit, scene, R, shot) → { print, most, … }   every frame of a shot through a stand-in for the drawing: throws where the real one would
+import { buildSync } from 'esbuild';
+import crypto from 'crypto'; import fs from 'fs'; import path from 'path'; import url from 'url';
+export const ROOT = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '..');
+const SCENE = path.join(ROOT, 'src', 'scene');
+/** a reel by its slug (src/reels/<slug>) or by its folder */
+export const reelDir = a => a.includes('/') ? path.resolve(a) : path.join(ROOT, 'src', 'reels', a);
+const run = async (code, dir) => { const r = buildSync({ stdin: { contents: code, resolveDir: dir, loader: 'ts' }, bundle: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'silent', external: ['three', 'react', 'remotion'] });
+  return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64')); };
+export const load = async a => { const dir = reelDir(a), R = JSON.parse(fs.readFileSync(path.join(dir, 'resolved.json'), 'utf8'));
+  const at = n => JSON.stringify(path.join(SCENE, n)); let m;
+  try { m = await run(`export { scene } from ${JSON.stringify(path.join(dir, 'scene'))}; export * from ${at('cam.ts')}; export * from ${at('clock.ts')}; export * from ${at('flat.ts')}; export * from ${at('look.ts')}; export * as math from ${at('math.ts')};`, dir); }
+  catch (e) { if (e.errors) throw new Error('scene.ts does not compile:\n' + e.errors.map(x => `  ${x.location ? `${path.basename(x.location.file)}:${x.location.line}: ` : ''}${x.text}`).join('\n')); throw e; }
+  if (!m.scene) throw new Error('scene.ts has no `export const scene`'); return { dir, scene: m.scene, R, kit: m }; };
+
+const PLANETS = ['earth', 'moon', 'mars', 'jupiter', 'saturn', 'sun'], SHAPES = ['ball', 'rod', 'pill', 'box', 'ring', 'disc', 'cone', 'arrow', 'tube', 'slab', 'sheet', 'turned', 'solid', 'dots', 'beam', 'glow', 'card', 'planet', 'group', 'mood', 'label', 'dim', 'trace'];
+/** which argument of a call is its look, and what it is made of if nothing is said */
+const LOOK = { ball: 2, rod: 3, pill: 3, box: 2, ring: 3, disc: 3, cone: 3, arrow: 3, tube: 2, slab: 2, sheet: 1, turned: 1, solid: 2, dots: 2 }, WORDS = new Set(['label', 'dim', 'trace']);
+const nums = (v, where) => { if (typeof v === 'number') { if (!Number.isFinite(v)) throw new Error(`${where}: ${v} is not a number that can be drawn`); } else if (Array.isArray(v)) for (const x of v) nums(x, where); else if (v && typeof v === 'object') for (const x of Object.values(v)) nums(x, where); };
+const kitPrint = () => { const h = crypto.createHash('sha1'); for (const f of fs.readdirSync(SCENE).sort()) if (/\.tsx?$/.test(f)) h.update(fs.readFileSync(path.join(SCENE, f))); return h.digest('hex'); };
+let kitHash;
+/** every frame of one shot, drawn with a stand-in that checks what it is given. print changes when the picture would. */
+export const dry = (kit, scene, R, id, step = 1) => { const b = R.shots.find(s => s.id === id), shot = kit.shotOf(scene, id), h = crypto.createHash('sha1'); h.update((kitHash ??= kitPrint()) + b.place); let most = 0, n = 0, beams = 0, slide = 0;
+  const f0 = Math.ceil(b.at * 30 - 1e-6), f1 = Math.ceil(b.end * 30 - 1e-6) - 1; let T = 0;
+  const g = new Proxy({}, { get: (_, name) => { if (typeof name !== 'string' || !SHAPES.includes(name)) throw new Error(`g.${String(name)} does not exist. There is: ${SHAPES.join(', ')}`);
+    return (...a) => { nums(a.filter(x => typeof x !== 'function'), `g.${name}`); if (WORDS.has(name)) return; n += name === 'dots' ? a[0].length : 1; if (name === 'beam') beams++;
+      if (name in LOOK) kit.skin(a[LOOK[name]]); if (name === 'beam' && a[3]) kit.color(a[3]); if (name === 'glow' && a[2]) kit.color(a[2]); if (name === 'dots') a[3]?.forEach(c => kit.color(c)); if (name === 'mood') { if (a[0].tint) kit.color(a[0].tint); if (a[0].lamp?.color) kit.color(a[0].lamp.color); }
+      if (name === 'planet' && !PLANETS.includes(a[0])) throw new Error(`g.planet: there is no "${a[0]}". Planets: ${PLANETS.join(', ')}`);
+      h.update(name + JSON.stringify(a, (_, v) => typeof v === 'function' ? undefined : typeof v === 'number' ? +v.toFixed(5) : v));
+      if (name === 'sheet') { const p = []; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) p.push(...a[0](i / 12, j / 12)); nums(p, 'g.sheet'); h.update(p.map(x => x.toFixed(5)).join()); }
+      if (name === 'card') { if (typeof a[4] !== 'function') throw new Error('g.card(at, w, h, key, paint): the fifth argument is the function that paints it'); h.update(String(a[4])); }
+      if (name === 'group') { if (typeof a[1] !== 'function') throw new Error('g.group(frame, fn): the second argument is a function that draws'); a[1](); } }; } });
+  for (let f = f0; f <= f1; f += step) { T = f / 30; n = beams = 0; try { const s = kit.moment(R, T), cam = kit.camOf(shot, s); nums(cam, 'cam'); h.update(JSON.stringify(cam, (_, v) => typeof v === 'number' ? +v.toFixed(5) : v)); shot.draw(g, s); kit.labelsAt(scene, R, T); if (beams > 600) throw new Error(`${beams} beams in one frame, at most 600`);
+      slide = Math.max(slide, kit.sweep(x => kit.camOf(shot, kit.moment(R, Math.min(Math.max(x, b.at), b.end - 1e-4))), T)); } catch (e) { throw new Error(`shot "${id}" at ${T.toFixed(2)} s (${(T - b.at).toFixed(2)} s in): ${e.message}`); } most = Math.max(most, n); }
+  return { print: h.update(String(shot.blur ?? '')).digest('hex').slice(0, 12), frames: f1 - f0 + 1, most, slide }; };

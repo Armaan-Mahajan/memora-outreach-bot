@@ -155,3 +155,27 @@ test('a label that has not appeared yet is not drawn', () => {
 test('a shot missing from the scene file is named', () => {
   assert.throws(() => labelsAt({ a: scene.a }, R, 5), /shot "b".*scene\.ts/s);
 });
+
+test('looks: a material, a colour, both, or the long form', async () => {
+  const { skin, color, COLORS, MATS } = await import('../src/scene/look.ts');
+  assert.deepEqual(skin('steel'), { mat: 'steel', color: MATS.steel.color, opacity: 1, glow: 0, rough: MATS.steel.rough });
+  assert.equal(skin('red').mat, 'plastic'); assert.equal(skin('red').color, COLORS.red); assert.equal(skin('wood #123456').color, '#123456');
+  assert.equal(skin({ mat: 'glass' }).opacity, MATS.glass.opacity); assert.equal(skin({ mat: 'glass', opacity: 0.9 }).opacity, 0.9); assert.equal(skin(undefined, 'matte').mat, 'matte');
+  assert.throws(() => skin('steal'), /"steal".*steel|"steal".*colour/s); assert.throws(() => skin({ mat: 'cheese' }), /"cheese".*wood/s); assert.throws(() => color('constructor'), /constructor/);
+});
+
+test('dry run: every shape, material, place and ready-made thing of the smoke scene is accepted, and prints change only with the picture', async () => {
+  const { load, dry } = await import('./scene.mjs'); const { scene, R, kit } = await load(new URL('./smoke/', import.meta.url).pathname);
+  const a = R.shots.map(s => dry(kit, scene, R, s.id, 6)); assert.equal(a.length, 22); assert.ok(a.every(x => x.frames === 30 && x.most > 0));
+  assert.equal(new Set(a.map(x => x.print)).size, 22);
+  assert.deepEqual(R.shots.map(s => dry(kit, scene, R, s.id, 6).print), a.map(x => x.print));
+  const other = { ...scene, field: { ...scene.field, draw: (g, s) => { scene.field.draw(g, s); g.ball([0, 9, 0], 0.1, 'red'); } } };
+  assert.notEqual(dry(kit, other, R, 'field', 6).print, a[4].print); assert.equal(dry(kit, other, R, 'hall', 6).print, a[8].print);
+});
+test('dry run: says which shot, when, and what to use instead', async () => {
+  const { load, dry } = await import('./scene.mjs'); const { scene, R, kit } = await load(new URL('./smoke/', import.meta.url).pathname), bad = draw => () => dry(kit, { ...scene, lab: { ...scene.lab, draw } }, R, 'lab');
+  assert.throws(bad(g => g.sphere([0, 0, 0], 1)), /shot "lab" at 1\.00 s.*g\.sphere does not exist.*ball/s);
+  assert.throws(bad(g => g.ball([0, 0, 0], 1, 'plastik red')), /"plastik"/); assert.throws(bad(g => g.box([0, NaN, 0], [1, 1, 1])), /g\.box.*NaN/);
+  assert.throws(bad(g => g.planet('pluto', [0, 0, 0], 1)), /pluto.*saturn/s); assert.throws(bad((g, s) => g.ball([s.said('apple'), 0, 0], 1)), /nobody says "apple"/);
+  assert.throws(bad(g => g.beam([0, 0, 0], [1, 1, 1], 0.1, 'purpel')), /purpel/); assert.throws(() => dry(kit, scene, { ...R, shots: [{ id: 'x', place: 'lab', at: 0, end: 1 }] }, 'x'), /not in scene\.ts/);
+});

@@ -24,7 +24,7 @@ export type LabelOpts = { /** 0 → 1: appears */ k?: number; /** which side of 
 export type DimOpts = { k?: number; color?: string; size?: number; /** px to the side of the line the text stands */ off?: number };
 export type TraceOpts = { k?: number; color?: string; width?: number; dash?: boolean; close?: boolean };
 export type Paint = (c: CanvasRenderingContext2D, w: number, h: number) => void;
-export type Planet = 'earth' | 'earth-night' | 'moon' | 'mars' | 'jupiter' | 'saturn' | 'sun';
+export type Planet = 'earth' | 'moon' | 'mars' | 'jupiter' | 'saturn' | 'sun';
 export type Mood = { /** 0 day of the place … 1 almost night: glowing things stand out */ dark?: number; /** a colour the light leans to, and how much */ tint?: string; lean?: number;
   /** one extra lamp */ lamp?: { at: V3; color?: string; k?: number }; /** hides the place's own ground or things (space, inside a body) */ bare?: boolean };
 

@@ -1,0 +1,97 @@
+// What surrounds the subject: a real panorama laid over the ground, a blurred room, the sea, a dark mirror floor, the stars,
+// the deep. Each is a mesh with its own small shader; all of them darken with the mood (uDark) in the same way.
+import * as THREE from 'three';
+import { type V3, rand } from './math.ts';
+
+/** a direction to a place on a panorama */
+const EQ = `vec2 eq(vec3 d){ return vec2(atan(d.z,d.x)*.15915494+.5, asin(clamp(d.y,-1.,1.))*.31830989+.5); }`;
+/** the light goes: less of it, and what is left is blue */
+const DARK = `uniform float uDark; uniform vec3 uGain; vec3 dim(vec3 c){ float l=dot(c,vec3(.30,.50,.20)); return mix(c, l*vec3(.17,.17,.36)+c*vec3(.13,.05,.05), uDark)*uGain; }`;
+export type U = Record<string, THREE.IUniform>;
+const mat = (u: U, vertexShader: string, fragmentShader: string, o: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ uniforms: { uDark: { value: 0 }, uGain: { value: new THREE.Color(1, 1, 1) }, ...u }, vertexShader, fragmentShader, toneMapped: false, ...o });
+const FAR = `varying vec3 vW; void main(){ vW = position + cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
+const shell = (m: THREE.ShaderMaterial, r = 700) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), m); m.side = THREE.BackSide; m.depthWrite = false; o.renderOrder = -10; o.frustumCulled = false; return o; };
+
+/** a room far away and out of focus */
+export const room = (tex: THREE.Texture, blur: number) => shell(mat({ uSky: { value: tex } }, FAR,
+  `uniform sampler2D uSky; varying vec3 vW; ${EQ} ${DARK} void main(){ gl_FragColor = vec4(dim(textureLod(uSky, eq(normalize(vW-cameraPosition)), ${blur.toFixed(2)}).rgb), 1.);\n#include <colorspace_fragment>\n }`));
+
+/** a panorama you can stand in: below the horizon it lies on the ground (y = 0), so it slides past at the right speed */
+export const photo = (tex: THREE.Texture, width: number, blur: number) => shell(mat({ uSky: { value: tex }, uEye: { value: 6 }, uSoft: { value: 0 } }, FAR,
+  `uniform sampler2D uSky; uniform float uEye, uSoft; varying vec3 vW; ${EQ} ${DARK}
+  void main(){ vec3 C = cameraPosition, D = normalize(vW - C); float R = uEye * 14.; float g = D.y < -1e-4 ? -C.y / D.y : 1e9, b = dot(C, D), s = -b + sqrt(max(b * b - dot(C, C) + R * R, 0.)); float d = min(g, s);
+    vec3 P = C + D * d - vec3(0., uEye, 0.), q = normalize(P); float fp = max(length(dFdx(q)), length(dFdy(q))) * ${(width / 6.2832).toFixed(1)};
+    float far = smoothstep(3., 9., length(P.xz) / uEye); gl_FragColor = vec4(dim(textureLod(uSky, eq(q), max(log2(max(fp, 1.)), 0.) + mix(uSoft, ${blur.toFixed(2)}, far)).rgb), 1.);\n#include <colorspace_fragment>\n }`));
+
+/** the sea: ripples, the sky in it and, mirrored, what stands in it */
+export const sea = (tex: THREE.Texture, mirror: THREE.Texture, res: THREE.Vector2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), mat({ uSky: { value: tex }, uRef: { value: mirror }, uT: { value: 0 }, uRes: { value: res } },
+  `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  `uniform sampler2D uSky,uRef; uniform float uT; uniform vec2 uRes; varying vec3 vW; ${EQ} ${DARK}
+  float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+  float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+  vec3 o; float w(vec2 p){ return o.x*n(p+uT*vec2(.55,.35))+o.y*.5*n(p*2.1-uT*vec2(.4,.75)+3.)+o.z*.25*n(p*4.3+uT*vec2(.9,-.6)+9.); }
+  void main(){ vec3 V=vW-cameraPosition; float d=length(V); V/=d; float e=.06+.004*d; vec2 p=vW.xz*1.15; float fp=max(length(dFdx(p)),length(dFdy(p))); o=vec3(1.-smoothstep(.35,1.6,fp),1.-smoothstep(.16,.75,fp),1.-smoothstep(.08,.36,fp)); float rough=smoothstep(.1,1.6,fp);
+    float a=w(p),b=w(p+vec2(e,0.)),c=w(p+vec2(0.,e)); vec2 g=vec2(b-a,c-a)/e; float amp=.085/(1.+d*.035); g*=amp; vec3 N=normalize(vec3(-g.x,1.,-g.y));
+    vec3 Rf=reflect(V,N); Rf.y=abs(Rf.y)*.9+.012; vec3 s=dim(textureLod(uSky,eq(normalize(Rf)),4.+1.6*rough).rgb);
+    float F=.05+.95*pow(1.-clamp(dot(-V,N),0.,1.),3.2); vec3 deep=vec3(.020,.016,.045); vec3 col=mix(deep,s*.86,F);
+    vec2 uv=gl_FragCoord.xy/uRes+vec2(g.x*.10,g.y*.34); vec4 rf=texture2D(uRef,uv); col=mix(col,rf.rgb/(1.+rf.rgb*.35)*.9,clamp(rf.a,0.,1.)*min(1.,F*1.15+.12));
+    vec3 hz=dim(textureLod(uSky,eq(normalize(vec3(V.x,.006,V.z))),2.).rgb); col=mix(col,hz*.9,smoothstep(60.,420.,d)*.85); gl_FragColor=vec4(col,1.);\n#include <colorspace_fragment>\n }`)); m.rotation.x = -Math.PI / 2; m.frustumCulled = false; return m; };
+
+/** a dark, polished studio floor and the wall it fades into, with a pool of coloured light behind the subject */
+export const backdrop = (a: string, b: string, spot: string) => shell(mat({ uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uSpot: { value: new THREE.Color(spot) } }, FAR,
+  `uniform vec3 uA, uB, uSpot; varying vec3 vW; ${DARK} void main(){ vec3 C = cameraPosition, D = normalize(vW - C); vec2 s = gl_FragCoord.xy; float n = fract(sin(dot(s, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+    float up = smoothstep(-.35, .9, D.y); vec3 c = mix(uA, uB, up); vec3 L = normalize(vec3(0., 3.4, 0.) - C); float k = max(dot(D, L), 0.); c += uSpot * (pow(k, 9.) * .30 + pow(k, 60.) * .16); gl_FragColor = vec4(dim(c) + n / 255., 1.);\n#include <colorspace_fragment>\n }`));
+export const mirrorFloor = (mirror: THREE.Texture, res: THREE.Vector2, a: string, spot: string) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), mat({ uRef: { value: mirror }, uRes: { value: res }, uA: { value: new THREE.Color(a) }, uSpot: { value: new THREE.Color(spot) } },
+  `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  `uniform sampler2D uRef; uniform vec2 uRes; uniform vec3 uA, uSpot; varying vec3 vW; ${DARK} void main(){ vec3 V = normalize(vW - cameraPosition); float F = .10 + .60 * pow(1. - clamp(-V.y, 0., 1.), 3.), r = length(vW.xz); vec2 uv = gl_FragCoord.xy / uRes; vec4 q = vec4(0.);
+    for (int i = 0; i < 5; i++) { float l = 1.2 + float(i) * .7; q += textureLod(uRef, uv + vec2(0., float(i) - 2.) * .0035, l) * .2; }
+    vec3 c = uA * 1.1 + uSpot * (.20 * exp(-r * r / 60.) + .03); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+    gl_FragColor = vec4(mix(dim(c), q.rgb / (1. + q.rgb * .25), clamp(q.a, 0., 1.) * F) + n / 255., 1. - smoothstep(7., 30., r));\n#include <colorspace_fragment>\n }`, { transparent: true })); m.rotation.x = -Math.PI / 2; m.renderOrder = -5; m.frustumCulled = false; return m; };
+
+/** space: the real Milky Way, and sharp stars in front of it */
+export const stars = (milky: THREE.Texture, dpr: number) => { const g = new THREE.Group(); const back = shell(mat({ uSky: { value: milky } }, FAR,
+  `uniform sampler2D uSky; varying vec3 vW; ${EQ} ${DARK}
+  // the map is magnified a lot: four taps of a smooth filter instead of blocks
+  vec3 soft(vec2 uv){ vec2 S = vec2(1024., 512.), p = uv * S - .5, f = fract(p); p -= f; vec2 w0 = f * (-.5 + f * (1. - .5 * f)) * 0. + (1. - f) * (1. - f) * (1. - f) / 6., w3 = f * f * f / 6., w1 = (4. - 6. * f * f + 3. * f * f * f) / 6., w2 = 1. - w0 - w1 - w3, a = w0 + w1, b = w2 + w3, pa = (p - .5 + w1 / a) / S, pb = (p + 1.5 + w3 / b) / S;
+    return (textureLod(uSky, vec2(pa.x, pa.y), 1.).rgb * a.x + textureLod(uSky, vec2(pb.x, pa.y), 1.).rgb * b.x) * a.y + (textureLod(uSky, vec2(pa.x, pb.y), 1.).rgb * a.x + textureLod(uSky, vec2(pb.x, pb.y), 1.).rgb * b.x) * b.y; }
+  void main(){ vec3 d = normalize(vW - cameraPosition); vec3 c = soft(eq(vec3(d.x, d.y * .8 - d.z * .6, d.y * .6 + d.z * .8))); c = pow(c, vec3(1.7)) * vec3(.36, .38, .66); gl_FragColor = vec4(dim(c) + vec3(.0012, .0014, .004), 1.);\n#include <colorspace_fragment>\n }`));
+  const N = 5200, p = new Float32Array(N * 3), c = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const z = 2 * rand(i, 41) - 1, a = 2 * Math.PI * rand(i, 42), r = Math.sqrt(1 - z * z); p.set([r * Math.cos(a) * 690, z * 690, r * Math.sin(a) * 690], 3 * i); const m = Math.pow(rand(i, 43), 9), w = rand(i, 44); c.set([.85 + .3 * (1 - w), .92, .8 + .5 * w, .26 + 2 * m], 4 * i); }
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(p, 3)); b.setAttribute('aC', new THREE.BufferAttribute(c, 4));
+  const pts = new THREE.Points(b, mat({ uPx: { value: dpr } }, `attribute vec4 aC; varying vec4 vC; uniform float uPx; void main(){ vC = aC; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_PointSize = (1.5 + 2.1 * aC.w) * uPx; }`,
+    `varying vec4 vC; ${DARK} void main(){ float r = length(gl_PointCoord - .5) * 2.; float f = exp(-r * r * 4.) * (1. - r * r); if (f <= 0.) discard; gl_FragColor = vec4(vC.rgb * vC.a * f * (1. - .6 * uDark), 1.);\n#include <colorspace_fragment>\n }`, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pts.frustumCulled = false; pts.renderOrder = -9; g.add(back, pts); return g; };
+
+/** under water, or inside something living: light from above, soft specks drifting */
+export const deep = (dpr: number) => { const g = new THREE.Group(); const back = shell(mat({ uT: { value: 0 }, uTop: { value: new THREE.Color('#2f8fd0') }, uLow: { value: new THREE.Color('#0a0f3c') } }, FAR,
+  `uniform float uT; uniform vec3 uTop, uLow; varying vec3 vW; ${DARK} void main(){ vec3 d = normalize(vW - cameraPosition); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5; float a = atan(d.x, d.z); float ray = pow(.5 + .5 * sin(a * 23. + uT * .22 + sin(a * 9. - uT * .15) * 1.7), 5.) * smoothstep(-.1, .9, d.y); vec3 c = mix(uLow, uTop, smoothstep(-.6, .95, d.y)); c += uTop * ray * .55; c *= c * .35 + .75; gl_FragColor = vec4(dim(c) + n / 180., 1.);\n#include <colorspace_fragment>\n }`));
+  const N = 420, p = new Float32Array(N * 3), c = new Float32Array(N * 2); for (let i = 0; i < N; i++) { p.set([(rand(i, 51) - .5) * 34, rand(i, 52) * 26 - 9, (rand(i, 53) - .5) * 34], 3 * i); c.set([rand(i, 54), rand(i, 55)], 2 * i); } const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(p, 3)); b.setAttribute('aC', new THREE.BufferAttribute(c, 2));
+  const pts = new THREE.Points(b, mat({ uT: { value: 0 }, uPx: { value: dpr } }, `attribute vec2 aC; varying float vA; uniform float uT, uPx; void main(){ vec3 q = position + vec3(sin(uT * .3 + aC.x * 40.) * .5, mod(uT * (.10 + .16 * aC.y), 26.), cos(uT * .26 + aC.y * 40.) * .5); q.y = mod(q.y + 9., 26.) - 9.; vec4 v = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; float z = max(-v.z, .5); float off = abs(z - 15.) / 15.; gl_PointSize = clamp((26. + 150. * off * aC.x) / z, 1.5, 46.) * uPx * 2.4 * (.4 + aC.x); vA = .34 / (1. + 7. * off * aC.x) * smoothstep(.8, 4., z); }`,
+    `varying float vA; ${DARK} void main(){ float r = length(gl_PointCoord - .5) * 2.; float f = smoothstep(1., .72, r); if (f <= 0.) discard; gl_FragColor = vec4(vec3(.55, .82, 1.) * vA * f * (1. - .7 * uDark), 1.);\n#include <colorspace_fragment>\n }`, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pts.frustumCulled = false; pts.renderOrder = 15; g.add(back, pts); return g; };
+
+/** dust hanging in the light of a room */
+export const dust = (tint: string, dpr: number) => { const N = 170, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) p.set([(rand(i, 61) - .5) * 14, .4 + 8 * rand(i, 62), (rand(i, 63) - .5) * 14], 3 * i); const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.Points(b, mat({ uT: { value: 0 }, uPx: { value: dpr }, uC: { value: new THREE.Color(tint) } }, `uniform float uT, uPx; void main(){ vec3 q = position; q.y = .3 + mod(q.y - uT * .05, 8.); q.x += sin(uT * .2 + q.z * 3.) * .3; vec4 v = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = 34. / max(-v.z, 1.) * uPx; }`,
+    `uniform vec3 uC; ${DARK} void main(){ float r = length(gl_PointCoord - .5) * 2.; float f = exp(-r * r * 5.) * (1. - r * r); if (f <= 0.) discard; gl_FragColor = vec4(uC * f * .30 * (1. - .8 * uDark), 1.);\n#include <colorspace_fragment>\n }`, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 12; return m; };
+
+/** a planet: its real map, lit by a sun, with air round it if it has any */
+export type Globe = { map: THREE.Texture; night?: THREE.Texture; clouds?: THREE.Texture; air?: string; bump: number; edge: number; bright?: number; rings?: boolean };
+export const planet = (k: Globe) => { const g = new THREE.Group(); const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true; const u: U = { uMap: { value: k.map }, uNight: { value: k.night ?? none }, uClouds: { value: k.clouds ?? none }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uAir: { value: new THREE.Color(k.air ?? '#000000') }, uShift: { value: 0 }, uRun: { value: new THREE.Matrix3() } };
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), mat(u, `varying vec3 vN, vW; varying vec2 vU; void main(){ vU = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    `uniform sampler2D uMap, uNight, uClouds; uniform vec3 uSun, uAir; uniform float uShift; varying vec3 vN, vW; varying vec2 vU; ${DARK}
+    void main(){ vec3 N = normalize(vN), L = normalize(uSun), V = normalize(cameraPosition - vW); vec2 gx = dFdx(vU), gy = dFdy(vU); if (abs(gx.x) > .5) gx.x -= sign(gx.x); if (abs(gy.x) > .5) gy.x -= sign(gy.x); vec3 c = textureGrad(uMap, vU, gx, gy).rgb;
+      vec3 E = normalize(cross(vec3(0., 1., 0.), N) + 1e-5), Q = cross(N, E); float s = .0016, l0 = dot(c, vec3(.33)); float lx = dot(textureGrad(uMap, vU + vec2(s, 0.), gx, gy).rgb, vec3(.33)) - l0, ly = dot(textureGrad(uMap, vU + vec2(0., s), gx, gy).rgb, vec3(.33)) - l0;
+      float sea = ${k.night ? 'smoothstep(.02, .10, c.b - max(c.r, c.g))' : '0.'}; vec3 M = normalize(N - (E * lx + Q * ly) * ${k.bump.toFixed(2)} * (1. - sea)); float d = dot(M, L), dn = dot(N, L); float day = smoothstep(${(-k.edge).toFixed(3)}, ${(k.edge * 2.2 + .06).toFixed(3)}, d) * smoothstep(-.12, .08, dn + ${k.edge.toFixed(3)}); float lam = day * (.25 + .75 * clamp(d, 0., 1.));
+      float cl = ${k.clouds ? 'textureGrad(uClouds, vU + vec2(uShift, 0.), gx, gy).r' : '0.'}; float sh = ${k.clouds ? 'textureGrad(uClouds, vU + vec2(uShift + .002, .002), gx, gy).r' : '0.'}; vec3 H = normalize(L + V); vec3 col = c * (1. - .45 * sh) * ${(k.bright ?? 1.5).toFixed(2)} * lam; col += sea * day * pow(max(dot(N, H), 0.), 60.) * vec3(.9, .85, .7) * .55 * (1. - cl); col = mix(col, vec3(1.25) * lam, cl * .92);
+      col += ${k.night ? 'pow(textureGrad(uNight, vU, gx, gy).rgb, vec3(1.25)) * vec3(2.6, 2.1, 1.5) * (1. - smoothstep(-.18, .06, dn)) * (1. - .7 * cl)' : 'vec3(0.)'}; float f = pow(1. - max(dot(N, V), 0.), 2.6); col = mix(col, uAir * 1.25, f * smoothstep(-.25, .5, dn) * ${k.air ? '.85' : '0.'}); gl_FragColor = vec4(dim(col), 1.);\n#include <colorspace_fragment>\n }`)); g.add(body);
+  if (k.air) { const air = new THREE.Mesh(new THREE.SphereGeometry(1.05, 64, 48), mat({ uSun: u.uSun, uAir: u.uAir }, `varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    `uniform vec3 uSun, uAir; varying vec3 vN, vW; ${DARK} void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f = pow(clamp(-dot(N, V) * 2.9, 0., 1.), 3.2); gl_FragColor = vec4(uAir * f * 1.5 * smoothstep(-.35, .45, dot(-N * .2 + N, normalize(uSun))), 1.);\n#include <colorspace_fragment>\n }`, { side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); air.renderOrder = 5; g.add(air); }
+  // Saturn's rings: how dense they are at each distance, and the planet's shadow across them
+  if (k.rings) { const r = new THREE.Mesh(new THREE.RingGeometry(1.24, 2.27, 160, 1), mat({ uSun: u.uSun }, `varying vec3 vP, vW; varying vec4 vC; void main(){ vP = position; vC = vec4(modelMatrix[3].xyz, length(modelMatrix[0].xyz)); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    `uniform vec3 uSun; varying vec3 vP, vW; varying vec4 vC; ${DARK} float h(float x){ return fract(sin(x * 91.7) * 4371.3); } float n(float x){ float i = floor(x); return mix(h(i), h(i + 1.), smoothstep(0., 1., fract(x))); }
+    void main(){ float r = length(vP.xy); float a = .28 * smoothstep(1.24, 1.30, r) + .62 * smoothstep(1.52, 1.55, r); a *= 1. - .94 * smoothstep(1.945, 1.955, r) * (1. - smoothstep(2.02, 2.03, r)); a *= 1. - .30 * smoothstep(2.02, 2.03, r); a *= 1. - .8 * smoothstep(2.205, 2.21, r) * (1. - smoothstep(2.222, 2.227, r)); a *= 1. - smoothstep(2.255, 2.27, r); a *= .74 + .30 * n(r * 60.) * .6 + .16 * n(r * 190.);
+      vec3 q = vW - vC.xyz, L = normalize(uSun); float al = dot(q, L), off = length(q - L * al); float sh = al < 0. ? smoothstep(vC.w * .97, vC.w * 1.03, off) : 1.; gl_FragColor = vec4(vec3(.93, .83, .66) * (.80 + .35 * n(r * 34.)) * mix(.05, 1., sh), a);\n#include <colorspace_fragment>\n }`, { side: THREE.DoubleSide, transparent: true, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.renderOrder = 4; g.add(r); }
+  return { g, u, mats: g.children.map(o => (o as THREE.Mesh).material as THREE.ShaderMaterial) }; };
+export const sunBall = () => { const u: U = { uT: { value: 0 } }; const g = new THREE.Group(); const m = mat(u, `varying vec3 vP, vN, vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  `uniform float uT; varying vec3 vP, vN, vW; ${DARK} float h(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  void main(){ float a = n(vP * 7. + uT * .12) * .5 + n(vP * 16. - uT * .2) * .3 + n(vP * 36. + uT * .3) * .2; float f = max(dot(normalize(vN), normalize(cameraPosition - vW)), 0.); vec3 c = mix(vec3(.95, .28, .03), vec3(1.5, .92, .42), smoothstep(.25, .75, a)) * (.55 + .75 * pow(f, .6)); gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n }`); g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), m)); return { g, u, mats: [m] }; };
+export const dimAll = (o: THREE.Object3D, dark: number, gain: V3) => o.traverse(x => { const m = (x as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.uniforms?.uDark) { m.uniforms.uDark.value = dark; (m.uniforms.uGain.value as THREE.Color).setRGB(...gain); } });
+export const tick = (o: THREE.Object3D, T: number) => o.traverse(x => { const u = ((x as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms; if (u?.uT) u.uT.value = T; });
