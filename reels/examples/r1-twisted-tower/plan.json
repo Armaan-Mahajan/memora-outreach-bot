@@ -1,0 +1,58 @@
+{
+ "slug": "r1-twisted-tower",
+ "kind": "line",
+ "shape": "build-up",
+ "track": "Orbit",
+ "topic": {"slug": "hyperboloid-tower", "topic": "A curved tower made of straight sticks", "subject": "Math", "level": "high school"},
+ "hook": "Curved tower, *straight* sticks",
+ "payoff": "name",
+ "terms": {"hyperboloid": "name"},
+ "vo": {"voice": "Jack John", "tone": "conversational", "lines": [
+  {"id": "hook", "text": "This tower looks curved, but every stick in it is *straight*."},
+  {"id": "build", "text": "You can build one from two rings and some *sticks*."},
+  {"id": "start", "text": "At first, all the sticks stand straight *up*."},
+  {"id": "twist", "text": "Turn the top ring, and the middle gets *thinner*."},
+  {"id": "lean", "text": "The sticks never *bend*, they just lean over."},
+  {"id": "above", "text": "You can see why from *above*."},
+  {"id": "cut", "text": "Each stick cuts across the circle, so its middle is *closer* to the center."},
+  {"id": "name", "text": "If you used Memora, you'd know that this curved shape is called a *hyperboloid*."},
+  {"id": "real", "text": "Power plants build their towers like this, because straight beams are *cheaper*."},
+  {"id": "end", "text": "To learn more, sign up today."}
+ ]},
+ "shots": [
+  {"id": "tower", "on": "hook", "place": "bay"},
+  {"id": "one", "on": "hook", "word": "every", "place": "bay"},
+  {"id": "rings", "on": "build", "place": "desk"},
+  {"id": "upright", "on": "start", "place": "desk"},
+  {"id": "twist", "on": "twist", "place": "desk"},
+  {"id": "ruled", "on": "lean", "place": "desk"},
+  {"id": "over", "on": "above", "place": "desk"},
+  {"id": "cross", "on": "cut", "place": "desk"},
+  {"id": "waist", "on": "cut", "word": "middle", "place": "desk"},
+  {"id": "inside", "on": "name", "place": "bay"},
+  {"id": "lit", "on": "name", "word": "curved", "place": "bay"},
+  {"id": "plant", "on": "real", "place": "field"}
+ ],
+ "sounds": [
+  {"play": "ting", "on": "hook", "word": "straight"},
+  {"play": "knock", "shot": "rings", "after": 0.15},
+  {"play": "tick", "on": "build", "word": "from", "times": 20, "over": 1.3, "climb": 7},
+  {"play": "clank", "on": "build", "word": "sticks", "after": 0.2},
+  {"play": "creak", "on": "twist", "word": "turn"},
+  {"play": "clank", "on": "lean", "word": "never", "gain": -6},
+  {"play": "gust", "shot": "over", "gain": -4},
+  {"play": "bell", "on": "cut", "word": "closer"},
+  {"play": "sparkle", "shot": "inside"},
+  {"play": "wind", "shot": "plant", "gain": -8}
+ ],
+ "cover": {"shot": "one", "at": 0.85, "alt": "A white tower made of thin sticks stands in a bay at sunset. One stick glows yellow from the top to the bottom."},
+ "carousel": [
+  {"shot": "tower", "at": 0.6, "title": "Every stick in it is straight", "text": "The tower gets thinner in the middle like an hourglass, but nobody bent anything to build it.", "alt": "The whole tower at sunset, wide at the top and the bottom and thin in the middle."},
+  {"shot": "upright", "at": 0.8, "title": "It starts with two rings", "text": "All the sticks between them stand straight up at first.", "alt": "Two wooden rings joined by upright sticks on a desk. One stick is red."},
+  {"shot": "twist", "at": 0.9, "title": "Now turn the top ring", "text": "The sticks lean over and the middle gets thinner, but none of them bends.", "alt": "The same model with its top ring turned. The sticks lean, and a yellow ring marks the thin middle."},
+  {"shot": "waist", "word": "closer", "title": "Why the middle gets thinner", "text": "Each stick cuts across the circle, so its middle is closer to the center than its ends are.", "alt": "The model from above. A line goes from the center of the circle to the middle of the red stick."},
+  {"shot": "lit", "word": "hyperboloid", "title": "This shape is a hyperboloid", "text": "That is the name for this curved shape, which you can build from straight lines alone.", "alt": "The tower at night with all its straight sticks lit up yellow."},
+  {"shot": "plant", "at": 0.7, "title": "Power plants use it too", "text": "Many cooling towers have this shape, because straight beams are cheaper than curved ones.", "alt": "Three grey cooling towers in a field. Yellow lines show the straight beams of one of them."},
+  {"shot": "inside", "at": 0.8, "title": "What to remember", "recap": ["Straight sticks can make a curved tower", "Turning the top ring makes the middle thinner", "The shape is called a hyperboloid"], "alt": "Looking up through the tower from inside, with three lines to remember."}
+ ]
+}

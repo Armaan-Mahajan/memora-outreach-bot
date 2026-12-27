@@ -1,7 +1,7 @@
 """script_rules.py: what a reel's script must hold (REELS-RUNBOOK.md "The script").
 
 script_problems(plan, data) -> list of problems (empty = fine):
-  - 9 to 15 lines, 78 to 100 words: that is 35 to 40 seconds in this voice, with the pauses
+  - 9 to 15 lines, 96 to 110 words: that is 35 to 40 seconds in this voice, with the pauses
   - full sentences a person would say: 20 words at most, 7 to 14 on average, one under 4 words at most, never two of four words
     or fewer in a row, and no echoes ("Same curve, same waist.", "No glue, no nails.")
   - everyday words: a word of four or more syllables or eleven or more letters is listed in plan.terms with the line that
@@ -18,7 +18,7 @@ from voice_lint import sentences, untag
 KINDS = ('app', 'line')                         # a window with Memora at work, or the line "If you used Memora, ..."
 FEATURES = ('course', 'quiz', 'flashcards')     # what the app makes in an app reel
 SHAPES = ['puzzle', 'build-up', 'wrong-guess', 'picture-first', 'backwards']
-LINES, WORDS, CLAIM, LONGEST, AVERAGE = (9, 15), (78, 100), 13, 20, (7, 14)
+LINES, WORDS, CLAIM, LONGEST, AVERAGE = (9, 15), (96, 110), 13, 20, (7, 14)     # Jack John says 3.2 words a second: 98 of them made a reel of 35.5 s
 YOU = "If you used Memora, you'd know that"     # said and shown as it is; the same words in remotion/src/words/text.ts
 FACT = 4                                        # words after it, at least: a real piece of the answer
 END = 'To learn more, sign up today.'
@@ -185,6 +185,15 @@ NEVER = [(r"\b(?:only|just)\s+[\w-]+\s+(?:spots?|hours?|days?)\s+left\b|\b(?:onl
 ADDRESS = r'\b(?:the[\s-]*)?memora\s*(?:\.|\bdot\b)\s*com\b|\bwww\b'
 
 
+def never_problems(text, who): return [f'{who} says "{m.group(0)}": {why}' for rule, why in NEVER for m in re.finditer(rule, text, re.I)]
+
+
+def unknown_numbers(text, data, who):
+    """the numbers a text says that compute.py never worked out"""
+    pool, vals = numbers_in('\n'.join(_flat(data))), spoken_numbers(text)
+    return [f'{who} says {_fmt(v)}, which compute.py never worked out (data.json)' for v in sorted(vals) if not (_has(v, pool) or (v < 1 and v * 100 in vals and _has(v * 100, pool)) or (v / 100 in vals and _has(v / 100, pool)))]
+
+
 def script_problems(plan, data):
     p, raw = [], [l for l in (plan.get('vo') or {}).get('lines') or [] if isinstance(l, dict)]
     ids = [l.get('id') for l in raw]; T = [plain(l.get('text', '')) for l in raw]; kind = plan.get('kind'); pos = {k: i for i, k in enumerate(ids)}
@@ -228,16 +237,11 @@ def script_problems(plan, data):
     for i, t in enumerate(T):
         if 'memora' in t.lower() and ids[i] not in over and not (kind == 'line' and i in you): p.append(f'line "{ids[i]}" names Memora: only the {"line over the app window" if kind == "app" else "one line"} does')
         if END.rstrip('.').lower() in t.lower() and i < len(T) - 1: p.append(f'line "{ids[i]}": "{END}" comes only at the end')
-        for rule, why in NEVER:
-            for m in re.finditer(rule, t, re.I): p.append(f'line "{ids[i]}" says "{m.group(0)}": {why}')
+        p += never_problems(t, f'line "{ids[i]}"')
         if re.search(ADDRESS, t, re.I): p.append(f'line "{ids[i]}" reads out the address: it is on the screen the whole time, the voice never says it')
     if T[-1] != END: p.append(f'the last line is always "{END}"')
     # numbers
-    pool = numbers_in('\n'.join(_flat(data)))
-    for k, t in zip(ids, T):
-        vals = spoken_numbers(t)
-        for v in sorted(vals):
-            if not (_has(v, pool) or (v < 1 and v * 100 in vals and _has(v * 100, pool)) or (v / 100 in vals and _has(v / 100, pool))): p.append(f'line "{k}" says {_fmt(v)}, which compute.py never worked out (data.json)')
+    for k, t in zip(ids, T): p += unknown_numbers(t, data, f'line "{k}"')
     # the story shape
     shape = plan.get('shape')
     if shape not in SHAPES: p.append(f'shape must be one of {", ".join(SHAPES)} (today\'s assignment names it)')

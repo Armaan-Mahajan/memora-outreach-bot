@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "description": "Curated micro-lesson / technique topic allowlist for slideshow posts, split about evenly between upper high school and younger high school (ages 13–15). Stage 1 (assign.py) rotates through this list; Stage 2 is NOT allowed to write about anything outside it. The bot may propose additions -- a human approves them before they're added here, except those marked \"research\".",
+    "description": "Every topic the bot may use. Those marked \"reel\" are for the four reels of a day and the carousels made from them (reels/plan/history.py assign picks); the rest are left from the slideshows, which stopped in December 2026. The bot may propose additions, a human approves them, except those marked \"research\".",
     "selection_rules": [
       "Stable, well-established material only -- nothing at the edge of active scientific/scholarly dispute.",
       "Nothing where curricula meaningfully disagree on the substance or the 'right' framing -- a real hazard across the product's actual curriculum list (IB MYP/DP, AP, AQA, CBSE, CXC, Edexcel, French Bac, German Abitur, ICSE, NSW HSC, Cambridge IGCSE, VCE, WJEC). safe_for below is deliberately conservative.",
@@ -13,7 +13,17 @@
       "No near-duplicates: every entry should produce a deck that couldn't be mistaken for another entry's. Related entries are fine (their notes say how they differ) as long as the core lesson is different.",
       "Micro-lessons are split about evenly between upper high school (AP, IB DP, A-Level, grades 11–12) and younger high school (ages 13–15: US grades 8–10, GCSE/IGCSE Years 9–11, IB MYP 3–5, CBSE/ICSE classes 8–10). Nothing is aimed below 13. Each entry has level \"upper\", \"younger\", or \"both\" -- technique entries are \"both\" because the same study skill suits either age. Where a subject is taught at both ages, the two levels stay roughly even. Economics and psychology stay upper because those courses start later. A younger entry that simplifies an upper one says in its notes how the two differ."
     ],
-    "reel_rule": "\"reel\": true marks basic high school Math / Physics / Chemistry topics for the outreach reels (reels/plan/history.py assign, added 2026-12-13 with Armaan's approval of the teach-reel design); \"reel_only\" topics need a diagram, so the slideshow pipeline skips them; \"teaching\" lists memora-teaching-bot topic slugs that teach the same thing (a reel topic is skipped once the learning bot has posted one of them); \"research\" is the day memora-improvement-bot's weekly run added the topic from popular videos, which it may do by itself (Armaan, 2026-12-25): the reels make these next, and the slideshow pipeline leaves them alone."
+    "reel_rule": "\"reel\": true marks basic high school Math / Physics / Chemistry topics for the outreach reels (reels/plan/history.py assign, added 2026-12-13 with Armaan's approval of the teach-reel design); \"reel_only\" topics need a diagram, so the slideshow pipeline skips them; \"teaching\" lists memora-teaching-bot topic slugs that teach the same thing (a reel topic is skipped once the learning bot has posted one of them); \"research\" is the day memora-improvement-bot's weekly run added the topic from popular videos, which it may do by itself (Armaan, 2026-12-25): the reels make these next, and the slideshow pipeline leaves them alone.",
+    "reel_fields": {
+      "reel": "a reel may be made on it",
+      "prefer": "app = a school topic, for the reels that show the app; line = from the learning bot's list, which moved here when that bot was retired (December 2026)",
+      "claim": "the claim compute.py must assert, or the fact-checker must find a source for",
+      "seen": "how popular Shorts already tell it: take another angle",
+      "visual": "3d, sim (motion worked out step by step) or 2d (only ever drawn flat so far, so it waits)",
+      "twins": "other topics here that teach the same thing: one posted counts for all",
+      "research": "the day memora-improvement-bot's weekly run added it from popular videos: made next",
+      "reel_only": "never for an image post"
+    }
   },
   "topics": [
     {
@@ -24,7 +34,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Already built as the first example deck (post-templates/slideshow/output/lechatelier-principle/). Equilibrium shift direction is universal chemistry, no diagram needed -- describable via the equilibrium expression and qualitative shift rules. A separate younger deck only defines what a reversible reaction is; this one is the shift rules.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -34,7 +45,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Strong acids and bases dissociate completely in water; weak ones only partly. That's the distinction every board shares. Don't adjudicate Arrhenius vs. Brønsted-Lowry definitions, and don't drift into pH-calculation edge cases that vary by syllabus depth. The younger deck on reactions only does the word equation for neutralisation.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -44,7 +56,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Electron-transfer framing is universal: oxidation is loss of electrons, reduction is gain. Give both common mnemonics (OIL RIG in the UK, LEO the lion says GER in the US) or neither. Stick to identifying oxidation/reduction, not balancing complex half-equations, which varies by board depth.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -54,7 +67,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Top-tier misconception, universal: breaking bonds is always endothermic and making them exothermic; the overall sign depends on the balance. Stay qualitative -- bond-enthalpy data varies between boards' data booklets.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -64,7 +78,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal: a catalyst provides a pathway with lower activation energy and speeds up forward and reverse reactions alike, so it changes neither the equilibrium position nor the enthalpy change. The Maxwell-Boltzmann explanation is a graph -- leave it out. What makes collisions successful (concentration, temperature, surface area) is the younger collision-theory deck.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -74,7 +89,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Common misconception, universal: at equilibrium the forward and reverse RATES are equal, not the concentrations. Different from the existing Le Chatelier deck (that's about shifts; this is about what equilibrium is). The younger reversible-reaction deck stops at the definition and does not say what equilibrium is.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -84,7 +100,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal, and only about what breaks: boiling overcomes the forces between molecules, not the covalent bonds inside them -- steam is still water molecules. Names for intermolecular forces vary by board (London/dispersion, van der Waals, induced dipole-dipole), so say 'intermolecular forces' and don't commit to one scheme. Why the temperature holds steady is the latent-heat deck. The younger states-of-matter deck stops at particles moving further apart and never mentions bonds.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -95,7 +112,8 @@
       "safe_for": "all",
       "notes": "Hydrogen bonding holds ice in an open arrangement, so solid water is less dense than liquid -- unusual among substances, and universal. Bonus fact: liquid water is densest around 4 °C. Describe the structure in words; no lattice diagram.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "iceberg-underwater"
       ]
     },
@@ -107,7 +125,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal: each pH unit is a factor of 10 in hydrogen-ion concentration. Different from the existing strong-vs-weak-acids deck. Avoid pH values of specific products (they vary); pure water at pH 7 (at 25 °C) is safe.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -117,7 +136,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Polarity-based solubility, universal at this level. Keep it qualitative (polar with polar, non-polar with non-polar); skip the thermodynamics of dissolving.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -127,7 +147,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Conservation of mass, universal: the 'missing' mass leaves as gases (carbon dioxide and water vapour); in a closed system the total is unchanged. Keep combustion equations simple and balanced.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -137,7 +158,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Universal: rate depends on how often particles collide with at least the activation energy. Cover concentration, temperature, and surface area in words. Leave catalysts to their own deck so the two don't overlap. At 13–15 stay qualitative: concentration, temperature, and surface area only. No rate equations and no distribution curve. Catalysts are a separate, older deck.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -147,7 +169,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Definitional and universal (same number of protons, different neutrons, same chemical behaviour). Carbon-12 vs. carbon-14 is the clean example; relative atomic mass as a weighted average is a fine extension. At 13–15, stop at same protons, different neutrons, and carbon-12 vs. carbon-14. Leave the weighted-average relative-atomic-mass calculation out.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -157,7 +180,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Universal: ions have to be free to move. Covers ionic structure without a lattice diagram. Stay on ionic compounds only -- whether bonding is taught as an ionic/covalent spectrum varies by board.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -167,7 +191,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "The positive-ions-in-a-sea-of-delocalised-electrons model is taught everywhere at this level. Cover conductivity and malleability in words; no structure diagram.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -177,7 +202,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Allotropes of carbon, universal. Explain hardness and conductivity from bonding in words (four bonds each vs. three plus delocalised electrons between layers). No structure diagrams.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Biology",
@@ -350,9 +376,10 @@
       "safe_for": "all",
       "notes": "Free-fall framing of orbits is standard physics, addresses a widespread misconception, explainable purely verbally/algebraically.",
       "reel": true,
-      "teaching": [
-        "newtons-cannon",
-        "low-orbit-90-min"
+      "prefer": "app",
+      "twins": [
+        "low-orbit-90-min",
+        "newtons-cannon"
       ]
     },
     {
@@ -364,7 +391,8 @@
       "safe_for": "all",
       "notes": "Core mechanics, universal across boards. Stick to the principle and elastic-vs-inelastic definitions, not diagram-dependent vector problems.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "equal-mass-collision",
         "skaters-push-apart"
       ]
@@ -377,7 +405,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Physics 'work' (force x distance moved in the direction of the force) vs. everyday effort -- universal, counterintuitive hook. Be precise: your muscles still use energy internally; it's no work done ON THE BOX.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -388,7 +417,8 @@
       "safe_for": "all",
       "notes": "KE = 1/2 mv^2 is universal; with the same braking force, braking distance scales with v^2 because the brakes must remove four times the energy. Keep it to the physics -- no road-safety lecture, no country-specific stopping-distance tables.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "braking-distance-squared"
       ]
     },
@@ -400,7 +430,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "F = change in momentum / time, universal: the same momentum change over a longer time means a smaller force. Different lesson from the existing conservation-of-momentum deck (force and time, not collisions). Mechanism only -- no crash statistics.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -410,7 +441,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal, and only about the temperature plateau: while ice melts or water boils, the energy supplied goes into the change of state, so the temperature stays put until it's done. Stay qualitative; specific-latent-heat symbols vary by board. What does and doesn't break when water boils is the boiling deck -- don't restate it.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -421,7 +453,8 @@
       "safe_for": "all",
       "notes": "Universal: waves bunch up ahead of a moving source (higher pitch) and stretch out behind it (lower pitch). A passing siren is the canonical example. Stay qualitative -- the equations differ in form and depth across boards.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "doppler-wavefronts"
       ]
     },
@@ -434,7 +467,8 @@
       "safe_for": "all",
       "notes": "Universal. Individual decays are random; a large sample halves in a fixed time. Coin or dice analogies work. No health or radiation-dose claims. How geologists use that decay to date a rock, as opposed to putting layers in order, is the Earth-science dating deck.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "half-life-dice"
       ]
     },
@@ -446,7 +480,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Definitional and universal (splitting heavy nuclei vs. joining light ones; the Sun runs on fusion). Mechanism only -- no nuclear-power policy or weapons framing.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -456,7 +491,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Rayleigh scattering (shorter wavelengths scatter more) is settled physics, even though not every syllabus covers it. Also explains red sunsets (a longer path through air). If 'why not violet?' comes up, keep the answer brief (the Sun's spectrum plus how our eyes respond). Mention the 'it reflects the ocean' myth only to debunk it.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -466,7 +502,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal: 'centripetal' names a direction (towards the centre), and an existing force does the job (tension, gravity, friction). Also covers why constant-speed circular motion is still acceleration. On 'centrifugal force', say only that it isn't a real outward force acting on the object -- don't get into reference frames.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -476,7 +513,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal: power is the rate of energy transfer; the kilowatt-hour is a unit of energy. Keep the bill framing generic -- no real tariffs, prices, or country-specific figures.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -487,7 +525,8 @@
       "safe_for": "all",
       "notes": "Archimedes' principle and average density, universal. A solid steel block sinks; a hollow hull displaces enough water to support its weight. Salinity and temperature effects on water density get a passing mention at most. Pressure (force over area) is a separate, younger deck.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "steel-boat-floats"
       ]
     },
@@ -499,7 +538,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Universal: mass (kg) is the amount of matter; weight is a force (N), W = mg. The hook: your mass is the same on the Moon, your weight isn't. Use g = 9.8 N/kg (some courses use 9.81, some round to 10) and say so once.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -509,7 +549,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Targets the deep-rooted 'motion needs a push' misconception; universal. Explain why everyday objects slow down (friction and air resistance are forces). Different law and misconception from the existing Newton's-third-law deck.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -520,7 +561,8 @@
       "safe_for": "all",
       "notes": "Targets the most common misconception (forces act on DIFFERENT objects, so they never cancel) -- a classic 'sounds obvious, is usually misunderstood' micro-lesson. Universal, no diagram needed.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "skaters-push-apart"
       ]
     },
@@ -532,7 +574,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Universal: with negligible air resistance, everything falls with the same acceleration; air resistance explains the everyday exceptions. The Galileo leaning-tower story is historically doubtful -- use Apollo 15's hammer-and-feather drop on the Moon (1971), which actually happened.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -542,7 +585,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Conservation of energy, universal. Vocabulary differs by board ('energy stores and pathways' vs. 'forms of energy'), so describe transfers plainly without committing to either framework's labels.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -552,7 +596,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Universal distinction (temperature relates to the average kinetic energy of particles; heat is energy transferred because of a temperature difference). A bath vs. a cup of boiling water is the classic contrast. Keep definitions at the level every board shares. Why metal feels colder than wood at the same temperature is conductivity, covered in its own deck.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -563,7 +608,8 @@
       "safe_for": "all",
       "notes": "Thermal conductivity, universal, excellent hook: both are at room temperature, but metal conducts heat away from your hand faster. No diagram needed. Heat vs. temperature (what the two words mean) is a separate deck; this one is which material conducts heat away faster. Popular Shorts already tell it this way: as a puzzle: two equal pieces of ice, and the one on the colder-feeling metal melts first. Take a different angle.",
       "reel": true,
-      "research": "2026-12-27"
+      "research": "2026-12-27",
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -573,7 +619,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "P = F / A, universal. Two everyday examples pulling in opposite directions carry the whole lesson. Why a hollow steel ship floats is average density and displaced water, not this deck.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -583,7 +630,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Sound is a mechanical wave that needs particles; light doesn't. Universal. Sci-fi explosions are the hook -- keep it light and don't dunk on a specific film.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -593,7 +641,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Universal misconception-correction: current is the same all the way round a single loop; energy is what gets transferred to components. One simple loop described in words -- anything needing a circuit diagram is out. Series vs. parallel is a separate deck; this one is a single loop.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -603,7 +652,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Counterintuitive and universal: static friction pushes you forward when your foot pushes back on the ground. Links to Newton's third law but is its own lesson. Keep static vs. kinetic friction qualitative. Newton's third law (forces come in pairs on different objects) is its own deck; use the pair here only to explain the step.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Earth science",
@@ -677,7 +727,8 @@
       "safe_for": "all",
       "notes": "Conceptual (not mechanical/procedural) framing avoids notation differences across boards (Leibniz vs. Lagrange) -- keep it to the idea, not a worked differentiation example.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "derivative-zoom"
       ]
     },
@@ -689,7 +740,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Frame log_b(x) as 'what power of b gives x?' -- the inverse of exponentiation. Universal. Stick to the definition and a couple of clean examples; notation conventions differ (log vs. lg vs. ln), so define whichever one the deck uses.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -699,7 +751,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal counting principle. One everyday example of each (a race podium vs. choosing a team) carries it. nPr/nCr notation varies across boards and calculators -- describe the idea and use factorial formulas rather than leaning on one notation.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -710,7 +763,8 @@
       "safe_for": "all",
       "notes": "Classic, undisputed probability result (just over a 50% chance that two of 23 people share a birthday). State the assumptions (365 equally likely days, ignore leap years). The real lesson is the complement trick -- work out the chance that nobody shares.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "birthday-paradox"
       ]
     },
@@ -722,7 +776,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Conditional probability with a strong hook: a '99% accurate' test for something rare still produces mostly false positives. Use a clearly hypothetical scenario with round numbers -- never a real disease, real test, or anything that reads as medical advice.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -732,7 +787,9 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Classic proof, identical everywhere it's taught, and a clean first look at proof by contradiction. Walk the standard even/even argument in short math-block steps -- it suits the slide format because each step is small.",
-      "reel": true
+      "reel": true,
+      "claim": "if √2 = p/q in lowest terms, a smaller pair of squares would exist: infinite descent, contradiction",
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -743,7 +800,8 @@
       "safe_for": "all",
       "notes": "Pure algebra, universal: derive it by completing the square on ax^2 + bx + c = 0. The payoff is never having to memorise it blind again. Keep each slide to one or two algebra steps so nothing overflows.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "completing-square-literal"
       ]
     },
@@ -755,7 +813,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Conceptual framing (if y changes 3 times as fast as u, and u changes 2 times as fast as x, then y changes 6 times as fast as x) is universal. Show dy/dx = (dy/du)(du/dx) once; no pile of worked differentiation. Assumes the reader knows what a derivative is -- the existing derivative-rate-of-change deck covers that.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -765,7 +824,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Differentiation and integration as inverse processes -- universal wherever calculus is taught. Keep it verbal and algebraic (accumulated change vs. rate of change). Naming 'area under a curve' is fine, but don't lean on a graph the deck can't show.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -775,7 +835,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "Universal. Frame e as the base whose growth rate equals its current value; the continuous-compounding limit is a fine way in, framed as maths rather than money advice. No rigorous limit proof -- why it matters is the lesson.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -786,7 +847,8 @@
       "safe_for": "all",
       "notes": "The definition (one radian gives an arc as long as the radius; 2π radians in a full turn) is universal and explainable without drawing the circle. Payoff: calculus results like d/dx sin x = cos x only hold in radians.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "radians-string"
       ]
     },
@@ -798,7 +860,8 @@
       "level": "upper",
       "safe_for": "all",
       "notes": "The idea (roughly, the typical distance from the mean) is universal. Population vs. sample formulas (n vs. n - 1) get different emphasis across boards -- explain the concept and don't commit to one formula.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -809,7 +872,8 @@
       "safe_for": "all",
       "notes": "Settled fact that reliably surprises people -- strong hook. The 1/3 = 0.333... argument and the 'no number fits between them' argument both work. Present it as exact equality, never as 'close enough' or rounding.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "point-nine-repeating"
       ]
     },
@@ -822,7 +886,8 @@
       "safe_for": "all",
       "notes": "Definitional (i^2 = -1) and universal wherever complex numbers are taught; not every syllabus reaches it, which is depth rather than disagreement. Stay algebraic -- the Argand diagram is a diagram, so leave it out.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "times-i"
       ]
     },
@@ -834,7 +899,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Pure math identity, zero curriculum disagreement, and a genuinely common point of confusion -- good hook value.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -844,7 +910,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Statistics fundamental: two things rising together doesn't mean one causes the other (a third factor, chance, or reverse direction). No diagram needed -- invented, everyday examples only (e.g. ice-cream sales and sunburn both rise in summer).",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -855,7 +922,8 @@
       "safe_for": "all",
       "notes": "Universal, ancient, undisputed. Purely numerical, no figure: a right-angled triangle's longest side (the side opposite the right angle) is found from a^2 + b^2 = c^2; work 3-4-5 and one more triple. Right-angled triangles only -- no trigonometry and no three-dimensional Pythagoras. Area and volume are a separate deck.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "pythagoras-rearrangement"
       ]
     },
@@ -868,7 +936,8 @@
       "safe_for": "all",
       "notes": "Pure arithmetic identity, universal. Explain it through the pattern in a descending times-table (3 x -2, 2 x -2, 1 x -2, ...) or the distributive law -- not a 'two wrongs make a right' mnemonic, which explains nothing.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "neg-times-neg"
       ]
     },
@@ -880,7 +949,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Follows directly from the index law a^m / a^n = a^(m-n) with m = n. Universal. 0^0 is genuinely convention-dependent -- mention it only to say it's excluded, don't try to settle it.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -890,7 +960,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Universal statistics. Show skew with a small invented data set (one very large value among ordinary ones). Avoid real income or wealth statistics, which pull toward live economic/political framing.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -901,7 +972,8 @@
       "safe_for": "all",
       "notes": "Universal. Neutral examples only (rice on a chessboard; the thickness of a sheet folded in half repeatedly). Avoid pandemic or population examples, which drift into live-policy territory. Popular Shorts already tell it this way: as a race: rice doubles on every chessboard square until the pile beats a mountain. Take a different angle.",
       "reel": true,
-      "research": "2026-12-27"
+      "research": "2026-12-27",
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -911,7 +983,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Adding a constant vs. multiplying by one -- universal. Keep to recognising each type and its general term; notation (u_n vs. a_n) varies by board, so pick one and define it. At this level, recognise the pattern and find the next few terms. No series sums and no sigma notation. Exponential vs. linear growth is about which pattern pulls ahead over time, not about naming the sequence.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -1309,7 +1382,8 @@
       "safe_for": "all",
       "notes": "Particle model at 13–15: in a solid the particles vibrate in place and stay close; in a liquid they move past each other; in a gas they are far apart and move fast. Melting and boiling give particles more energy so they move more -- the substance stays the same, and the particles themselves are not broken up. Do not mention covalent bonds or intermolecular forces; the older deck on boiling water owns that distinction. No particle diagram.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "boyle-particles"
       ]
     },
@@ -1330,7 +1404,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Some reactions can run backwards: the products turn back into the reactants when the conditions change. The symbol is the equilibrium arrow, but do not explain equilibrium, equal rates, or Le Chatelier -- those are the two older decks. Burning wood is the contrast (not reversible in any practical sense). Melting and freezing are changes of state, not reversible reactions; the states-of-matter deck owns those.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -1340,7 +1415,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Reactants turn into new substances (products); the atoms are rearranged, not created or destroyed. Teach a word equation, not a balanced symbol equation: acid + alkali → salt + water is the neutralisation example. Don't name a particular indicator, and don't start redox or electron transfer (that's the older oxidation-states deck). Where the mass goes when wood burns is a separate deck.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Biology",
@@ -1368,7 +1444,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Average speed is distance divided by time. One short example is enough, and the units have to match (metres with seconds, or kilometres with hours). This is a scalar rate: don't introduce velocity as a vector, acceleration, or the upper deck where kinetic energy depends on speed squared. Why heavy and light objects fall together is also a separate deck.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -1379,7 +1456,8 @@
       "safe_for": "all",
       "notes": "Series is one loop: the current is the same all the way round, and the battery's voltage is shared between components. Parallel is two paths: each path gets the full voltage, and the current splits. Describe the loops in words -- no circuit diagram, and no resistance calculations. The deck about current not being used up is the single-loop misconception; don't repeat it as the whole lesson.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "parallel-resistors"
       ]
     },
@@ -1454,7 +1532,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "An equation is a balance. Adding, subtracting, multiplying, or dividing is allowed if you do it to both sides. One example (2x + 3 = 11) carried to the end. Don't undo the steps with a different trick on each line. Order of operations is how you evaluate an expression, not how you solve; fractions-toward-algebra owns 'of'. No quadratics, inequalities, or simultaneous equations.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -1465,7 +1544,8 @@
       "safe_for": "all",
       "notes": "A ratio compares parts (2:3 means 2 for every 3). A percentage is a fraction out of 100, so 10% of 80 is 8, and increasing 80 by 10% lands on 88. One recipe-scaling example and one percentage example. No reverse percentages (finding the original amount) and no 'percentage points', which is a different idea from a percent change. Popular Shorts already tell it this way: as a shortcut for quick sums: strike out two zeros, then multiply. Take a different angle.",
       "reel": true,
-      "research": "2026-12-25"
+      "research": "2026-12-25",
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -1475,7 +1555,8 @@
       "level": "younger",
       "safe_for": "all",
       "notes": "Area measures a surface, in square units; volume measures the space inside, in cubic units. They can't be added. Rectangle area is length times width; a box's volume is length times width times height -- which is why the units are squared or cubed. Stick to rectangles and boxes so nothing needs a picture. Pythagoras is about side lengths of a right triangle, not about area.",
-      "reel": true
+      "reel": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -1495,7 +1576,8 @@
       "safe_for": "all",
       "notes": "Purely numerical, no figure: angles on a straight line add to 180 degrees (e.g. 110 and ?), angles inside a triangle add to 180 degrees (e.g. 50, 60 and ?), a right angle is 90. One worked number example of each, no drawing. No circle theorems and no trigonometry. Pythagoras also uses a right angle, but it finds a side length; this deck only finds a missing angle.",
       "reel": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "triangle-angles-180"
       ]
     },
@@ -1860,7 +1942,8 @@
       "notes": "Cut into thin slices and laid top-to-tail, a circle becomes a near-rectangle r by πr: area πr². Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "circle-area-unroll"
       ]
     },
@@ -1874,7 +1957,8 @@
       "notes": "Gradient of a straight line as vertical change per horizontal step; same everywhere on the line. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "gradient-rise-run"
       ]
     },
@@ -1888,7 +1972,8 @@
       "notes": "Simple vs compound growth of a deposit over years; the gap widens because each year adds a percentage of a bigger amount. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "compound-interest-e"
       ]
     },
@@ -1901,7 +1986,9 @@
       "safe_for": "all",
       "notes": "Split any convex polygon into triangles from one corner: n − 2 triangles, 180° each. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "claim": "an n-sided polygon splits into n − 2 triangles from one corner",
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -1912,7 +1999,8 @@
       "safe_for": "all",
       "notes": "Similar triangles: a stick and a tree cast shadows in the same ratio at the same moment. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -1923,7 +2011,8 @@
       "safe_for": "all",
       "notes": "Count the 36 equally likely outcomes: six of them make 7, only one makes 2 or 12. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Math",
@@ -1935,7 +2024,8 @@
       "notes": "A point going round the unit circle: its height is sin θ, its sideways distance cos θ. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "sin-cos-shadows"
       ]
     },
@@ -1949,7 +2039,8 @@
       "notes": "Same base, same height: three cones of water fill the cylinder (V = ⅓πr²h). Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "pyramid-third"
       ]
     },
@@ -1963,7 +2054,8 @@
       "notes": "1 + 3 + 5 + … each odd number is an L-shaped layer around the last square. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "odd-numbers-squares"
       ]
     },
@@ -1977,9 +2069,10 @@
       "notes": "Horizontal velocity stays constant while the vertical speeds up under gravity; together they make the parabola. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
-        "projectile-45",
-        "monkey-and-hunter"
+      "prefer": "app",
+      "twins": [
+        "monkey-and-hunter",
+        "projectile-45"
       ]
     },
     {
@@ -1992,7 +2085,8 @@
       "notes": "Moment = force × perpendicular distance from the pivot: double the handle, half the force. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "door-handle-torque"
       ]
     },
@@ -2006,7 +2100,8 @@
       "notes": "Light changes direction crossing from water to air; your eye traces it back along a straight line. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "refraction-marching"
       ]
     },
@@ -2019,7 +2114,8 @@
       "safe_for": "all",
       "notes": "For a fixed resistor, current is proportional to voltage; resistance is the ratio. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -2031,9 +2127,8 @@
       "notes": "Air resistance grows with speed until it equals weight; then the forces balance and speed stays constant. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
-        "terminal-velocity"
-      ]
+      "claim": "drag ½ρC_dAv² grows until it equals weight: v_t = √(2mg/(ρC_dA)) ≈ 51 m/s for 80 kg with C_dA = 0.49 m²",
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -2045,7 +2140,8 @@
       "notes": "For small swings the period depends on length (T = 2π√(L/g)), not on mass or (much) on amplitude. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "pendulum-mass"
       ]
     },
@@ -2059,9 +2155,8 @@
       "notes": "The same light spreads over an area that grows with the square of the distance. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
-        "inverse-square-light"
-      ]
+      "claim": "the same light spreads over a sphere of area 4πr²: brightness ∝ 1/r²",
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -2072,7 +2167,8 @@
       "safe_for": "all",
       "notes": "Atoms are rearranged, never made or destroyed, so each element appears the same number of times on both sides. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -2083,7 +2179,8 @@
       "safe_for": "all",
       "notes": "6.02 × 10²³ particles; one mole of an element has a mass in grams equal to its relative atomic mass. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -2095,7 +2192,8 @@
       "notes": "Hotter particles move faster and hit the walls harder and more often; same volume, higher pressure. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
       "reel_only": true,
-      "teaching": [
+      "prefer": "app",
+      "twins": [
         "boyle-particles"
       ]
     },
@@ -2108,7 +2206,8 @@
       "safe_for": "all",
       "notes": "Cutting a lump up exposes more surface: more particles can collide with the reactant at once. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -2119,7 +2218,8 @@
       "safe_for": "all",
       "notes": "Rows fill electron shells (2, 8, 8 for the first twenty elements); columns share the same number of outer electrons. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Chemistry",
@@ -2130,7 +2230,8 @@
       "safe_for": "all",
       "notes": "Particles move randomly and spread from where there are many to where there are few, with no push needed. Reel only (added 2026-12-13 for the outreach teach reels; it needs a diagram, so slideshows skip it).",
       "reel": true,
-      "reel_only": true
+      "reel_only": true,
+      "prefer": "app"
     },
     {
       "subject": "Physics",
@@ -2142,7 +2243,2543 @@
       "notes": "Water that drops 100 m arrives at about 44 m/s (160 km/h), whatever its mass, because mgh = ½mv². Landing at the foot of the dam, it would dig out the rock the dam stands on, so a curved lip throws it far downstream. This ignores friction; say so. Popular Shorts already tell it this way: as engineering: what the ramp at the foot of a dam is for. Take a different angle.",
       "reel": true,
       "reel_only": true,
+      "research": "2026-12-25",
+      "prefer": "app"
+    },
+    {
+      "subject": "Math",
+      "topic": "Multiplying by i is a quarter turn",
+      "slug": "times-i",
+      "level": "upper",
+      "claim": "i·z is z rotated by π/2; i² = −1 is two quarter turns",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "imaginary-number-i"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Why negative × negative is positive",
+      "slug": "neg-times-neg",
+      "level": "younger",
+      "claim": "×(−1) is a half turn; two half turns are a full turn",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "negative-times-negative"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Multiplying complex numbers adds their angles",
+      "slug": "complex-multiply-angles",
+      "level": "upper",
+      "claim": "arg(zw) = arg z + arg w (mod 2π), |zw| = |z||w|",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "e^{iπ} = −1 as walking around a circle",
+      "slug": "euler-identity-walk",
+      "level": "upper",
+      "claim": "(1 + iπ/n)^n → −1 as n grows",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Area of a circle by unrolling rings into a triangle",
+      "slug": "circle-area-unroll",
+      "level": "younger",
+      "claim": "Σ 2πr·dr → ½·(2πR)·R = πR²",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "circle-area-from-slices"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "1 + 3 + 5 + … = n²",
+      "slug": "odd-numbers-squares",
+      "level": "younger",
+      "claim": "sum of first n odd numbers is n² (L-shaped gnomons)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "odd-numbers-make-squares"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "(a + b)² as a square of areas",
+      "slug": "binomial-square-area",
+      "level": "younger",
+      "claim": "(a+b)² = a² + 2ab + b²",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Completing the square, literally",
+      "slug": "completing-square-literal",
+      "level": "both",
+      "claim": "x² + bx = (x + b/2)² − (b/2)²",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "quadratic-formula-derivation"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "A triangle's angles make a straight line",
+      "slug": "triangle-angles-180",
+      "level": "younger",
+      "claim": "interior angles sum to π (parallel-line construction)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "angles-triangle-straight-line"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Pythagoras by rearranging four triangles",
+      "slug": "pythagoras-rearrangement",
+      "level": "younger",
+      "claim": "(a+b)² − 4·(ab/2) = a² + b² = c²",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "pythagorean-theorem"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Sine and cosine are shadows of a spinning point",
+      "slug": "sin-cos-shadows",
+      "level": "both",
+      "claim": "(cos θ, sin θ) on the unit circle; projections trace the graphs",
+      "seen": "MindYourDecisions 'What does sine actually mean?'",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "sine-cosine-unit-circle"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "One radian is one radius of string around the circle",
+      "slug": "radians-string",
+      "level": "upper",
+      "claim": "arc length = rθ; full turn = 2π radians",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "why-radians"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "A derivative is what you see when you zoom in until the curve is straight",
+      "slug": "derivative-zoom",
+      "level": "upper",
+      "claim": "(f(x+h) − f(x))/h → f'(x) for the chosen f",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "derivative-rate-of-change"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Where e comes from: compounding more and more often",
+      "slug": "compound-interest-e",
+      "level": "upper",
+      "claim": "(1 + 1/n)^n → e ≈ 2.71828",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "compound-interest-grows"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "½ + ¼ + ⅛ + … = 1 by halving a square",
+      "slug": "geometric-series-square",
+      "level": "both",
+      "claim": "Σ 2^−k = 1",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "0.999… = 1",
+      "slug": "point-nine-repeating",
+      "level": "younger",
+      "claim": "1 − 0.99…9 (n nines) = 10^−n → 0",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "point-nine-recurring-equals-one"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "A matrix warps the grid; the determinant is the area scale",
+      "slug": "matrix-grid-warp",
+      "level": "upper",
+      "claim": "area of image of unit square = |det A|",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Koch snowflake: infinite perimeter, finite area",
+      "slug": "koch-snowflake",
+      "level": "both",
+      "claim": "perimeter ×4/3 per step → ∞; area → 8/5 of the starting triangle",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Hilbert's hotel: a full hotel with room for more",
+      "slug": "hilbert-hotel",
+      "level": "both",
+      "claim": "n ↦ n+1 and n ↦ 2n are bijections ℕ → part of ℕ",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Some infinities are bigger: Cantor's diagonal",
+      "slug": "cantor-diagonal",
+      "level": "upper",
+      "claim": "the diagonal-changed decimal differs from every listed one",
+      "seen": "Gauss Watt 'Every list of numbers misses one' (2026-12-09): the diagonal down a list of decimals",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Dropping needles to estimate π",
+      "slug": "buffon-needle",
+      "level": "upper",
+      "claim": "P(cross) = 2ℓ/(πd) for ℓ ≤ d; seeded simulation converges",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Random bounces build a bell curve",
+      "slug": "galton-board",
+      "level": "both",
+      "claim": "bin counts follow Binomial(n, ½) → normal",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why sunflowers use the golden angle",
+      "slug": "golden-angle-sunflower",
+      "level": "both",
+      "claim": "137.5° packs seeds without gaps; rational angles leave spokes",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "23 people, 50% chance of a shared birthday",
+      "slug": "birthday-paradox",
+      "level": "both",
+      "claim": "1 − Π(1 − k/365) for k < 23 ≈ 0.507",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "birthday-problem"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Monty Hall: switching wins 2/3 of the time",
+      "slug": "monty-hall",
+      "level": "both",
+      "claim": "enumerated outcomes; seeded simulation ≈ 2/3",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Spinning circles that draw any shape",
+      "slug": "fourier-epicycles",
+      "level": "upper",
+      "claim": "DFT of a closed path; reconstruction error shrinks with more terms",
+      "seen": "Science Asylum 'Can a Moon Orbit in a Square?' (2.7M)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why 45° throws farthest (without air)",
+      "slug": "projectile-45",
+      "level": "both",
+      "claim": "R = v² sin 2θ / g, max at 45°; sim agrees within tolerance",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "projectile-two-motions"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "The fastest slide isn't the straight one",
+      "slug": "brachistochrone",
+      "level": "upper",
+      "claim": "cycloid descent time < straight-line time between same endpoints (frictionless)",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A pendulum's swing doesn't depend on its mass",
+      "slug": "pendulum-mass",
+      "level": "younger",
+      "claim": "T ≈ 2π√(L/g) for small angles, independent of m",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "pendulum-period-length"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "A bouncing spring is the shadow of circular motion",
+      "slug": "shm-circle-shadow",
+      "level": "upper",
+      "claim": "x(t) = A cos(ωt) matches the projection of uniform circular motion",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Orbiting is falling and missing",
+      "slug": "newtons-cannon",
+      "level": "both",
+      "claim": "v = √(GM/r) gives a circular orbit; slower falls back",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "orbital-mechanics-not-zero-gravity"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Planets sweep equal areas in equal times",
+      "slug": "kepler-equal-areas",
+      "level": "upper",
+      "claim": "areal velocity constant in the integrated orbit (angular momentum conserved)",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "How far can a stack of blocks lean?",
+      "slug": "block-overhang",
+      "level": "both",
+      "claim": "overhang = ½ H_n; unbounded but ~ ln n",
+      "seen": "Dr. Trefor Bazett 'An infinite block overhang?' (7.7M)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Light bends like a marching band hitting mud",
+      "slug": "refraction-marching",
+      "level": "younger",
+      "claim": "Snell: n₁ sin θ₁ = n₂ sin θ₂ (Huygens construction)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "refraction-bent-straw"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why light gets trapped inside glass",
+      "slug": "total-internal-reflection",
+      "level": "upper",
+      "claim": "θc = arcsin(n₂/n₁); glass→air ≈ 41.8° for n = 1.5",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Doppler effect from bunched-up waves",
+      "slug": "doppler-wavefronts",
+      "level": "both",
+      "claim": "f' = f·v/(v − v_s) for an approaching source",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "doppler-effect"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two waves that make a wave that doesn't move",
+      "slug": "standing-waves",
+      "level": "upper",
+      "claim": "sin(kx−ωt) + sin(kx+ωt) = 2 sin kx cos ωt",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two slits, stripes of light",
+      "slug": "double-slit",
+      "level": "upper",
+      "claim": "bright fringes at d sin θ = mλ",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why moving clocks tick slower",
+      "slug": "light-clock",
+      "level": "upper",
+      "claim": "Δt' = γΔt from the light-clock triangle",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why 2 + 2 isn't quite 4 for speeds",
+      "slug": "velocity-addition",
+      "level": "upper",
+      "claim": "(u+v)/(1+uv/c²) < u+v",
+      "seen": "minutephysics 'When 2 + 2 = 3.999999999…'",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why a skater spins faster pulling their arms in",
+      "slug": "skater-spin",
+      "level": "younger",
+      "claim": "Iω conserved; ω scales as I₀/I",
+      "seen": "popular Shorts already tell it this way: as a short clip that asks why skaters tuck their arms in, with no numbers",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "research": "2026-12-27"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two pendulums, 0.001° apart, end up nowhere near each other",
+      "slug": "double-pendulum-chaos",
+      "level": "both",
+      "claim": "RK4 sims diverge; energy conserved to tolerance in each",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A random walker only gets √n away",
+      "slug": "random-walk-sqrt",
+      "level": "upper",
+      "claim": "RMS distance after n unit steps = √n (seeded ensemble)",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A magnet falling slowly through a copper pipe",
+      "slug": "lenz-magnet-tube",
+      "level": "upper",
+      "claim": "induced current opposes the change (Lenz); terminal speed reached",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A Möbius strip has only one side",
+      "slug": "mobius-one-side",
+      "level": "both",
+      "claim": "the unit normal along the centre line flips after one loop: n(u + 2π) = −n(u); two loops bring it back",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Cut a Möbius strip down the middle and it stays in one piece",
+      "slug": "mobius-cut-middle",
+      "level": "both",
+      "claim": "the cut leaves one closed band, twice the centre-line length, with two full twists",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "There are exactly 11 ways to unfold a cube",
+      "slug": "cube-nets",
+      "level": "younger",
+      "claim": "of the 35 hexominoes, exactly 11 fold into a cube (enumerated and folded in compute.py)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Cone, sphere, cylinder: volumes in the ratio 1 : 2 : 3",
+      "slug": "archimedes-1-2-3",
+      "level": "both",
+      "claim": "for radius r and height 2r: V_cone = ⅔πr³, V_sphere = 4⁄3πr³, V_cyl = 2πr³",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A spring is a circle from the end and a sine wave from the side",
+      "slug": "helix-shadows",
+      "level": "upper",
+      "claim": "(cos t, sin t, ct) projects to the unit circle and to (ct, sin t)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A saddle curves up one way and down the other",
+      "slug": "saddle-curvature",
+      "level": "upper",
+      "claim": "z = x² − y²: z″ along x is +2, along y is −2; Gaussian curvature at the centre is −4",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Corners − edges + faces is always 2",
+      "slug": "euler-polyhedra",
+      "level": "both",
+      "claim": "V − E + F = 2 for the five Platonic solids (counted from their vertex lists)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A sphere has the same area as the label on its can",
+      "slug": "hatbox-sphere-area",
+      "level": "upper",
+      "claim": "a slice of height h has area 2πrh on the sphere and on the cylinder; total 4πr²",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A leaning stack of coins has the same volume as a straight one",
+      "slug": "cavalieri-coins",
+      "level": "younger",
+      "claim": "equal cross-sections at every height give equal volumes (Cavalieri), summed slice by slice",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A tetrahedron fills exactly a third of its cube",
+      "slug": "tetrahedron-in-cube",
+      "level": "both",
+      "claim": "cutting 4 corner pyramids (each 1/6 of the cube) off a cube leaves a regular tetrahedron: 1 − 4/6 = 1/3",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why a pyramid is a third of its box",
+      "slug": "pyramid-third",
+      "level": "younger",
+      "claim": "three congruent square pyramids with a shared apex at one corner fill the cube exactly, so each is 1/3",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "cone-third-of-cylinder"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "Why there are only five Platonic solids",
+      "slug": "platonic-five",
+      "level": "both",
+      "claim": "the face angles meeting at a vertex must sum to less than 360°: only (3,3), (3,4), (3,5), (4,3), (5,3) fit",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Slice a cube the right way and you get a hexagon",
+      "slug": "cube-hexagon-slice",
+      "level": "both",
+      "claim": "the plane x + y + z = 3/2 cuts the unit cube in a regular hexagon of side √2/2",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A doughnut's volume is a bent cylinder",
+      "slug": "torus-pappus",
+      "level": "upper",
+      "claim": "torus volume = πr² · 2πR and area = 2πr · 2πR (Pappus), checked by numerical integration",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A curved tower made only of straight lines",
+      "slug": "hyperboloid-lines",
+      "level": "both",
+      "claim": "every point of x² + y² − z² = 1 lies on two straight lines contained in the surface",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "The cross product is an area with a direction",
+      "slug": "cross-product-area",
+      "level": "upper",
+      "claim": "|a × b| = area of the parallelogram on a and b; a × b is perpendicular to both (right-hand rule)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A 3×3 determinant is how much a matrix scales volume",
+      "slug": "det-volume-3d",
+      "level": "upper",
+      "claim": "|det A| = volume of the image of the unit cube (a parallelepiped), computed both ways",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A triangle with three right angles",
+      "slug": "sphere-triangle-270",
+      "level": "both",
+      "claim": "on a sphere the octant triangle has angles 90°+90°+90°; angle excess π/2 = area / R²",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why flights curve on a flat map",
+      "slug": "great-circle-route",
+      "level": "both",
+      "claim": "the great-circle distance London–Tokyo is shorter than the constant-latitude/rhumb route between them (computed)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why folding a pizza slice stops it flopping",
+      "slug": "pizza-fold",
+      "level": "both",
+      "claim": "a flat sheet keeps Gaussian curvature 0 when bent (Theorema Egregium): curved across forces straight along",
+      "seen": "Numberphile on Theorema Egregium and pizza",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A paraboloid bowl holds half its cylinder",
+      "slug": "paraboloid-half",
+      "level": "upper",
+      "claim": "volume of z = r² up to height h is ½ · πR²h, summed in discs",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Two crossing pipes share a solid of volume 16r³/3",
+      "slug": "steinmetz-solid",
+      "level": "upper",
+      "claim": "cross-sections of the bicylinder are squares of side 2√(r² − z²); integrating gives 16r³/3",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Stacked oranges fill 74% of the box",
+      "slug": "orange-stacking",
+      "level": "both",
+      "claim": "face-centred cubic packing fills π/(3√2) ≈ 0.7405 of space, from its unit cell",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A cube hides inside every dodecahedron",
+      "slug": "dodecahedron-cube",
+      "level": "both",
+      "claim": "8 of a regular dodecahedron's 20 vertices are (±1, ±1, ±1): the corners of a cube",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "The shadow of a four-dimensional cube",
+      "slug": "tesseract-shadow",
+      "level": "both",
+      "claim": "a tesseract has 16 vertices, 32 edges, 24 squares and 8 cubes, counted from its coordinates; its shadow is a cube in a cube",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Double the size: four times the skin, eight times the weight",
+      "slug": "square-cube-law",
+      "level": "younger",
+      "claim": "scaling by k multiplies area by k² and volume by k³ (cubes counted)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Circles, ellipses, parabolas and hyperbolas are slices of one cone",
+      "slug": "conic-slices",
+      "level": "upper",
+      "claim": "a plane shallower than the cone's side cuts an ellipse, parallel a parabola, steeper a hyperbola (from the slice's equation)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Drill through any sphere: the ring left has the same volume",
+      "slug": "napkin-ring",
+      "level": "upper",
+      "claim": "a ring of height h cut from a sphere of any radius has volume πh³/6",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why a spinning wheel turns instead of falling",
+      "slug": "gyroscope-precession",
+      "level": "upper",
+      "claim": "gravity's torque changes the angular momentum sideways: precession rate Ω = mgr / (Iω) for a fast spin (simulated)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A pendulum that proves the Earth turns",
+      "slug": "foucault-pendulum",
+      "level": "both",
+      "claim": "the swing plane turns once per sidereal day / sin(latitude): about 31.8 h in Paris",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Inside a coil the magnetic field is straight and even",
+      "slug": "solenoid-field",
+      "level": "upper",
+      "claim": "Biot–Savart summed over the turns gives B ≈ μ₀nI inside a long coil, tiny outside",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The field around two charges, in 3D",
+      "slug": "two-charge-field",
+      "level": "upper",
+      "claim": "E is the vector sum of kq/r² from each charge; field lines leave + and end on − (traced numerically)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A planet pulls as if all its mass were at the centre",
+      "slug": "shell-theorem",
+      "level": "upper",
+      "claim": "summing the pull of every patch of a shell gives GMm/r² outside and zero inside (numerical integral)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Five places a spacecraft can park",
+      "slug": "lagrange-points",
+      "level": "upper",
+      "claim": "in the rotating Sun–Earth frame gravity and the centrifugal term balance at L1–L5; L1 ≈ 1.5 million km from Earth (solved numerically)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why there are two high tides a day",
+      "slug": "two-tides",
+      "level": "both",
+      "claim": "the Moon's pull minus its pull at Earth's centre stretches the oceans both ways: 2GMr/d³ along the line, −GMr/d³ across",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Seasons come from tilt, not distance",
+      "slug": "seasons-tilt",
+      "level": "younger",
+      "claim": "Earth is closest to the Sun in early January; the 23.4° tilt changes noon sun height by ±23.4° and day length (computed)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Moon phases are just where the sunlight falls",
+      "slug": "moon-phases",
+      "level": "younger",
+      "claim": "the lit fraction we see is (1 − cos E)/2 for the Sun–Moon angle E, from a lit sphere seen from Earth",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Ball, disc and hoop race down a ramp: the ball wins",
+      "slug": "rolling-race",
+      "level": "both",
+      "claim": "a = g sin θ / (1 + I/mr²): ball 5/7, disc 2/3, hoop 1/2 of g sin θ (simulated, energy conserved)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why a spinning phone flips over in mid-air",
+      "slug": "tennis-racket-flip",
+      "level": "upper",
+      "claim": "rotation about the middle principal axis is unstable: Euler's equations (RK4) flip it periodically, energy and |L| conserved",
+      "seen": "Veritasium 'The Bizarre Behavior of Rotating Bodies'",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A ball rolled straight across a turntable draws a curve",
+      "slug": "coriolis-turntable",
+      "level": "both",
+      "claim": "the path is straight in the room; seen from the turning table it curves (the same motion, two frames)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A charge in a magnetic field travels in a spring",
+      "slug": "charge-helix",
+      "level": "upper",
+      "claim": "radius mv⊥/(qB), pitch 2πm·v∥/(qB); the simulation keeps the speed constant",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Light is two fields waving at right angles",
+      "slug": "light-wave-fields",
+      "level": "upper",
+      "claim": "in a plane EM wave E ⊥ B ⊥ the direction of travel and |B| = |E|/c",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why TV satellites sit 35,786 km up",
+      "slug": "geostationary-height",
+      "level": "upper",
+      "claim": "one orbit per sidereal day needs r³ = GMT²/4π²: r = 42,164 km, 35,786 km above the equator",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "11.2 km/s: fast enough never to come back",
+      "slug": "escape-velocity",
+      "level": "upper",
+      "claim": "kinetic energy ½mv² = GMm/R gives v = √(2GM/R) = 11.2 km/s for Earth; slower launches fall back (simulated)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why nine tenths of an iceberg is underwater",
+      "slug": "iceberg-underwater",
+      "level": "younger",
+      "claim": "a floating body sinks until it displaces its own weight: 917/1025 ≈ 0.89 of ice is below seawater",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "why-ice-floats"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "The Space Station goes round the Earth every 92 minutes",
+      "slug": "low-orbit-90-min",
+      "level": "upper",
+      "claim": "T = 2π√(r³/GM): at 400 km up (r = 6771 km), T ≈ 92 min",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "orbital-mechanics-not-zero-gravity"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Farther planets take longer for two reasons",
+      "slug": "kepler-third-law",
+      "level": "upper",
+      "claim": "T² ∝ a³ (years, AU): Mars at 1.524 AU takes 1.524^1.5 ≈ 1.88 years",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "To reach Mars you aim at where it will be",
+      "slug": "hohmann-to-mars",
+      "level": "upper",
+      "claim": "a Hohmann transfer is half an ellipse with a = (1 + 1.524)/2 AU: half its period is ≈ 259 days",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The Earth wobbles around a point inside itself",
+      "slug": "earth-moon-barycentre",
+      "level": "both",
+      "claim": "the Earth–Moon centre of mass is 384,400 × m_Moon/(m_Earth + m_Moon) ≈ 4,670 km from Earth's centre, inside its 6,371 km radius",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why door handles are on the far side from the hinge",
+      "slug": "door-handle-torque",
+      "level": "younger",
+      "claim": "torque = force × distance from the hinge: the same push at twice the distance turns twice as hard",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "moments-long-spanner"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "The magnetic field around a wire goes in circles",
+      "slug": "wire-field-circles",
+      "level": "upper",
+      "claim": "B = μ₀I/(2πr): circles round the wire, halving each time the distance doubles",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why a wire jumps sideways in a magnet",
+      "slug": "motor-force-bil",
+      "level": "upper",
+      "claim": "F = BIL, at right angles to both field and current: 1 T, 1 A, 0.1 m of wire gives 0.1 N",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "How a motor keeps spinning the same way",
+      "slug": "motor-commutator",
+      "level": "upper",
+      "claim": "torque on a coil = NBIA·sinθ; the split ring reverses the current every half turn, so the torque never changes sign",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A spinning coil makes a sine wave of voltage",
+      "slug": "generator-sine",
+      "level": "upper",
+      "claim": "emf = NBAω·sin(ωt): biggest when the coil lies along the field (flux changing fastest), zero when it faces the field",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Count the turns and you know the voltage",
+      "slug": "transformer-turns",
+      "level": "upper",
+      "claim": "Vs/Vp = Ns/Np: 230 V with 20 times fewer turns on the secondary gives 11.5 V",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Between two charged plates the field is the same everywhere",
+      "slug": "parallel-plates-field",
+      "level": "upper",
+      "claim": "E = V/d between large parallel plates: 100 V across 1 cm is 10,000 V/m at every point",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Any bubble around a charge catches the same number of field lines",
+      "slug": "gauss-flux-bubble",
+      "level": "upper",
+      "claim": "flux through a closed surface = q/ε₀: E·4πr² is the same at every radius",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Earth's magnetic field is shaped like a bar magnet's",
+      "slug": "earth-dipole-field",
+      "level": "both",
+      "claim": "a dipole field is twice as strong at the poles as at the equator and falls off as 1/r³",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A free compass needle points into the ground",
+      "slug": "compass-dip",
+      "level": "both",
+      "claim": "in a dipole field tan(dip) = 2·tan(latitude): at 51.5° N the needle dips ≈ 68° below horizontal",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two filters block all light; add a third between them and light gets through",
+      "slug": "three-polarisers",
+      "level": "upper",
+      "claim": "Malus: I = I₀·cos²θ; crossed filters pass 0, with one at 45° between them ½·cos²45°·cos²45° = 1/8 gets through",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A rainbow is always 42° from your shadow's head",
+      "slug": "rainbow-42-degrees",
+      "level": "both",
+      "claim": "light refracted and reflected once in a water drop (n = 1.333) bunches up at a minimum deviation of 138°, i.e. 42° from the antisolar point",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A sundial only works if its pointer aims at the pole",
+      "slug": "sundial-gnomon",
+      "level": "both",
+      "claim": "a gnomon parallel to Earth's axis (tilted at your latitude) keeps the Sun circling it at 15° an hour, so on a dial square to it the shadow turns 15° an hour all year",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why June days are longer the further north you go",
+      "slug": "day-length-latitude",
+      "level": "both",
+      "claim": "cos H = −tanφ·tanδ: at 51.5° N on the June solstice (δ = 23.44°) the Sun is up ≈ 16.4 h, ignoring the air's bending of light",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why there isn't an eclipse every month",
+      "slug": "eclipse-tilt",
+      "level": "younger",
+      "claim": "the Moon's orbit is tilted 5.1° to Earth's, so it only lines up with the Sun when a new or full Moon falls near a crossing point",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The Sun is 400 times wider and 400 times farther away",
+      "slug": "sun-moon-same-size",
+      "level": "younger",
+      "claim": "angular size = width/distance: Sun 1,392,700/149,600,000 ≈ 0.53°, Moon 3,475/384,400 ≈ 0.52°",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why Mars seems to walk backwards across the sky",
+      "slug": "mars-retrograde",
+      "level": "both",
+      "claim": "when the faster Earth overtakes Mars, the direction from Earth to Mars swings backwards for about two months around opposition",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Measuring a star's distance by moving the whole Earth",
+      "slug": "star-parallax",
+      "level": "upper",
+      "claim": "parallax: a star 1 parsec away shifts 1 arcsecond against 1 AU of baseline; 1 pc = 206,265 AU",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A steel ship floats because of the space inside it",
+      "slug": "steel-boat-floats",
+      "level": "younger",
+      "claim": "a hull floats while its total mass is less than the mass of water its hull volume could displace (seawater 1,025 kg/m³)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "buoyancy-steel-ship"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why dams are thicker at the bottom",
+      "slug": "dam-thicker-bottom",
+      "level": "younger",
+      "claim": "water pressure p = ρgh grows with depth: every 10 m adds about one atmosphere (98 kPa)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A small push lifts a car",
+      "slug": "hydraulic-lift",
+      "level": "younger",
+      "claim": "pressure is the same throughout the fluid: F₂ = F₁·A₂/A₁, so a piston with 50 times the area pushes 50 times harder",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The air above every square metre weighs ten tonnes",
+      "slug": "air-column-weight",
+      "level": "both",
+      "claim": "atmospheric pressure 101,325 Pa = the weight of the air column above: 101,325/9.81 ≈ 10,300 kg per m²",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Spin a bucket of water and its surface becomes a parabola",
+      "slug": "spinning-bucket-parabola",
+      "level": "upper",
+      "claim": "in a rotating fluid the surface height is z = ω²r²/(2g)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The slowest you can go round a loop-the-loop",
+      "slug": "loop-the-loop-speed",
+      "level": "upper",
+      "claim": "at the top gravity alone must supply the centripetal force: v ≥ √(gr)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why race tracks tilt on the bends",
+      "slug": "banked-track",
+      "level": "upper",
+      "claim": "with no friction a car holds the curve when tanθ = v²/(rg)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A pendulum swinging in a circle keeps time by its height, not its length",
+      "slug": "conical-pendulum",
+      "level": "upper",
+      "claim": "conical pendulum period T = 2π√(h/g), where h is the height of the pivot above the circle",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "During an eclipse, Earth's shadow is 2.6 Moons wide",
+      "slug": "earth-shadow-on-moon",
+      "level": "both",
+      "claim": "Earth's umbra at the Moon's distance has radius 6,371 − 384,400·(696,000 − 6,371)/149,600,000 ≈ 4,600 km, about 2.6 Moon diameters",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The top of a bike wheel moves twice as fast as the bike",
+      "slug": "rolling-wheel-top",
+      "level": "both",
+      "claim": "rolling without slipping: the contact point is at rest, the top moves at 2v",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "On a slope, gravity splits into two parts",
+      "slug": "slope-gravity-split",
+      "level": "both",
+      "claim": "weight resolves into mg·sinθ down the slope and mg·cosθ into it",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Spring tides come when the Sun and Moon line up",
+      "slug": "spring-neap-tides",
+      "level": "upper",
+      "claim": "the Sun's tidal pull is ≈ 0.46 of the Moon's: aligned 1.46, at right angles 0.54, a range ≈ 2.7 times bigger",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The horizon is only about 5 km away",
+      "slug": "horizon-distance",
+      "level": "younger",
+      "claim": "distance to the horizon d = √(2Rh): eyes 1.7 m up on a 6,371 km Earth see ≈ 4.7 km",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "How far a block can lean before it falls",
+      "slug": "tipping-tower",
+      "level": "younger",
+      "claim": "it tips once its centre of mass passes the edge of its base: tanθ = width/height for a uniform block",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "In 12,000 years the pole star will be Vega",
+      "slug": "axis-precession",
+      "level": "upper",
+      "claim": "Earth's axis traces a 23.4° circle every ≈ 25,800 years, so the star nearest the north celestial pole changes",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "You're moving at 30 km/s round the Sun",
+      "slug": "earth-orbit-speed",
+      "level": "younger",
+      "claim": "2π × 149.6 million km in 365.25 days ≈ 29.8 km/s",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "At the equator you spin at 1,670 km/h; at 60° N, half that",
+      "slug": "earth-spin-latitude",
+      "level": "both",
+      "claim": "v = ω·R·cosφ: 2π × 6,378 km per 23.93 h ≈ 1,674 km/h, times cos 60° = ½",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Venus looks biggest when it's a thin crescent",
+      "slug": "venus-phases",
+      "level": "both",
+      "claim": "Venus shows phases; near Earth it's mostly dark side on and about 6 times wider (≈ 66″) than when full on the far side (≈ 10″)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Aim straight at a falling target and you'll still hit it",
+      "slug": "monkey-and-hunter",
+      "level": "upper",
+      "claim": "both fall ½gt² in the same time, so a shot aimed at the target meets it if it gets there before landing",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "projectile-two-motions"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Each bounce is 64% as high as the last",
+      "slug": "bouncing-ball-energy",
+      "level": "younger",
+      "claim": "with coefficient of restitution e = 0.8 the speed drops to 0.8 each bounce, so height to 0.8² = 0.64",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A swing dies down by the same fraction every swing",
+      "slug": "damped-oscillation",
+      "level": "upper",
+      "claim": "damped oscillation: amplitude ∝ e^(−γt), so each period it shrinks by the same factor",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Push a swing at the right moment and small pushes add up",
+      "slug": "resonance-push",
+      "level": "both",
+      "claim": "a driven oscillator grows fastest when the driving frequency equals its natural frequency",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two notes 4 Hz apart throb 4 times a second",
+      "slug": "beats",
+      "level": "upper",
+      "claim": "sin(2π·440t) + sin(2π·444t) = 2cos(2π·2t)·sin(2π·442t): loudness peaks |f₁ − f₂| = 4 times a second",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A wave flips over when it hits a fixed end",
+      "slug": "pulse-reflection",
+      "level": "upper",
+      "claim": "a pulse reflects inverted from a fixed end and upright from a free end",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two linked pendulums pass their swing back and forth",
+      "slug": "coupled-pendulums",
+      "level": "both",
+      "claim": "coupled pendulums swap energy with beat period 1/(f₂ − f₁) of their two normal modes",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Equal balls in a head-on hit swap speeds",
+      "slug": "equal-mass-collision",
+      "level": "younger",
+      "claim": "an elastic collision of equal masses conserves momentum and energy only if the velocities exchange",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "conservation-of-momentum"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why rockets are mostly fuel",
+      "slug": "rocket-equation",
+      "level": "upper",
+      "claim": "Δv = v_e·ln(m₀/m₁): reaching orbit (≈ 9.4 km/s) with v_e = 4.4 km/s needs m₀/m₁ ≈ 8.5",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Half-life with dice: remove every six",
+      "slug": "half-life-dice",
+      "level": "younger",
+      "claim": "each roll removes 1/6, so half are gone after ln2/ln(6/5) ≈ 3.8 rolls, whatever number you start with",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "half-life-random-predictable"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two equal resistors side by side halve the resistance",
+      "slug": "parallel-resistors",
+      "level": "younger",
+      "claim": "1/R = 1/R₁ + 1/R₂: two equal resistors in parallel give R/2",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "series-and-parallel-circuits"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Put an object at twice the focal length and the image is the same size",
+      "slug": "lens-2f",
+      "level": "upper",
+      "claim": "1/f = 1/u + 1/v: u = 2f gives v = 2f and magnification −1",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A pinhole makes an upside-down picture",
+      "slug": "pinhole-camera",
+      "level": "younger",
+      "claim": "rays through one point cross over: image height = object height × (screen distance / object distance), inverted",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "You only need a mirror half your height",
+      "slug": "half-height-mirror",
+      "level": "younger",
+      "claim": "angle in = angle out: light from your feet reflects halfway down between eyes and feet, so a mirror H/2 tall shows all of you at any distance",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Count to three per kilometre after lightning",
+      "slug": "thunder-distance",
+      "level": "younger",
+      "claim": "sound travels 343 m/s, light is effectively instant: 2.9 s per km",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A cup of tea cools fastest at the start",
+      "slug": "tea-cooling",
+      "level": "upper",
+      "claim": "Newton's law of cooling: T − T_room ∝ e^(−kt)",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Squash a gas into half the space and it pushes twice as hard",
+      "slug": "boyle-particles",
+      "level": "upper",
+      "claim": "simulated particles hit the walls twice as often in half the volume: pV stays constant at fixed temperature",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "heated-can-pressure",
+        "states-of-matter-particles"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Gas molecules never share their speed fairly",
+      "slug": "speed-distribution",
+      "level": "upper",
+      "claim": "random elastic collisions turn equal starting speeds into the Maxwell–Boltzmann distribution",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why mixed things never unmix",
+      "slug": "why-no-unmixing",
+      "level": "both",
+      "claim": "the chance that all 100 particles are in the left half at once is 2^−100 ≈ 8 × 10^−31",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two vibrations at right angles draw a knot",
+      "slug": "lissajous-figures",
+      "level": "both",
+      "claim": "x = sin(3t), y = sin(2t + φ): the frequency ratio 3 : 2 sets the number of lobes",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Twice the speed, four times the braking distance",
+      "slug": "braking-distance-squared",
+      "level": "younger",
+      "claim": "d = v²/(2a): doubling v quadruples d at the same braking",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "kinetic-energy-v-squared"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "A thrown hammer spins, but one point flies a perfect parabola",
+      "slug": "hammer-centre-of-mass",
+      "level": "both",
+      "claim": "the centre of mass moves as if all the mass were there and only gravity acted",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Underwater, the whole sky squeezes into a 97° circle",
+      "slug": "snells-window",
+      "level": "both",
+      "claim": "refraction at the surface (n = 1.333) bends the full sky into a cone of 2·arcsin(1/1.333) ≈ 97°",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why you feel heavier when a lift starts going up",
+      "slug": "lift-weight",
+      "level": "younger",
+      "claim": "scales read m(g + a): accelerating up at 2 m/s², a 50 kg person reads as ≈ 60 kg",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two skaters push apart: the lighter one flies off faster",
+      "slug": "skaters-push-apart",
+      "level": "younger",
+      "claim": "total momentum stays 0: m₁v₁ = m₂v₂, so speeds are in the inverse ratio of the masses",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "conservation-of-momentum",
+        "newtons-third-law"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "A can's label unrolls into a rectangle",
+      "slug": "can-label-unroll",
+      "level": "younger",
+      "claim": "the curved surface of a cylinder unrolls to a 2πr by h rectangle: area 2πrh",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A cone unrolls into a pizza slice",
+      "slug": "cone-net-sector",
+      "level": "upper",
+      "claim": "a cone with base radius r and slant s unrolls to a sector of angle 360°·r/s and area πrs",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Every prism is a stack of identical slices",
+      "slug": "prism-base-height",
+      "level": "younger",
+      "claim": "a prism's volume = cross-section area × length, whatever the shape of the cross-section",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "The longest pencil that fits in a box: Pythagoras twice",
+      "slug": "box-space-diagonal",
+      "level": "both",
+      "claim": "space diagonal = √(a² + b² + c²): a 3 × 4 × 12 box takes a 13-long pencil",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A ball fills just over half its box",
+      "slug": "ball-in-box",
+      "level": "younger",
+      "claim": "a sphere fills π/6 ≈ 52.4% of the cube it fits in",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "For the same volume, a sphere has the least surface",
+      "slug": "sphere-least-skin",
+      "level": "both",
+      "claim": "at volume 1, a cube has area 6 and a sphere (36π)^(1/3) ≈ 4.84, about 19% less",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "1³ + 2³ + … + n³ is a square",
+      "slug": "sum-of-cubes",
+      "level": "upper",
+      "claim": "1³ + 2³ + … + n³ = (1 + 2 + … + n)²: the cubes rebuild one square",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Counting cannonballs in a square pyramid",
+      "slug": "cannonball-pyramid",
+      "level": "upper",
+      "claim": "1 + 4 + 9 + … + n² = n(n + 1)(2n + 1)/6: 10 layers hold 385 balls",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Spin a line round an axis and it sweeps out a cone",
+      "slug": "solid-of-revolution",
+      "level": "upper",
+      "claim": "V = π∫y²dx: spinning y = x from 0 to h gives πh³/3, the cone of radius h and height h",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A horn you could fill with paint but never paint",
+      "slug": "gabriels-horn",
+      "level": "upper",
+      "claim": "y = 1/x from 1 to ∞ spun round the x-axis: volume π, surface area infinite",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A bottle with no inside",
+      "slug": "klein-bottle",
+      "level": "upper",
+      "claim": "the Klein bottle is a closed surface with one side; in 3D it has to pass through itself",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A knot you can't undo without cutting",
+      "slug": "trefoil-knot",
+      "level": "both",
+      "claim": "the trefoil can be coloured with 3 colours by the knot-colouring rule and the plain loop can't, so no wiggling turns one into the other",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Swap faces for corners: a cube becomes an octahedron",
+      "slug": "dual-polyhedra",
+      "level": "upper",
+      "claim": "the dual has a vertex per face: cube (6 faces, 8 vertices) ↔ octahedron (8 faces, 6 vertices), both 12 edges",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Every football-style ball has exactly 12 pentagons",
+      "slug": "football-12-pentagons",
+      "level": "both",
+      "claim": "pentagons and hexagons, three at each corner: Euler's V − E + F = 2 forces exactly 12 pentagons (60 − 90 + 32 = 2)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A cube can sit in its box 24 different ways",
+      "slug": "cube-24-rotations",
+      "level": "upper",
+      "claim": "6 faces can be on top, each in 4 turns: 24 rotations",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A flat plane is set by one arrow sticking out of it",
+      "slug": "plane-normal",
+      "level": "upper",
+      "claim": "the plane ax + by + cz = d is everything perpendicular to the normal (a, b, c)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "The dot product is a shadow",
+      "slug": "dot-product-shadow",
+      "level": "upper",
+      "claim": "a·b = |a||b|cosθ: the length of a's shadow on b, times |b|",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Latitude and longitude are two angles on a ball",
+      "slug": "latitude-longitude",
+      "level": "both",
+      "claim": "1° of latitude ≈ 111 km everywhere; 1° of longitude is 111 km × cos(latitude)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why Greenland looks as big as Africa",
+      "slug": "mercator-greenland",
+      "level": "both",
+      "claim": "Mercator stretches areas by sec²(latitude): ≈ 10.5× at 72° N, while Africa is 14× Greenland's area",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Three golden rectangles make an icosahedron",
+      "slug": "golden-rectangles-icosahedron",
+      "level": "upper",
+      "claim": "the 12 corners of three perpendicular 1 × φ rectangles are the vertices of a regular icosahedron",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Picking a random spot on a globe is harder than it looks",
+      "slug": "random-point-globe",
+      "level": "upper",
+      "claim": "uniform latitude piles points at the poles; uniform height z (Archimedes' hat-box) spreads them evenly",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A 12-sided shape that fills space with no gaps",
+      "slug": "rhombic-dodecahedron",
+      "level": "upper",
+      "claim": "rhombic dodecahedra tile space; each is the cell of one ball in the densest orange stacking",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A sponge with no volume and endless surface",
+      "slug": "menger-sponge",
+      "level": "upper",
+      "claim": "each step keeps 20 of 27 cubes: volume (20/27)ⁿ → 0 while surface area → ∞",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Roll three dice: 10 and 11 come up most",
+      "slug": "three-dice-ten",
+      "level": "younger",
+      "claim": "27 of the 216 outcomes total 10 (and 27 total 11): 12.5% each",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A soap film between two rings snaps at a set distance",
+      "slug": "soap-film-catenoid",
+      "level": "upper",
+      "claim": "the catenoid between rings of radius R exists only while their separation h < 1.3255·R",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Contour lines are slices through a hill",
+      "slug": "contour-slices",
+      "level": "younger",
+      "claim": "a contour is where z = f(x, y) equals a fixed height; lines close together mean steep ground",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "The steepest way up crosses every contour at right angles",
+      "slug": "gradient-steepest",
+      "level": "upper",
+      "claim": "the gradient ∇f points straight uphill and is perpendicular to the level curves",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why satellite dishes are parabolas",
+      "slug": "parabolic-dish",
+      "level": "upper",
+      "claim": "every ray parallel to a paraboloid's axis reflects through its focus",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Twelve balls can touch one ball, and no more",
+      "slug": "kissing-number-12",
+      "level": "both",
+      "claim": "the kissing number in 3D is 12",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why methane's bonds sit 109.5° apart",
+      "slug": "tetrahedral-angle",
+      "level": "upper",
+      "claim": "lines from a regular tetrahedron's centre to its corners meet at arccos(−1/3) ≈ 109.47°",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A spiral handrail unrolls into a straight line",
+      "slug": "helix-handrail",
+      "level": "upper",
+      "claim": "on an unrolled cylinder a helix is straight: one turn has length √((2πr)² + p²)",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Two lines that never meet and aren't parallel",
+      "slug": "skew-lines",
+      "level": "upper",
+      "claim": "in 3D, lines with non-parallel directions can miss each other; the shortest gap is along their common perpendicular",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why bees build hexagons",
+      "slug": "honeycomb-hexagons",
+      "level": "both",
+      "claim": "of the regular tilings at area 1, the hexagon has the least perimeter: 3.72 vs square 4 and triangle 4.56",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Ten people shaking hands: 45 handshakes",
+      "slug": "handshake-triangle",
+      "level": "younger",
+      "claim": "n people make n(n − 1)/2 handshakes: a triangle of dots",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Adding 1 to 100 in one line",
+      "slug": "gauss-sum-100",
+      "level": "younger",
+      "claim": "pair 1 + 100, 2 + 99, …: 50 pairs of 101 = 5050",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A formula that gives 40 primes in a row, then stops",
+      "slug": "euler-prime-polynomial",
+      "level": "upper",
+      "claim": "n² + n + 41 is prime for n = 0 to 39; n = 40 gives 41²",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Crossing out multiples leaves the primes",
+      "slug": "sieve-of-eratosthenes",
+      "level": "younger",
+      "claim": "sieving 2 to 100 leaves 25 primes",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Colour the odd numbers in Pascal's triangle and a fractal appears",
+      "slug": "pascal-sierpinski",
+      "level": "both",
+      "claim": "the odd entries of Pascal's triangle in rows 0 to 2ᵏ − 1 form the Sierpiński triangle",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Fibonacci squares spiral towards the golden ratio",
+      "slug": "fibonacci-ratio-phi",
+      "level": "both",
+      "claim": "the ratio of consecutive Fibonacci numbers tends to φ = (1 + √5)/2 ≈ 1.618",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "How Archimedes trapped π with a 96-sided shape",
+      "slug": "archimedes-pi-polygons",
+      "level": "both",
+      "claim": "polygons inside and outside a circle give 3 10/71 < π < 3 1/7",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "On a clock, 9 + 5 = 2",
+      "slug": "clock-arithmetic",
+      "level": "younger",
+      "claim": "arithmetic mod 12 wraps around: numbers that differ by 12 are the same",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Gradient is how far up for each step across",
+      "slug": "gradient-rise-run",
+      "level": "younger",
+      "claim": "y = mx + c: m = rise/run, c = where the line crosses the y-axis",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "twins": [
+        "slope-rise-over-run"
+      ]
+    },
+    {
+      "subject": "Math",
+      "topic": "One number tells you how many times a parabola crosses the axis",
+      "slug": "discriminant-crossings",
+      "level": "upper",
+      "claim": "ax² + bx + c has 2, 1 or 0 real roots as b² − 4ac is positive, zero or negative",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Fold a sheet of paper 42 times and it reaches the Moon",
+      "slug": "paper-fold-moon",
+      "level": "younger",
+      "claim": "0.1 mm × 2⁴² ≈ 440,000 km, past the Moon's 384,400 km",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A slide rule multiplies by adding lengths",
+      "slug": "slide-rule-logs",
+      "level": "upper",
+      "claim": "log(ab) = log a + log b: lengths on log scales add to multiply",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Flip enough coins and you get half heads, but never exactly",
+      "slug": "law-of-large-numbers",
+      "level": "both",
+      "claim": "the proportion of heads tends to ½ and its spread shrinks like 1/(2√n)",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "In real data, about 30% of numbers start with a 1",
+      "slug": "benfords-law",
+      "level": "upper",
+      "claim": "Benford's law: leading digit d appears with probability log₁₀(1 + 1/d); d = 1 gives 30.1%",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Two people in London have exactly the same number of hairs",
+      "slug": "pigeonhole-hairs",
+      "level": "younger",
+      "claim": "pigeonhole: about 9 million people and at most ~150,000 hairs per head means at least two share a count",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Start at 27, halve or triple-plus-one: 111 steps to reach 1",
+      "slug": "collatz-27",
+      "level": "both",
+      "claim": "the Collatz sequence from 27 takes 111 steps and peaks at 9,232",
+      "seen": "Gauss Watt 'I bet your number ends at 1' (2026-11-24): Collatz from 7, the hailstone graph",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Measuring a tree with its shadow",
+      "slug": "shadow-tree-height",
+      "level": "younger",
+      "claim": "similar triangles: tree height / tree shadow = stick height / stick shadow",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Any triangle in a semicircle has a right angle",
+      "slug": "thales-semicircle",
+      "level": "upper",
+      "claim": "Thales: the angle subtended by a diameter at the circle is 90°",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "A 99% accurate test, and a positive result is only a coin flip",
+      "slug": "bayes-test",
+      "level": "upper",
+      "claim": "with 1% prevalence, P(ill | positive) = 0.99·0.01/(0.99·0.01 + 0.01·0.99) = 50%",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A hammer and a feather hit the ground together (on the Moon)",
+      "slug": "apollo-feather-hammer",
+      "level": "both",
+      "claim": "with no air every body falls with the same g: from 1.6 m on the Moon (g = 1.62 m/s²) both land after 1.41 s; David Scott showed it on Apollo 15 in 1971 (source)",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Add up one over every square number and π turns up",
+      "slug": "basel-pi-squared",
+      "level": "upper",
+      "claim": "1 + 1/4 + 1/9 + … = π²/6 ≈ 1.6449 (partial sums checked); Euler, 1734–35 (source)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Shuffle a deck perfectly eight times and it's back in order",
+      "slug": "perfect-shuffle-8",
+      "level": "both",
+      "claim": "8 perfect out-shuffles return a 52-card deck to its starting order (and no fewer do)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Random jumps draw a perfect fractal",
+      "slug": "chaos-game-sierpinski",
+      "level": "both",
+      "claim": "jumping halfway to a random corner of a triangle, every point after the first few lands on the Sierpinski triangle (none in its holes, checked to depth 6 over 20,000 seeded jumps)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Zeno: Achilles never catches the tortoise (but he does)",
+      "slug": "achilles-tortoise",
+      "level": "both",
+      "claim": "10 m head start, 10 m/s vs 1 m/s: infinitely many catch-up steps 10 + 1 + 0.1 + … sum to 100/9 m, reached at 10/9 s",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Math",
+      "topic": "Why A4 paper is 210 by 297",
+      "slug": "a4-root-two",
+      "level": "both",
+      "claim": "sides in ratio √2 keep their shape when halved; A0 is 1 m², so A4 = 2^(-1/4)/4 m × 2^(1/4)/4 m ≈ 210.2 × 297.3 mm, rounded to 210 × 297 (ISO 216, source)",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Why one ball in means exactly one ball out",
+      "slug": "newtons-cradle",
+      "level": "both",
+      "claim": "equal masses, elastic: two balls out at v/2 keep momentum but only half the kinetic energy, so only one ball at v keeps both",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Squeeze Earth into a black hole and it fits in your hand",
+      "slug": "earth-black-hole-size",
+      "level": "upper",
+      "claim": "Schwarzschild radius 2GM/c² for Earth's mass = 8.87 mm",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Light goes round the Earth seven and a half times a second",
+      "slug": "light-laps-earth",
+      "level": "both",
+      "claim": "c / equatorial circumference = 299,792.458 km/s / 40,075 km = 7.48 laps per second",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Near a fallen power line, one big step can shock you",
+      "slug": "fallen-line-step-voltage",
+      "level": "both",
+      "claim": "the ground's voltage falls as 1/r around a live line on the ground: with 100 A into 100 Ω·m soil, a 0.8 m stride starting 2 m away spans 227 V, and feet together almost none; official advice is to shuffle",
+      "seen": "popular Shorts already tell it this way: as a survival tip: running is the deadliest mistake, so shuffle",
+      "visual": "3d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
       "research": "2026-12-25"
+    },
+    {
+      "subject": "Math",
+      "topic": "A mirrored room that no single lamp can light up",
+      "slug": "penrose-dark-room",
+      "level": "both",
+      "claim": "Penrose's room (1958): a ray that crosses an ellipse between its two foci is always reflected back between them, so wherever the lamp stands, part of the room stays dark",
+      "seen": "popular Shorts already tell it this way: as a game: will a bouncing beam of light fill a hexagon?",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "research": "2026-12-25"
+    },
+    {
+      "subject": "Math",
+      "topic": "Plot the primes by angle and they fall into spirals",
+      "slug": "prime-spirals-44",
+      "level": "both",
+      "claim": "prime p drawn p units out at p radians falls into 20 spiral arms, because 44 radians is 7 full turns plus 0.018; all whole numbers do this, and primes only skip the arms that share a factor with 44",
+      "seen": "popular Shorts already tell it this way: as a mystery: primes seem random until a spiral plot shows a pattern",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "research": "2026-12-25"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A pump with no motor that sends water uphill",
+      "slug": "ram-pump-uphill",
+      "level": "both",
+      "claim": "energy sets the limit: 20 litres falling 2 m can lift at most 1 litre to 40 m above the pump (20 × 2 = 1 × 40); stopping water at 1 m/s in a rigid pipe spikes the pressure by about 1.4 MPa, more than those 40 m need",
+      "seen": "popular Shorts already tell it this way: as a village story: a student gets river water far uphill with no electricity, motor or diesel",
+      "visual": "2d",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "research": "2026-12-27"
+    },
+    {
+      "subject": "Math",
+      "topic": "Two sliding blocks and a wall count out the digits of π",
+      "slug": "block-collisions-pi",
+      "level": "upper",
+      "claim": "with no friction and perfectly elastic hits, a block 1, 100, 10,000 or 1,000,000 times heavier than the small one makes 3, 31, 314 or 3,141 collisions, counting the wall's; energy makes it a circle cut into equal angles",
+      "seen": "popular Shorts already tell it this way: as a guessing game: a huge block meets a small one by a wall, how many clacks?",
+      "visual": "sim",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "research": "2026-12-27"
     }
   ]
 }

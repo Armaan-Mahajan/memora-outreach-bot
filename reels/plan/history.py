@@ -1,291 +1,201 @@
 #!/usr/bin/env python3
 """
-Reel history: what's been sent and posted, so posted content never repeats (REELS-RUNBOOK.md, stages 3, 9 and "After review").
+What the bot has made, so nothing repeats: today's four reels, and a plan or a caption against everything made before
+(REELS-RUNBOOK.md stage 2, stage 3 and "After review").
 
-Like pipeline/history.py, this never talks to Supabase itself. The routine runs two SELECTs with its Supabase connector, saves
-each result as a JSON array of row objects, and passes the files in:
+This never talks to the database itself. The routine runs the three SELECTs the runbook gives, saves each result (the plain JSON
+rows, or the connector's whole output as it came) and passes the files in:
 
-  reels.json   select run_date, reel_no, slug, reel_type, topic, topic_subject, topic_level, hook, format_summary, vo_text,
-                      status, caption, created_at
-               from outreach_reels order by created_at desc limit 400;
-  drafts.json  select topic, headline, caption, created_at from outreach_drafts
-               where created_at > now() - interval '120 days' order by created_at desc;
-
-Subcommands:
-  assign        today's reel types and topics (deterministic; don't override it)
-                  history.py assign --reels reels.json --drafts drafts.json --topics topics.json --date 2026-10-14 [--n 2]
-  check-plan    a plan's hook and voiceover against earlier reels of its type; exit 1 if it repeats one
+  assign        today's reels (deterministic; use its answer as given)
+                  history.py assign --reels reels.json --teaching teaching.json --drafts drafts.json --topics topics.json --date 2027-01-10
+  check-plan    a plan against its assignment and every earlier reel; exit 1 if it strays or repeats
                   history.py check-plan <plan_dir> <assignment.json>
-  check-caption a caption against recent reel and single-image captions; prints flags (exit 0), rewrite if flagged
+  check-caption a caption against the recent ones; prints flags (exit 0), rewrite if flagged
                   history.py check-caption <caption.txt> <assignment.json>
 
-Rules (why each exists):
-  - Types: the 2 types sent least recently (ties in TYPES order), so all six come round every three days.
-  - Steering (../steering.json, written weekly by memora-improvement-bot from how posted reels performed): a weight per
-    type and per shape, 1 = neutral, clamped to 0.5–2. "Least recently" is really "most overdue": days since last used ×
-    weight, so a type weighted 2 comes round about twice as often, and nothing ever stops coming round. With no file, or
-    every weight 1, the picks are exactly plain least-recently-used.
-  - Feedback (../feedback.md, same bot, 20 lines at most): adjustments to script writing and scene making, measured on
-    earlier reels. The assignment carries them as "feedback"; read them before planning (REELS-RUNBOOK.md).
-  - Types (2026-12-13): course / quiz / flashcards, what the app generates in the reel's bridge (REELS-RUNBOOK.md "The reel").
-  - Topics: only topics.json entries marked "reel": true (basic high school Math, Physics, Chemistry), never one the learning
-    bot has posted (--skip-topics; a topic's "teaching" names its learning-bot twins); never a topic posted (approved reel, or any single-image/slideshow draft) in the
-    last 90 days, never one sent for review in the last 14 days (approved or not); least recently used first, never-used
-    first of all, then topics.json order; levels alternate (upper / younger, "both" fits either); no two reels today share a
-    subject, and subjects used in the last 3 days go last.
-  - Topics from popular videos (topics.json "research": the day memora-improvement-bot's weekly run added it) are the next
-    ones made (Armaan, 2026-12-25): they take every reel until each has been used once, the newest batch first, in place of
-    whatever was due, even two of one subject. The windows above still hold. Carousels leave them alone (pipeline/assign.py).
-  - Shapes (KIT.md "Shapes"): each reel gets the least recently used shape (read from the "[shape]" prefix reel_sql.py
-    writes on format_summary) and a fallback; none repeats today. check-plan holds the plan to them.
-  - Angles: a plan fails if its hook matches an earlier reel's hook (normalized) or its voiceover shares too many words with
-    an earlier reel of the same type (Jaccard ≥ 0.6 on word sets). Posted reels count for a year, unposted ones for 30 days.
+Rules:
+  - Four reels a day: line, app, line, app (Armaan, 27 December 2026). An app reel shows the app at work on its topic; a line reel
+    says one "If you used Memora, you'd know".
+  - Topics: those marked "reel" in topics.json. Never one either bot posted in the last 90 days (the learning bot, retired in
+    December 2026, counts), never one sent in the last 14 days, whatever the verdict; the same goes for a topic's "twins", which
+    teach the same thing. Unused ones first, then the longest ago. An app reel prefers the school topics ("prefer": "app"), a line
+    reel the others. Never one subject twice in a row; levels alternate; a topic that only has a flat drawing ("visual": "2d") waits.
+  - Topics from popular videos ("research": the day memora-improvement-bot added it) are the next ones made (Armaan, 25 December
+    2026): they take every reel until each has been used once, the newest batch first, whatever their subject.
+  - Shapes, music and what the app makes take turns, the longest ago first. steering.json (written weekly by
+    memora-improvement-bot) holds a weight for each, 1 = neutral, clamped to 0.5–2: days since last used × weight decides.
+  - feedback.md (same bot, 20 lines at most) comes along as "feedback": read it before writing.
+  - A plan fails if its hook is an earlier reel's, or if its script shares too many words with one. Posted reels count for a year,
+    the others for 30 days.
 """
-import argparse
-import datetime as dt
-import json
-import os
-import re
-import sys
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from script_rules import FEATURES, SHAPES
-TYPES = list(FEATURES)                     # course, quiz, flashcards (agent / adaptive / overview / autopilot retired 2026-12-13)
-TOPIC_LED = set(TYPES)
-REEL_SUBJECTS = ('Math', 'Physics', 'Chemistry')
-POSTED_TOPIC_DAYS, SENT_TOPIC_DAYS, RECENT_SUBJECT_DAYS = 90, 14, 3
-POSTED_ANGLE_DAYS, SENT_ANGLE_DAYS = 365, 30
-VO_SIMILARITY, HOOK_SIMILARITY, CAPTION_SIMILARITY = 0.6, 0.7, 0.6
-RECENT_PER_TYPE = 15
-# shapes: the arc a reel takes (script_rules.SHAPES). Recorded as a "[shape] " prefix on format_summary (reel_sql.py sent).
-SHAPE_RE = re.compile(r'^\[([a-z-]+)\]')
-HERE = os.path.dirname(os.path.abspath(__file__))
+import argparse, datetime as dt, json, os, re, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from script_rules import FEATURES, KINDS, SHAPES
+TRACKS = list(json.load(open(os.path.join(HERE, '..', 'sound', 'tracks', 'tracks.json'))))
 STEERING, FEEDBACK = os.path.join(HERE, '..', 'steering.json'), os.path.join(HERE, '..', 'feedback.md')
-W_MIN, W_MAX = 0.5, 2.0
-
-STOP = set('a an the and or but of to in on at for with from by is are was be it its this that these those you your i my we our '
-           'just so then than as into up out about how what why when it\'s'.split())
+SUBJECTS = ('Math', 'Physics', 'Chemistry')
+POSTED_DAYS, SENT_DAYS = 90, 14                          # a topic again
+YEAR, MONTH = 365, 30                                    # a hook or a script again
+SAME_SCRIPT, SAME_HOOK, SAME_CAPTION = .6, .7, .6
+W_MIN, W_MAX = .5, 2.
+RECENT = 24
+SHAPE_RE = re.compile(r'^\[([a-z-]+)\]')                 # reel_sql.py writes "[shape] …" as format_summary
+STOP = set("a an the and or but of to in on at for with from by is are was be it its this that these those you your i my we our just so then than as into up out about how what why when it's".split())
 
 
 def day(s):
-    return dt.date.fromisoformat(str(s)[:10]) if s else None
+    try: return dt.date.fromisoformat(str(s)[:10])
+    except ValueError: return None
 
 
-def research_day(t):
-    """the day memora-improvement-bot added this topic from popular videos ("research" in topics.json), or None"""
-    try: return day(t.get('research'))
-    except (TypeError, ValueError): return None
+norm = lambda t: re.sub(r'\s+', ' ', re.sub(r'[^\w\s]', ' ', (t or '').replace('*', '').lower())).strip()
+words = lambda t: {w for w in norm(t).split() if w not in STOP and len(w) > 1}
 
 
-def norm(text):
-    return re.sub(r'\s+', ' ', re.sub(r'[^\w\s]', ' ', (text or '').lower())).strip()
-
-
-def words(text):
-    return {w for w in norm(text).split() if w not in STOP and len(w) > 1}
-
-
-def jaccard(a, b):
-    A, B = words(a), words(b)
-    return len(A & B) / len(A | B) if A and B else 0.0
+def alike(a, b):
+    A, B = words(a), words(b); return len(A & B) / len(A | B) if A and B else 0.
 
 
 def load(p):
-    if not p or not os.path.exists(p) or not open(p).read().strip(): return []
-    d = json.load(open(p))
-    return d if isinstance(d, list) else d.get('rows', d.get('result', []))
+    """the rows of a saved query: a plain JSON array, or the connector's output with the array between its two tags"""
+    if not p: return []
+    s = open(p, encoding='utf-8').read().strip()
+    if not s: return []
+    try: d = json.loads(s)
+    except ValueError: d = s
+    if isinstance(d, dict): d = d.get('result', d.get('rows', d))
+    if isinstance(d, str):
+        m = re.search(r'<untrusted-data-[\w-]+>\s*(\[.*\])\s*</untrusted-data-', d, re.S)
+        try: d = json.loads(m[1]) if m else None
+        except ValueError: d = None
+    if not isinstance(d, list) or not all(isinstance(r, (dict, str)) for r in d): sys.exit(f'{p} holds no rows of a query: run the SELECT again and save its whole output')
+    return d
 
 
-def steering_weights(dim, names, path=STEERING):
-    """{name: weight} for one dimension of steering.json; missing, unreadable or odd values are 1, the rest clamped."""
+def weights(dim, names, path):
+    """{name: weight} for one part of steering.json; what is missing or odd is 1"""
     try: raw = (json.load(open(path)).get('weights') or {}).get(dim) or {}
     except (OSError, ValueError, AttributeError): raw = {}
     out = {}
     for n in names:
         try: w = float(raw.get(n, 1))
-        except (TypeError, ValueError): w = 1.0
-        out[n] = min(W_MAX, max(W_MIN, w)) if w == w else 1.0
+        except (TypeError, ValueError): w = 1.
+        out[n] = min(W_MAX, max(W_MIN, w)) if w == w else 1.
     return out
 
 
-def most_overdue(names, last, today, w):
-    """names ordered most overdue first: days since last used × weight (never used = first of all), ties in list order."""
-    def key(n):
-        d = last.get(n)
-        age = float('inf') if d in (None, dt.date.min) else (today - d).days
-        return (-(age * w[n]), names.index(n))
-    return sorted(names, key=key)
+def turns(names, used, today, w):
+    """names, the most overdue first: days since last used × weight; never used comes first of all, ties in the order of the list"""
+    last = {n: max((d for x, d in used if x == n and d), default=None) for n in names}
+    return sorted(names, key=lambda n: (last[n] is not None, 0 if last[n] is None else -(today - last[n]).days * w[n], names.index(n)))
 
 
-def feedback_lines(path=FEEDBACK):
-    try: return [l.rstrip() for l in open(path, encoding='utf-8') if l.strip() and not l.lstrip().startswith('#')]
+def feedback_lines():
+    try: return [l.rstrip() for l in open(FEEDBACK, encoding='utf-8') if l.strip() and not l.lstrip().startswith('#')]
     except OSError: return []
 
 
 # ── assign ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-def assign(args):
-    today = dt.date.fromisoformat(args.date)
-    reels, drafts = load(args.reels), load(args.drafts)
-    for r in reels:     # before 2026-12-13 a course reel was recorded as "agent" (the course generator): same rotation slot
-        if r.get('reel_type') == 'agent': r['reel_type'] = 'course'
-    # reel topics: basic high school Math / Physics / Chemistry marked "reel": true in topics.json; never one the learning bot
-    # has posted (--skip-topics: its posted slugs; a topic's "teaching" lists the learning-bot slugs that teach the same thing)
-    skip = {x if isinstance(x, str) else (x.get('slug') or x.get('topic')) for x in load(args.skip_topics)} if args.skip_topics else set()
-    topics = [t for t in json.load(open(args.topics))['topics'] if t.get('reel') is True and t.get('subject') in REEL_SUBJECTS
-              and t['slug'] not in skip and not set(t.get('teaching') or []) & skip]
-    by_slug = {t['slug']: t for t in topics}
-
-    # types: least recently sent first
-    last_sent = {t: None for t in TYPES}
-    for r in reels:
-        d = day(r.get('run_date'))
-        if r.get('reel_type') in last_sent and d and (last_sent[r['reel_type']] is None or d > last_sent[r['reel_type']]):
-            last_sent[r['reel_type']] = d
-    w_type, w_shape = steering_weights('type', TYPES), steering_weights('shape', SHAPES)
-    order = most_overdue(TYPES, last_sent, today, w_type)
-    types = sorted(order[:args.n], key=TYPES.index)
-
-    # topic usage
-    last_posted, last_sent_topic, recent_subjects = {}, {}, set()
+def assign(a):
+    today = dt.date.fromisoformat(a.date); reels, teaching, drafts = load(a.reels), load(a.teaching), load(a.drafts)
+    every = [{**r, 'bot': 'outreach'} for r in reels] + [{**r, 'bot': 'learning'} for r in teaching]
+    topics = [t for t in json.load(open(a.topics))['topics'] if t.get('reel') is True and t.get('subject') in SUBJECTS]
+    twins = lambda t: {t['slug'], *(t.get('twins') or [])}
+    posted, sent = {}, {}
     def bump(m, k, d):
         if k and d and (k not in m or d > m[k]): m[k] = d
-    for r in reels:
-        d = day(r.get('run_date'))
-        bump(last_sent_topic, r.get('topic'), d)
-        if r.get('status') == 'approved': bump(last_posted, r.get('topic'), d)
-        if d and (today - d).days <= RECENT_SUBJECT_DAYS and r.get('topic_subject'): recent_subjects.add(r['topic_subject'])
-    for r in drafts:   # single-image / slideshow posts count as posted
-        bump(last_posted, r.get('topic'), day(r.get('created_at')))
-    def eligible(t):
-        lp, ls = last_posted.get(t['slug']), last_sent_topic.get(t['slug'])
-        return not (lp and (today - lp).days < POSTED_TOPIC_DAYS) and not (ls and (today - ls).days < SENT_TOPIC_DAYS)
-    def lru_key(t):
-        used = max([d for d in (last_posted.get(t['slug']), last_sent_topic.get(t['slug'])) if d] or [dt.date.min])
-        return (used, t['subject'] in recent_subjects, topics.index(t))
-    pool = sorted([t for t in topics if eligible(t)], key=lru_key)
-    def up_next(t):   # added from popular videos, and not used since
-        d = research_day(t)
-        return d is not None and not any(used and used >= d for used in (last_posted.get(t['slug']), last_sent_topic.get(t['slug'])))
-    front = [t for t in pool if up_next(t)]
+    for r in every:
+        d = day(r.get('run_date')); bump(sent, r.get('topic'), d)
+        if r.get('status') == 'approved': bump(posted, r.get('topic'), d)
+    for r in drafts: bump(posted, r.get('topic'), day(r.get('created_at')))
+    last = lambda m, t: max((m[x] for x in twins(t) if x in m), default=None)
+    def free(t):
+        p, s = last(posted, t), last(sent, t); return not (p and (today - p).days < POSTED_DAYS) and not (s and (today - s).days < SENT_DAYS)
+    used = lambda t: max((d for d in (last(posted, t), last(sent, t)) if d), default=None)
+    def up_next(t):                                      # added from popular videos, and not used since
+        r = day(t['research']) if isinstance(t.get('research'), str) else None; u = used(t); return r if r and not (u and u >= r) else None
+    pool, place = [t for t in topics if free(t)], {t['slug']: i for i, t in enumerate(topics)}
+    k = today.toordinal() % len(SUBJECTS); turn = SUBJECTS[k:] + SUBJECTS[:k]          # another subject leads each day
 
-    # level to start from: the opposite of the most recent topic-led reel's level
-    last_level = next((r.get('topic_level') for r in sorted(reels, key=lambda r: str(r.get('created_at') or ''), reverse=True)
-                       if r.get('reel_type') in TOPIC_LED and r.get('topic_level') in ('upper', 'younger')), None)
-    want = 'younger' if last_level == 'upper' else 'upper'
+    where = {dim: weights(dim, names, a.steering) for dim, names in (('feature', FEATURES), ('shape', SHAPES), ('track', TRACKS))}
+    feature_of = lambda r: 'course' if r.get('reel_type') == 'agent' else r.get('reel_type')        # its name until December 2026
+    shape_of = lambda r: r.get('shape') or (m[1] if (m := SHAPE_RE.match(r.get('format_summary') or '')) else None)
+    line_up = lambda dim, names, of: turns(list(names), [(of(r), day(r.get('run_date'))) for r in every], today, where[dim])
+    features, shapes, tracks = line_up('feature', FEATURES, feature_of), line_up('shape', SHAPES, shape_of), line_up('track', TRACKS, lambda r: r.get('track'))
+    newest = max(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), default={}); level = 'younger' if newest.get('topic_level') == 'upper' else 'upper'
 
-    # shapes: least recently used first (ties in SHAPES order); each reel a shape and a fallback, all distinct today
-    last_shape = {sh: dt.date.min for sh in SHAPES}
-    for r in reels:
-        m = SHAPE_RE.match(r.get('format_summary') or ''); d = day(r.get('run_date'))
-        if m and m.group(1) in last_shape and d and d > last_shape[m.group(1)]: last_shape[m.group(1)] = d
-    shape_order = most_overdue(SHAPES, last_shape, today, w_shape)
+    out, problems, done, before = [], [], [], None
+    for i in range(1, a.n + 1):
+        kind = KINDS[i % 2]                              # 1 line, 2 app, 3 line, 4 app
+        r = {'reel_no': i, 'kind': kind, 'feature': features[(i // 2 - 1) % len(features)] if kind == 'app' else None, 'slug_prefix': f'r{i}-', 'topic': None,
+             'shape': shapes[(i - 1) % len(shapes)], 'shape_alt': shapes[-1], 'track': tracks[(i - 1) % len(tracks)]}
+        def key(t):
+            new, u = up_next(t), used(t); same = t['subject'] == before
+            return (not new, -new.toordinal() if new else 0, same, u.toordinal() if u else 0, t.get('prefer', kind) != kind, done.count(t['subject']), turn.index(t['subject']),
+                    t.get('level') not in (level, 'both'), t.get('visual') == '2d', place[t['slug']])
+        t = min(pool, key=key, default=None)
+        if t is None: problems.append(f'reel {i} ({kind}): no topic left in topics.json that was not used lately')
+        else:
+            new = up_next(t); r['topic'] = {x: t[x] for x in ('slug', 'subject', 'topic', 'level', 'claim', 'notes', 'seen') if t.get(x)} | ({'research': new.isoformat()} if new else {})
+            pool = [x for x in pool if not twins(x) & twins(t)]; before = t['subject']; done.append(before)
+            if t.get('level') == 'both' or t.get('level') == level: level = 'younger' if level == 'upper' else 'upper'
+        out.append(r)
 
-    out, used_subjects, problems = [], set(), []
-    for i, ty in enumerate(types, 1):
-        entry = {'reel_no': i, 'type': ty, 'slug_prefix': f'r{i}-', 'topic': None,
-                 'shape': shape_order[(i - 1) % len(SHAPES)], 'shape_alt': shape_order[(i - 1 + len(types)) % len(SHAPES)]}
-        if ty in TOPIC_LED:
-            fits = lambda t: t.get('level') in (want, 'both')
-            if front:      # the newest batch first
-                pick = min(front, key=lambda t: (-research_day(t).toordinal(), t['subject'] in used_subjects, not fits(t), pool.index(t)))
-            else:
-                free = [t for t in pool if t['subject'] not in used_subjects]
-                pick = next((t for t in free if fits(t)), None) or next(iter(free), None)
-            if not pick:
-                problems.append(f'reel {i} ({ty}): no eligible topic left in topics.json — add topics or relax the windows')
-            else:
-                pool.remove(pick); used_subjects.add(pick['subject'])
-                entry['topic'] = {k: pick.get(k) for k in ('slug', 'subject', 'topic', 'level', 'safe_for', 'notes')}
-                if pick in front: entry['topic']['research'] = research_day(pick).isoformat(); front.remove(pick)
-                lvl = pick.get('level'); want = 'younger' if (lvl == 'upper' or (lvl == 'both' and want == 'upper')) else 'upper'
-        out.append(entry)
-
-    recent = {t: [] for t in TYPES}
-    for r in sorted(reels, key=lambda r: str(r.get('created_at') or ''), reverse=True):
-        t = r.get('reel_type')
-        if t in recent and len(recent[t]) < RECENT_PER_TYPE:
-            recent[t].append({k: r.get(k) for k in ('run_date', 'status', 'topic', 'hook', 'format_summary')})
-    tilt = {d: {k: v for k, v in w.items() if v != 1} for d, w in (('type', w_type), ('shape', w_shape))}
-    feedback = feedback_lines()
-    result = {'date': args.date, 'reels': out, 'problems': problems,
-              'feedback': feedback,                                # read before planning: measured adjustments (REELS-RUNBOOK.md)
-              'steering': {d: v for d, v in tilt.items() if v},     # weights other than 1 that shaped today's picks
-              'recent_by_type': {t: recent[t] for t in types},     # read these before planning: take a different angle
-              # for the checks (check-plan / check-caption):
-              '_history': [{k: r.get(k) for k in ('run_date', 'reel_type', 'status', 'hook', 'vo_text', 'caption', 'slug', 'topic')} for r in reels],
-              '_draft_captions': [{'headline': r.get('headline'), 'caption': r.get('caption'), 'created_at': r.get('created_at')} for r in drafts[:60]]}
-    json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str)
-    print(file=sys.stderr)
-    for e in out:
-        print(f"  reel {e['reel_no']}: {e['type']}, shape {e['shape']}" + (f" — {e['topic']['topic']} ({e['topic']['subject']}, {e['topic']['level']})" + (', from popular videos' if e['topic'].get('research') else '') if e['topic'] else ''), file=sys.stderr)
-    if any(tilt.values()): print('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items() if w), file=sys.stderr)
-    if feedback: print(f'  feedback.md: {len(feedback)} line(s) in "feedback" — read them before planning', file=sys.stderr)
-    for p in problems: print('  PROBLEM: ' + p, file=sys.stderr)
+    recent = sorted(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), reverse=True); feedback = feedback_lines()
+    tilt = {d: t for d, w in where.items() if (t := {k: v for k, v in w.items() if v != 1})}
+    result = {'date': a.date, 'reels': out, 'problems': problems,
+              'feedback': feedback,                      # read before writing: measured on earlier reels
+              'steering': tilt,                          # weights other than 1 behind today's picks
+              'recent': [{'run_date': r.get('run_date'), 'topic': r.get('topic'), 'hook': r.get('hook'), 'shape': shape_of(r), 'status': r.get('status')} for r in recent[:RECENT]],      # take another angle than these
+              '_history': [{x: r.get(x) for x in ('run_date', 'bot', 'status', 'hook', 'vo_text', 'caption', 'slug', 'topic')} for r in every],      # for check-plan and check-caption
+              '_draft_captions': [{'caption': r.get('caption')} for r in drafts[:60]]}
+    json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str); say = lambda s: print(s, file=sys.stderr)
+    for r in out:
+        t = r['topic']; say(f'  reel {r["reel_no"]}: {r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"]}, {r["track"]}' + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
+    if tilt: say('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items()))
+    if feedback: say(f'  feedback.md: {len(feedback)} line(s) in "feedback": read them before you write')
+    for p in problems: say('  PROBLEM: ' + p)
     return 1 if problems else 0
 
 
 # ── check-plan ───────────────────────────────────────────────────────────────────────────────────────────────────────
-def check_plan(args):
-    plan = json.load(open(os.path.join(args.plan_dir, 'plan.json')))
-    A = json.load(open(args.assignment))
-    today = dt.date.fromisoformat(A['date'])
-    problems = []
-    slug = plan.get('slug', '')
-    m = re.match(r'r(\d+)-', slug)
-    entry = next((e for e in A['reels'] if m and e['reel_no'] == int(m.group(1))), None)
-    if not entry: problems.append(f'slug "{slug}" must start with r<n>- for one of today\'s reels ({", ".join(e["slug_prefix"] for e in A["reels"])})')
+def check_plan(a):
+    plan, A = json.load(open(os.path.join(a.plan_dir, 'plan.json'))), json.load(open(a.assignment)); today, bad = dt.date.fromisoformat(A['date']), []
+    slug = plan.get('slug', ''); m = re.match(r'r(\d+)-.', slug); r = next((x for x in A['reels'] if m and x['reel_no'] == int(m[1])), None)
+    if not r: bad.append(f'the slug "{slug}" must start with the number of one of today\'s reels: {", ".join(x["slug_prefix"] for x in A["reels"])}')
     else:
-        if plan.get('feature') != entry['type']: problems.append(f'reel {entry["reel_no"]} is assigned type "{entry["type"]}", the plan says "{plan.get("feature")}"')
-        if entry.get('shape') and plan.get('shape') not in (entry['shape'], entry.get('shape_alt')):
-            problems.append(f'reel {entry["reel_no"]} is assigned shape "{entry["shape"]}" (or, only if the reel truly can\'t take it, '
-                            f'"{entry.get("shape_alt")}"); the plan says "{plan.get("shape")}"')
-        if entry['topic'] and (plan.get('topic') or {}).get('slug') != entry['topic']['slug']:
-            problems.append(f'reel {entry["reel_no"]} is assigned topic "{entry["topic"]["slug"]}": set plan.topic.slug to it (and teach that topic)')
-    hook = plan.get('hook') or re.sub(r'[*_~]', '', plan.get('title') or '')   # teach reels: the claim title is the hook
-    vo = ' '.join(re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', '')) for l in (plan.get('vo') or {}).get('lines', []))   # audio tags aren't words
-    for r in A.get('_history', []):
-        d = day(r.get('run_date'))
-        if not d or r.get('slug') == slug and d == today: continue
-        window = POSTED_ANGLE_DAYS if r.get('status') == 'approved' else SENT_ANGLE_DAYS
-        if (today - d).days > window: continue
-        label = f'{r.get("run_date")} {r.get("reel_type")} reel ({r.get("status")})'
-        if hook and r.get('hook') and (norm(hook) == norm(r['hook']) or jaccard(hook, r['hook']) >= HOOK_SIMILARITY):
-            problems.append(f'hook repeats the {label}: "{r["hook"]}" — find a different hook')
-        if r.get('reel_type') == plan.get('feature') and r.get('vo_text'):
-            s = jaccard(vo, r['vo_text'])
-            if s >= VO_SIMILARITY: problems.append(f'voiceover is {s:.0%} the same words as the {label} — take a different angle, not a rewording')
-    if problems:
-        print('OFF-ASSIGNMENT OR REPEATS AN EARLIER REEL'); [print('  - ' + p) for p in problems]; return 1
-    print('history ok (no repeat of an earlier reel)')
-    return 0
+        n = f'reel {r["reel_no"]}'; feature = (plan.get('app') or {}).get('feature')
+        if plan.get('kind') != r['kind']: bad.append(f'{n} is of kind "{r["kind"]}", the plan says "{plan.get("kind")}"')
+        elif feature != r['feature']: bad.append(f'{n}: app.feature is "{r["feature"]}", the plan says "{feature}"')
+        if plan.get('shape') not in (r['shape'], r['shape_alt']): bad.append(f'{n} has the shape "{r["shape"]}" (or, only if it truly can\'t take it, "{r["shape_alt"]}"), the plan says "{plan.get("shape")}"')
+        if plan.get('track') != r['track']: bad.append(f'{n} has the track "{r["track"]}", the plan says "{plan.get("track")}"')
+        if r['topic'] and (plan.get('topic') or {}).get('slug') != r['topic']['slug']: bad.append(f'{n} has the topic "{r["topic"]["slug"]}": set topic.slug to it, and teach that')
+    hook = plan.get('hook') or ''; script = ' '.join(re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', '')) for l in (plan.get('vo') or {}).get('lines', []))
+    for h in A.get('_history', []):
+        d = day(h.get('run_date'))
+        if not d or (h.get('slug') == slug and d == today) or (today - d).days > (YEAR if h.get('status') == 'approved' else MONTH): continue
+        name = f'the {h["bot"]} bot\'s reel of {h["run_date"]} ({h.get("status")})'
+        if h.get('hook') and (norm(hook) == norm(h['hook']) or alike(hook, h['hook']) >= SAME_HOOK): bad.append(f'hook repeats {name}: "{h["hook"]}": find another')
+        if h.get('vo_text') and (s := alike(script, h['vo_text'])) >= SAME_SCRIPT: bad.append(f'the script has {s:.0%} the same words as {name}: take another angle, a rewording is not enough')
+    print('\n'.join(['OFF ITS ASSIGNMENT, OR MADE BEFORE', *('  - ' + x for x in bad)]) if bad else 'history ok (as assigned, and nothing like it before)'); return 1 if bad else 0
 
 
 # ── check-caption ────────────────────────────────────────────────────────────────────────────────────────────────────
-def check_caption(args):
-    cap = open(args.caption_file).read()
-    A = json.load(open(args.assignment))
-    flags = []
-    first = norm(cap.split('\n')[0])
-    for r in [x for x in A.get('_history', []) if x.get('caption')] + A.get('_draft_captions', []):
+def check_caption(a):
+    cap, A = open(a.caption_file, encoding='utf-8').read(), json.load(open(a.assignment)); first, flags = norm(cap.split('\n')[0]), []
+    for r in [*A.get('_history', []), *A.get('_draft_captions', [])]:
         other = r.get('caption') or ''
-        if not other: continue
-        s = jaccard(cap, other)
-        if s >= CAPTION_SIMILARITY or (first and first == norm(other.split('\n')[0])):
-            flags.append({'against': other.split('\n')[0][:90], 'score': round(s, 2)})
-    print(json.dumps({'flagged': bool(flags), 'similar_to': flags}, indent=1, ensure_ascii=False))
-    return 0
+        if other and ((s := alike(cap, other)) >= SAME_CAPTION or (first and first == norm(other.split('\n')[0]))): flags.append({'against': other.split('\n')[0][:90], 'score': round(s, 2)})
+    print(json.dumps({'flagged': bool(flags), 'similar_to': flags}, indent=1, ensure_ascii=False)); return 0
 
 
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
-    a = sub.add_parser('assign'); a.add_argument('--reels'); a.add_argument('--drafts'); a.add_argument('--topics', required=True)
-    a.add_argument('--date', required=True); a.add_argument('--n', type=int, default=2)   # reels per run (Armaan, 2026-12-19: 2 a run, one run a day; features rotate)
-    a.add_argument('--skip-topics', help='JSON array of the learning bot\'s posted topic slugs (teaching_posts), never assigned here')
+    a = sub.add_parser('assign'); [a.add_argument(f'--{x}') for x in ('reels', 'teaching', 'drafts')]; a.add_argument('--topics', required=True); a.add_argument('--date', required=True)
+    a.add_argument('--n', type=int, default=4); a.add_argument('--steering', default=STEERING)
     c = sub.add_parser('check-plan'); c.add_argument('plan_dir'); c.add_argument('assignment')
     k = sub.add_parser('check-caption'); k.add_argument('caption_file'); k.add_argument('assignment')
-    args = ap.parse_args()
-    return {'assign': assign, 'check-plan': check_plan, 'check-caption': check_caption}[args.cmd](args)
+    a = ap.parse_args(); return {'assign': assign, 'check-plan': check_plan, 'check-caption': check_caption}[a.cmd](a)
 
 
-if __name__ == '__main__':
-    sys.exit(main())
+if __name__ == '__main__': sys.exit(main())

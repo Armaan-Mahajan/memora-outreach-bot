@@ -1,0 +1,57 @@
+{
+ "slug": "r2-falling-astronauts",
+ "kind": "app",
+ "shape": "wrong-guess",
+ "guess": "guess",
+ "track": "Eclipse",
+ "topic": {"slug": "why-astronauts-float", "topic": "Why astronauts float", "subject": "Physics", "level": "high school"},
+ "hook": "Why astronauts really *float*",
+ "payoff": "pay",
+ "terms": {},
+ "vo": {"voice": "Jack John", "tone": "conversational", "lines": [
+  {"id": "hook", "text": "Astronauts float in space, but not because there's no *gravity*."},
+  {"id": "guess", "text": "Most people would guess that gravity *stops* up there."},
+  {"id": "still", "text": "But at the space station, it is still about *ninety* percent as strong as on the ground."},
+  {"id": "ask", "text": "If you ask *Memora* why, it builds you a whole course."},
+  {"id": "steps", "text": "It explains each part in small *steps*."},
+  {"id": "ball", "text": "Imagine you throw a ball from a very tall *mountain*."},
+  {"id": "round", "text": "If you throw it fast enough, it falls all the way *around* the Earth."},
+  {"id": "pay", "text": "Astronauts float because they are *falling* around the Earth like that ball."},
+  {"id": "end", "text": "To learn more, sign up today."}
+ ]},
+ "app": {"feature": "course", "on": "ask", "lines": ["steps"], "from": "rec_start+0.5", "to": "results_open+4", "view": {"still": true}},
+ "shots": [
+  {"id": "drift", "on": "hook", "place": "space"},
+  {"id": "visor", "on": "hook", "word": "not", "place": "space"},
+  {"id": "edge", "on": "guess", "place": "space"},
+  {"id": "pull", "on": "still", "place": "space"},
+  {"id": "behind", "on": "ask", "place": "space"},
+  {"id": "peak", "on": "ball", "place": "desert"},
+  {"id": "further", "on": "round", "place": "space"},
+  {"id": "loop", "on": "round", "word": "falls", "place": "space"},
+  {"id": "same", "on": "pay", "place": "space"},
+  {"id": "both", "on": "pay", "word": "around", "place": "space"}
+ ],
+ "sounds": [
+  {"play": "gust", "shot": "drift", "gain": -8},
+  {"play": "thud", "on": "guess", "word": "stops"},
+  {"play": "bell", "on": "still", "word": "ninety"},
+  {"play": "typing", "on": "ask", "after": 0.3, "gain": -4},
+  {"play": "click", "on": "ask", "word": "builds"},
+  {"play": "swish", "on": "ball", "word": "throw"},
+  {"play": "pop", "on": "round", "after": 0.1},
+  {"play": "pop", "on": "round", "word": "fast", "note": 4},
+  {"play": "sparkle", "shot": "loop"},
+  {"play": "gust", "shot": "both"}
+ ],
+ "cover": {"shot": "visor", "at": 0.5, "alt": "An astronaut in a white suit with a golden visor floats high above the Earth."},
+ "carousel": [
+  {"shot": "edge", "word": "stops", "title": "Gravity does not stop up there", "text": "Most people guess that there is no gravity in space, so astronauts float.", "alt": "The Earth with arrows pointing down to it that end just above the ground. An astronaut floats further out."},
+  {"shot": "pull", "at": 0.85, "title": "It is still very strong", "text": "At the space station, gravity is about 90 percent as strong as on the ground.", "alt": "The space station above the Earth, with a long yellow arrow pointing down and the label 90 percent."},
+  {"shot": "peak", "at": 0.7, "title": "Throw a ball from a mountain", "text": "It flies forward and falls at the same time, so its path bends down to the ground.", "alt": "A person on top of a mountain has thrown a red ball. Its curved path ends on the ground."},
+  {"shot": "further", "at": 0.95, "title": "Throw it faster", "text": "The ball lands further away, because the ground curves away under it.", "alt": "The Earth with a very tall mountain on top. The paths of two balls end on the ground, one further away."},
+  {"shot": "loop", "at": 0.95, "title": "Fast enough, and it never lands", "text": "The ball keeps falling, but the Earth curves away just as quickly. That is an orbit.", "alt": "The path of a third ball goes all the way around the Earth and back to the mountain."},
+  {"shot": "same", "word": "falling", "title": "Astronauts do the same thing", "text": "The space station and the people in it fall around the Earth together, so they float inside it.", "alt": "An astronaut and a red ball fall side by side above the Earth. Yellow arrows point down."},
+  {"shot": "drift", "at": 0.6, "title": "What to remember", "recap": ["Gravity is still strong at the space station", "A fast enough ball falls around the Earth", "Astronauts float because they are falling too"], "alt": "An astronaut floats above the Earth, with three lines to remember."}
+ ]
+}

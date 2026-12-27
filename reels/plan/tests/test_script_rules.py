@@ -52,8 +52,8 @@ def test_repeating_a_word_in_a_full_sentence_is_fine(t):
 
 def test_length():
     ids = list(LINES); few = {k: LINES[k] for k in ids if k not in ('top', 'stiff')}; assert said(script_problems(plan(few), DATA), 'lines', '8')
-    assert said(script_problems(plan({k: t for k, t in LINES.items() if k != 'wind'}), DATA), 'words') is (sum(len(t.split()) for k, t in LINES.items() if k != 'wind') < 78)
-    long = {**LINES, 'top': 'On a stormy day the very top of it can swing by a whole meter, and people up there feel it move.'}; assert said(script_problems(plan(long), DATA), 'at most 100')
+    assert said(script_problems(plan({k: t for k, t in LINES.items() if k != 'wind'}), DATA), 'words') is (sum(len(t.split()) for k, t in LINES.items() if k != 'wind') < 96)
+    long = {**LINES, 'top': 'On a stormy day the very top of it can swing by a whole meter, and people up there feel it move.', 'pull': 'Then the ball swings over to the other side and pulls the whole building back.'}; assert said(script_problems(plan(long), DATA), 'at most 110')
 
 
 def test_sentences():

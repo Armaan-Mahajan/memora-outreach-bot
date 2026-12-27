@@ -190,4 +190,7 @@ test('a dry run says how much of a shot is where nothing covers it: between the 
   assert.ok(inside(g => g.ball([4, 0, 0], .5)) < .01, 'beside the picture'); assert.ok(inside(g => g.ball([0, 0, 30], .5)) < .01, 'behind the camera');
   const half = inside(g => { g.ball([0, 0, 0], .3); g.group({ at: [0, 2.5, 0] }, () => g.group({ size: .5 }, () => g.ball([0, .1, 0], .3))); }); assert.ok(half > .45 && half < .55, `groups move what is in them: ${half}`);
   assert.equal(inside(g => g.glow([0, 0, 0], 3)), null, 'nothing but light: nothing to judge');
+  // a close-up runs off the screen on every side: what counts is the part that can be seen
+  const close = inside(g => { for (let i = -6; i <= 6; i++) { g.rod([i, -9, 0], [i, 9, 0], .1); g.ring([0, i, 0], 6, .1); } }); assert.ok(close > .45, `a close-up: ${close}`);
+  assert.ok(inside(g => { g.rod([0, -9, 0], [0, 9, 0], .1); }) > .45, 'a stick through the whole picture'); assert.ok(inside(g => { for (let i = 0; i < 30; i++) g.ball([9 + i, 0, 0], .2); g.ball([0, 0, 0], .1); }) < .1, 'one crumb in view and all the rest outside');
 });

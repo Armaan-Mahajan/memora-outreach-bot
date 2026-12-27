@@ -1,0 +1,152 @@
+{
+ "course_title": "Orbits and Gravity",
+ "original_prompt": "Physics: orbits and gravity — why astronauts float, orbital speed, geostationary orbits",
+ "structure": {
+  "course_title": "Orbits and Gravity",
+  "nodes": [
+   {
+    "title": "Gravity Up There",
+    "subnodes": [
+     {
+      "title": "Gravity Does Not Switch Off",
+      "key_concepts": [
+       "Gravity Does Not Switch Off: the main idea",
+       "Gravity Does Not Switch Off: a worked example"
+      ]
+     },
+     {
+      "title": "Why Astronauts Float",
+      "key_concepts": [
+       "Why Astronauts Float: the main idea",
+       "Why Astronauts Float: a worked example"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Falling Around the Planet",
+    "subnodes": [
+     {
+      "title": "The Cannonball Thought Experiment",
+      "key_concepts": [
+       "The Cannonball Thought Experiment: the main idea",
+       "The Cannonball Thought Experiment: a worked example"
+      ]
+     },
+     {
+      "title": "Gravity as the Centripetal Force",
+      "key_concepts": [
+       "Gravity as the Centripetal Force: the main idea",
+       "Gravity as the Centripetal Force: a worked example"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Speed and Period",
+    "subnodes": [
+     {
+      "title": "How Fast at What Height",
+      "key_concepts": [
+       "How Fast at What Height: the main idea",
+       "How Fast at What Height: a worked example"
+      ]
+     },
+     {
+      "title": "Kepler's Third Law",
+      "key_concepts": [
+       "Kepler's Third Law: the main idea",
+       "Kepler's Third Law: a worked example"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Geostationary Orbits",
+    "subnodes": [
+     {
+      "title": "Matching the Earth's Rotation",
+      "key_concepts": [
+       "Matching the Earth's Rotation: the main idea",
+       "Matching the Earth's Rotation: a worked example"
+      ]
+     },
+     {
+      "title": "Why Only Above the Equator",
+      "key_concepts": [
+       "Why Only Above the Equator: the main idea",
+       "Why Only Above the Equator: a worked example"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Energy in Orbit",
+    "subnodes": [
+     {
+      "title": "Kinetic and Potential Energy",
+      "key_concepts": [
+       "Kinetic and Potential Energy: the main idea",
+       "Kinetic and Potential Energy: a worked example"
+      ]
+     },
+     {
+      "title": "Drag and Falling Orbits",
+      "key_concepts": [
+       "Drag and Falling Orbits: the main idea",
+       "Drag and Falling Orbits: a worked example"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Orbits Around Other Worlds",
+    "subnodes": [
+     {
+      "title": "Different Planets, Different Speeds",
+      "key_concepts": [
+       "Different Planets, Different Speeds: the main idea",
+       "Different Planets, Different Speeds: a worked example"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Escape Velocity",
+    "subnodes": [
+     {
+      "title": "Leaving for Good",
+      "key_concepts": [
+       "Leaving for Good: the main idea",
+       "Leaving for Good: a worked example"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Common Mix-ups",
+    "subnodes": [
+     {
+      "title": "No Gravity in Space?",
+      "key_concepts": [
+       "No Gravity in Space?: the main idea",
+       "No Gravity in Space?: a worked example"
+      ]
+     },
+     {
+      "title": "Heavier Satellites Fall Faster?",
+      "key_concepts": [
+       "Heavier Satellites Fall Faster?: the main idea",
+       "Heavier Satellites Fall Faster?: a worked example"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "node_content": {
+  "0": "## <subnode_title>{1.1: Gravity Does Not Switch Off}</subnode_title>\n\nThe International Space Station orbits about **400 km** above the ground. That sounds high, but the Earth's radius is 6,371 km, so the station is only about 6% further from the centre of the Earth than you are.\n\nGravity weakens with the square of the distance from the centre: g = GM / r². At the station's height that gives **about 90%** of the surface value, roughly **8.7 m/s²** instead of 9.8 m/s².\n\nSo gravity is very much still there. If you could build a 400 km tower and stand on top of it, you would weigh nearly as much as you do now.\n\n```flashcard_deck\n{\"cards\": [{\"front\": \"Does gravity switch off at the space station's height?\", \"back\": \"No. About 90% of surface gravity: roughly 8.7 m/s² instead of 9.8 m/s².\"},\n {\"front\": \"How high does the space station orbit?\", \"back\": \"About 400 km above the ground.\"}]}\n```\n\n---BREAK SUBNODE---\n\n## <subnode_title>{1.2: Why Astronauts Float}</subnode_title>\n\nIf gravity is nearly as strong, why do astronauts float? Because they, the station and everything in it are **falling together**, at the same rate.\n\nThink of a lift whose cable snaps: you and the lift fall at the same rate, so the floor stops pushing on you and you feel weightless. Weight, as you feel it, is the floor pushing back. Take the push away and you feel nothing, even while gravity pulls as hard as ever.\n\nThe station is in permanent free fall. The only reason it doesn't hit the ground is that it is also moving sideways very fast, which is the next lesson.\n",
+  "1": "## <subnode_title>{2.1: The Cannonball Thought Experiment}</subnode_title>\n\nNewton imagined a cannon on a very tall mountain, firing horizontally. Fire slowly and the ball curves down and lands nearby. Fire faster and it lands further away.\n\nBut the Earth is round. The ground curves away beneath the ball as it flies. Fire fast enough and the ground curves away exactly as fast as the ball falls towards it: the ball keeps falling and never lands. That is an orbit.\n\nAt 400 km the speed needed is **about 8 km/s** (7.7 km/s), roughly 27,000 km/h. One lap takes about 92 minutes.\n\n---BREAK SUBNODE---\n\n## <subnode_title>{2.2: Gravity as the Centripetal Force}</subnode_title>\n\nMoving in a circle needs a force pointing to the centre, the centripetal force, F = mv²/r. For an orbit, gravity provides it: GMm/r² = mv²/r.\n\nCancel m and the satellite's mass drops out. Every object at the same height orbits at the same speed, v = √(GM/r), which is why an astronaut and the station move together and the astronaut floats inside.\n\nLower orbits are faster; higher orbits are slower and take longer.\n",
+  "2": "## <subnode_title>{3.1: How Fast at What Height}</subnode_title>\n\nFrom v = √(GM/r): the space station at 400 km moves at 7.7 km/s. A GPS satellite at about 20,200 km moves at 3.9 km/s. The Moon, 384,000 km away, moves at about 1 km/s.\n\nHigher orbits are slower, and they are also longer, so the period grows quickly with height. The station laps the Earth every 92 minutes; GPS satellites take 12 hours; the Moon takes about 27 days.\n\n---BREAK SUBNODE---\n\n## <subnode_title>{3.2: Kepler's Third Law}</subnode_title>\n\nKepler found that the square of an orbit's period is proportional to the cube of its radius: T² ∝ r³. Newton showed why: combining v = √(GM/r) with T = 2πr/v gives T² = 4π²r³ / GM.\n\nSo doubling the orbital radius makes the period √8, about 2.8 times longer. The same law works for planets round the Sun, moons round planets and satellites round the Earth, each with its own central mass M.\n"
+ }
+}
