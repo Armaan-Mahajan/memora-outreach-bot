@@ -10,20 +10,24 @@ TEXT = {'claim': 'This tower is built to *sway*.', 'how': 'On a windy day its to
         'you': "If you used Memora, you'd know why it is tuned.", 'end': 'To learn more, sign up today.'}
 
 
-def make(tmp, speed=2.5, lead=.15, tail=.3, tone='curious', sfx=True, **plan):
-    """a plan and a made-up take: each line a hum from its first to its last word"""
-    p, v = tmp / 'plan', tmp / 'voice'; p.mkdir(); v.mkdir(); text = plan.pop('text', TEXT); man = []
+def take(v, text, speed=2.5, lead=.15, tail=.3, tone='curious'):
+    """a made-up take in the folder v, the way voice/tts.mjs leaves one: each line a hum from its first to its last word"""
+    man = []
     for i, (k, t) in enumerate(text.items()):
-        t = t.replace('*', ''); said = (f'[{tone}] ' if i == 0 else '') + t; words = t.split(); d = len(words) / speed; ch, s, e = list(said), [], []; pos = 0; n = len(said) - len(t)
+        t = t.replace('*', ''); said = (f'[{tone}] ' if i == 0 else '') + t; words = t.split(); d = len(words) / speed; ch, s, e = list(said), [], []; n = len(said) - len(t)
         for j, c in enumerate(said): a = lead + max(0, j - n) / len(t) * d; s.append(a if j >= n else 0); e.append(a + d / len(t) if j >= n else 0)
         (v / f'line-{i + 1}.json').write_text(json.dumps({'text': t, 'alignment': {'characters': ch, 'character_start_times_seconds': s, 'character_end_times_seconds': e}}))
         x = np.concatenate([np.zeros(int(lead * 44100)), .2 * np.sin(2 * np.pi * 170 * np.arange(int(d * 44100)) / 44100), np.zeros(int(tail * 44100))])
         with wave.open(str(v / f'line-{i + 1}.wav'), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes((x * 32767).astype('<i2').tobytes())
-        man.append({'n': i + 1, 'file': f'line-{i + 1}.wav'})
-    (v / 'manifest.json').write_text(json.dumps({'lines': man})); ids = list(text)
+        man.append({'n': i + 1, 'file': f'line-{i + 1}.wav', 'text': t})
+    (v / 'manifest.json').write_text(json.dumps({'lines': man}))
+
+
+def make(tmp, tone='curious', sfx=True, **plan):
+    p, v = tmp / 'plan', tmp / 'voice'; p.mkdir(); v.mkdir(); text = plan.pop('text', TEXT); take(v, text, tone=tone, **{k: plan.pop(k) for k in ('speed', 'lead', 'tail') if k in plan}); ids = list(text)
     P = {'slug': 'made-up-tower', 'kind': 'line', 'track': 'Orbit', 'payoff': 'name', 'hook': 'Built to sway', 'vo': {'tone': tone, 'lines': [{'id': k, 'text': t} for k, t in text.items()]},
          'shots': [{'id': f's_{k}', 'on': k, 'place': 'city'} for k in ids[:-1]], 'sounds': [], 'cover': {'shot': f's_{ids[0]}', 'at': .5}, **plan}
-    (p / 'plan.json').write_text(json.dumps(P)); (p / 'scene.ts').write_text('export const scene = {};\n'); return p, v
+    (p / 'plan.json').write_text(json.dumps(P)); (p / 'scene.ts').write_text('export const scene = {};\n'); (p / 'tower.ts').write_text('export const h = 1;\n'); (p / 'data.json').write_text('{"h": 1}'); (p / 'capture.json').write_text('{}'); return p, v
 
 
 def go(tmp, cap=None, **k):
@@ -40,7 +44,8 @@ def test_everything_sits_on_the_beat(tmp_path):
     for l in L[1:-1]: assert abs(first(l) / half - round(first(l) / half)) * half < .02, l['id']
     bar = 4 * R['beat']; assert abs(R['end_card'] / bar - round(R['end_card'] / bar)) * bar < .002 and .1 < first(L[-1]) - R['end_card'] < .3
     assert abs(R['dur'] - last(L[-1]) - 1.1) < .02 and 35 <= R['dur'] <= 40
-    assert (out / 'src/reels/made-up-tower/scene.ts').exists() and all((out / 'src/reels/made-up-tower/vo' / l['file']).exists() for l in L)
+    assert sorted(x.name for x in (out / 'src/reels/made-up-tower').glob('*.*')) == ['data.json', 'resolved.json', 'scene.ts', 'tower.ts']   # what a scene may import, nothing else
+    assert all((out / 'src/reels/made-up-tower/vo' / l['file']).exists() for l in L)
 
 
 def test_cuts_come_with_the_words_never_after_them(tmp_path):

@@ -126,3 +126,12 @@ def test_spelled_numbers():
     assert spoken_numbers('ninety percent of it') >= {90.0} and 0.9 in numbers_in('a share of 0.9') and 90.0 in numbers_in('90%') and spoken_numbers('nought point nine') == {0.9}
     assert spoken_numbers('two hundred and fifty thousand') == {250000.0} and spoken_numbers('no one knows') == set()
     third = spoken_numbers('a third of it'); assert len(third) == 1 and abs(third.pop() - 1 / 3) < 1e-9
+
+
+@pytest.mark.parametrize('line,word', [('Only three days left to try it.', 'pressure'), ('Hurry, this tower will not wait.', 'pressure'), ('Thousands of students learn this way.', 'people'), ('It took 12,000 learners to see it.', 'people'), ('You can read more at the-memora.com.', 'address'), ('Go to memora dot com for more.', 'address')])
+def test_the_voice_never_pushes_counts_people_or_reads_the_address(line, word):
+    assert said(script_problems(plan({**LINES, 'weigh': line}), {**DATA, 'n': 12000, 'three': 3}), word), script_problems(plan({**LINES, 'weigh': line}), DATA)
+
+
+def test_millions_of_years_are_fine():
+    assert not said(script_problems(plan({**LINES, 'weigh': 'It took thousands of years to build it.'}), DATA), 'people')

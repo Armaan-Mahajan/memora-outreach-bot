@@ -179,3 +179,15 @@ test('dry run: says which shot, when, and what to use instead', async () => {
   assert.throws(bad(g => g.planet('pluto', [0, 0, 0], 1)), /pluto.*saturn/s); assert.throws(bad((g, s) => g.ball([s.said('apple'), 0, 0], 1)), /nobody says "apple"/);
   assert.throws(bad(g => g.beam([0, 0, 0], [1, 1, 1], 0.1, 'purpel')), /purpel/); assert.throws(() => dry(kit, scene, { ...R, shots: [{ id: 'x', place: 'lab', at: 0, end: 1 }] }, 'x'), /not in scene\.ts/);
 });
+
+test('a dry run says how much of a shot is where nothing covers it: between the captions and the mark', async () => {
+  const { load, dry } = await import('./scene.mjs'), { kit } = await load(new URL('./smoke/', import.meta.url).pathname);
+  const R = { slug: 'x', kind: 'line', dur: 1, bpm: 120, end_card: 1, lines: [], shots: [{ id: 'a', place: 'desk', at: 0, end: 1 }] }, cam = () => ({ pos: [0, 0, 10], look: [0, 0, 0], fov: 34 });
+  const inside = draw => dry(kit, { a: { cam, draw, hand: 0 } }, R, 'a').inside;
+  assert.ok(inside(g => g.ball([0, 0, 0], .5)) > .99, 'in the middle');
+  assert.ok(inside(g => { g.ball([0, 2.4, 0], .2); g.box([0, 2.6, 0], [.2, .2, .2]); }) < .01, 'behind the captions');
+  assert.ok(inside(g => g.rod([0, -2.2, 0], [0, -2.6, 0], .1)) < .01, 'behind the mark');
+  assert.ok(inside(g => g.ball([4, 0, 0], .5)) < .01, 'beside the picture'); assert.ok(inside(g => g.ball([0, 0, 30], .5)) < .01, 'behind the camera');
+  const half = inside(g => { g.ball([0, 0, 0], .3); g.group({ at: [0, 2.5, 0] }, () => g.group({ size: .5 }, () => g.ball([0, .1, 0], .3))); }); assert.ok(half > .45 && half < .55, `groups move what is in them: ${half}`);
+  assert.equal(inside(g => g.glow([0, 0, 0], 3)), null, 'nothing but light: nothing to judge');
+});

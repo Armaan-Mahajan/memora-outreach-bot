@@ -2,7 +2,7 @@
 """Puts a reel on the clock: resolve_reel.py PLAN_DIR VOICE_DIR [CAPTURE_DIR]
 
   in   plan.json, scene.ts · line-N.* with their timings and manifest.json (voice/tts.mjs) · clip.mp4 and events.json of a recording
-  out  src/reels/<slug>/{resolved.json, scene.ts, vo/} and, for an app reel, public/reels/<slug>/clip.mp4
+  out  src/reels/<slug>/{resolved.json, scene.ts and the files it imports, vo/} and, for an app reel, public/reels/<slug>/clip.mp4
 
 The rules, in beats of the track:
 - Line 1 starts at 0.15 s; every other line starts on a half-beat, a breath after the line before it.
@@ -165,9 +165,8 @@ def resolve(plan_dir, voice_dir, cap_dir=None, root=ROOT):
         if hi - lo < long - 1.2: die(f'app: {hi - lo:.1f} s of recording for a window of {long:.1f} s: choose a longer piece')
         pub = root / 'public/reels' / slug; shutil.rmtree(pub, ignore_errors=True); pub.mkdir(parents=True); shutil.copy(Path(cap_dir) / 'clip.mp4', pub / 'clip.mp4')
         R['app'] = {'at': r3(t), 'end': r3(end), 'clip': f'reels/{slug}/clip.mp4', 'from': r3(lo), 'to': r3(hi), 'rate': round(max(1., (hi - lo) / long), 3), 'length': r3(clip), 'events': evs, **({'view': a['view']} if a.get('view') else {})}
-    shutil.copy(plan_dir / 'scene.ts', src / 'scene.ts')
-    for f in plan_dir.glob('*.json'):
-        if f.name not in ('plan.json', 'data.json'): shutil.copy(f, src / f.name)
+    for f in [*plan_dir.glob('*.ts'), plan_dir / 'data.json']:          # what a scene may import (lint_scene.py)
+        if f.exists(): shutil.copy(f, src / f.name)
     (src / 'resolved.json').write_text(json.dumps(R, ensure_ascii=False, indent=1)); return R
 
 

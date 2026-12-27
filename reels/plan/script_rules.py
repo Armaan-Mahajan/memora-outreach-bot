@@ -179,6 +179,12 @@ def sentence_problems(lines):
 
 
 # ── the script ──
+# never said and never shown (Armaan's rules for anything Memora posts; most of the audience is young)
+NEVER = [(r"\b(?:only|just)\s+[\w-]+\s+(?:spots?|hours?|days?)\s+left\b|\b(?:only|just)\s+\d+\s+left\b|\blimited time\b|\bact now\b|\bhurry\b|\btoday only\b|\bbefore it'?s too late\b", 'no pressure'),
+         (r'\b\d[\d,.]*\s*[km]?\+?\s+(?:users|students|learners)\b|\b(?:thousands|millions|hundreds) of (?:users|students|learners|people)\b', 'how many people use something is never said')]
+ADDRESS = r'\b(?:the[\s-]*)?memora\s*(?:\.|\bdot\b)\s*com\b|\bwww\b'
+
+
 def script_problems(plan, data):
     p, raw = [], [l for l in (plan.get('vo') or {}).get('lines') or [] if isinstance(l, dict)]
     ids = [l.get('id') for l in raw]; T = [plain(l.get('text', '')) for l in raw]; kind = plan.get('kind'); pos = {k: i for i, k in enumerate(ids)}
@@ -222,6 +228,9 @@ def script_problems(plan, data):
     for i, t in enumerate(T):
         if 'memora' in t.lower() and ids[i] not in over and not (kind == 'line' and i in you): p.append(f'line "{ids[i]}" names Memora: only the {"line over the app window" if kind == "app" else "one line"} does')
         if END.rstrip('.').lower() in t.lower() and i < len(T) - 1: p.append(f'line "{ids[i]}": "{END}" comes only at the end')
+        for rule, why in NEVER:
+            for m in re.finditer(rule, t, re.I): p.append(f'line "{ids[i]}" says "{m.group(0)}": {why}')
+        if re.search(ADDRESS, t, re.I): p.append(f'line "{ids[i]}" reads out the address: it is on the screen the whole time, the voice never says it')
     if T[-1] != END: p.append(f'the last line is always "{END}"')
     # numbers
     pool = numbers_in('\n'.join(_flat(data)))

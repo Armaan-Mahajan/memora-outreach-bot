@@ -48,8 +48,14 @@ def loudness(x):
     return L(e[-.691 + 10 * np.log10(e) > L(e) - 10]) if len(e) else -70.
 
 
+def easy(n):
+    """the next length made of twos, threes and fives: with others a transform can take ten times as long"""
+    return min(m << max(0, int(np.ceil(np.log2(n / m)))) for a in range(9) for b in range(7) if (m := 3 ** a * 5 ** b) < 2 * n)
+
+
 def over4(x):
-    n = len(x); X = np.fft.rfft(x, axis=0); return np.abs(np.fft.irfft(np.concatenate([X, np.zeros((2 * n + 1 - len(X), x.shape[1]))]), 4 * n, 0)) * 4
+    """|x| at four times the rate: what lies between the samples"""
+    n = len(x); N = easy(n + 256); X = np.fft.rfft(x, N, 0); return np.abs(np.fft.irfft(np.concatenate([X, np.zeros((2 * N + 1 - len(X), x.shape[1]))]), 4 * N, 0))[:4 * n] * 4
 
 
 def true_peak(x): return 20 * np.log10(over4(x).max() + 1e-9)

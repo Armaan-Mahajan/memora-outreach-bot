@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Draws the 3D pictures of a reel.
-//   draw.mjs <reel> <out> look            <out>/look/<shot>-<1..3>.jpg (270 px wide, graded) and <out>/strip/0000.jpg … (96 px wide, 10 a second)
+//   draw.mjs <reel> <out> look            what tools/measure.py and a pair of eyes judge: a frame every half second, graded, 540 px wide
+//                                         (<out>/strip/0000.jpg …), three of them per shot (<out>/look/<shot>-<1..3>.jpg) and
+//                                         <out>/facts.json (how much of each shot is in view, how long a frame of it takes)
 //   draw.mjs <reel> <out> shots [ids]     <out>/seg/<shot>-<print>.mp4: a clip per shot at 720 x 1280. One whose picture has not changed is kept.
 //   draw.mjs <reel> <out> join            <out>/graded.mp4: the clips one after the other, graded, 1080 x 1920 (after shots)
 //   draw.mjs <reel> <out> slides          <out>/slides/0000.jpg …: the cover's picture and each carousel slide's, 1080 x 1920, graded
@@ -14,10 +16,12 @@ const [reel, outArg, mode, ...rest] = process.argv.slice(2);
 if (!reel || !outArg || !['look', 'shots', 'join', 'slides', 'stills'].includes(mode)) { console.error('usage: node tools/draw.mjs <reel> <out> look | shots [ids] | join | slides | stills <px> <seconds> …'); process.exit(2); }
 const t0 = Date.now(), out = path.resolve(outArg), { dir, scene, R, kit } = await load(reel), F = s => Math.ceil(s * 30 - 1e-6), CORES = Math.max(1, Math.min(4, os.cpus().length));
 const browserExecutable = process.env.CHROME_SHELL || null, base = { chromiumOptions: { gl: 'swangle' }, logLevel: 'error', browserExecutable, timeoutInMilliseconds: 240000 };
-const quiet = /GPU stall|GL Driver|GroupMarker|Automatic fallback|preload/;
+const quiet = /GPU stall|GL Driver|GroupMarker|Automatic fallback|preload/, timing = /frame (\d+) at [\d.]+: (\d+) ms/;
+// the renderer repeats whatever a page logs: the look's timings would bury what matters (DRAW_LOG=1 shows them)
+const say = console.log; if (!process.env.DRAW_LOG) console.log = (...a) => { if (!a.some(x => timing.test(String(x)))) say(...a); };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'draw-')); process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true })); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130));
 let serveUrl; const render = async (inputProps, onFrame, o = {}) => { serveUrl ??= await serve(dir, 'scene/Picture', 'picture', path.join(tmp, 'bundle')); const composition = await selectComposition({ serveUrl, id: 'picture', inputProps, ...base });
-  await renderFrames({ composition, serveUrl, inputProps, imageFormat: 'jpeg', jpegQuality: 95, concurrency: Math.min(CORES, inputProps.ts.length), outputDir: null, muted: true, onStart: () => {}, onFrameUpdate: () => {}, onFrameBuffer: onFrame, onBrowserLog: l => { if (l.type !== 'debug' && !quiet.test(l.text)) console.log('  ' + l.text.slice(0, 600)); }, ...base, ...o }); };
+  await renderFrames({ composition, serveUrl, inputProps, imageFormat: 'jpeg', jpegQuality: 95, concurrency: Math.min(CORES, inputProps.ts.length), outputDir: null, muted: true, onStart: () => {}, onFrameUpdate: () => {}, onFrameBuffer: onFrame, onBrowserLog: l => { const m = o.timed && timing.exec(l.text); if (m) o.timed(+m[1], +m[2]); else if (l.type !== 'debug' && !quiet.test(l.text)) console.log('  ' + l.text.slice(0, 600)); }, ...base }); };
 /** the look of the finished reel: contrast, colours, a soft bloom, darker corners, grain */
 const look = (w, h, noise) => `[0:v]null[in];${fs.readFileSync(path.join(ROOT, 'tools', 'grade.txt'), 'utf8').trim().replaceAll('{W}', w).replaceAll('{H}', h).replaceAll('{NOISE}', noise)}`;
 const grade = (from, to, w, h) => { fs.mkdirSync(path.dirname(to), { recursive: true }); execFileSync('ffmpeg', ['-v', 'error', '-y', '-start_number', '0', '-i', from, '-filter_complex', look(w, h, 0), '-map', '[v]', '-pix_fmt', 'yuvj444p', '-q:v', '3', '-start_number', '0', '-fps_mode', 'passthrough', to]); };
@@ -25,9 +29,14 @@ const stills = async (ts, w, to, { names, samples } = {}) => { const h = Math.ro
   fs.rmSync(to, { recursive: true, force: true }); grade(path.join(d, '%04d.jpg'), path.join(to, '%04d.jpg'), w, h); names?.forEach((n, i) => fs.renameSync(path.join(to, `${String(i).padStart(4, '0')}.jpg`), path.join(to, n))); };
 
 const shots = R.shots.map((s, i) => ({ ...s, i, a: F(s.at), b: (R.shots[i + 1] ? F(R.shots[i + 1].at) : F(R.dur)) - 1 }));
-if (mode === 'look') { for (const s of shots) dry(kit, scene, R, s.id);
-  const at = shots.flatMap(s => [.12, .5, .9].map((k, n) => ({ t: Math.round((s.at + k * (s.end - s.at)) * 30) / 30, name: `${String(s.i + 1).padStart(2, '0')}-${s.id}-${n + 1}.jpg` })));
-  await stills(at.map(x => x.t), 270, path.join(out, 'look'), { names: at.map(x => x.name), samples: 1 }); fs.writeFileSync(path.join(out, 'look', 'times.json'), JSON.stringify(Object.fromEntries(at.map(x => [x.name, x.t])))); await stills(Array.from({ length: Math.floor(R.dur * 10) }, (_, i) => i / 10), 96, path.join(out, 'strip'), { samples: 1 });
+if (mode === 'look') { const facts = Object.fromEntries(shots.map(s => { const d = dry(kit, scene, R, s.id); return [s.id, { inside: d.inside, frames: d.frames, ms: 0 }]; }));
+  const n = Math.ceil(F(R.dur) / 15), ts = Array.from({ length: n }, (_, i) => i / 2), took = [], big = path.join(tmp, 'big'), strip = path.join(out, 'strip'), pick = path.join(out, 'look'); fs.mkdirSync(big);
+  await render({ ts, w: 720, h: 1280, log: true }, (b, f) => fs.writeFileSync(path.join(big, `${String(f).padStart(4, '0')}.jpg`), b), { timed: (f, ms) => { took[f] = ms; } });
+  for (const d of [strip, pick]) fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(pick, { recursive: true }); grade(path.join(big, '%04d.jpg'), path.join(strip, '%04d.jpg'), 540, 960); const times = {};
+  // frames that had to load a place first are slow: a quarter of the way up from the fastest is what the others take
+  for (const s of shots) { const mine = ts.map((t, i) => i).filter(i => ts[i] >= s.at && ts[i] < s.end), ms = mine.map(i => took[i]).sort((x, y) => x - y); facts[s.id].ms = ms[Math.floor((ms.length - 1) / 4)] ?? 0;
+    [...new Set([.12, .5, .9].map(k => mine[Math.round(k * (mine.length - 1))]))].filter(i => i !== undefined).forEach((i, k) => { const name = `${String(s.i + 1).padStart(2, '0')}-${s.id}-${k + 1}.jpg`; fs.copyFileSync(path.join(strip, `${String(i).padStart(4, '0')}.jpg`), path.join(pick, name)); times[name] = ts[i]; }); }
+  fs.writeFileSync(path.join(pick, 'times.json'), JSON.stringify(times)); fs.writeFileSync(path.join(out, 'facts.json'), JSON.stringify(facts, null, 1));
 } else if (mode === 'slides') await stills([R.cover, ...R.slides].map(x => x.t), 1080, path.join(out, 'slides'), { samples: 4 });
 else if (mode === 'stills') await stills(rest.slice(1).map(Number), +rest[0], path.join(out, 'stills'));
 else if (mode === 'join') { const list = path.join(out, 'seg', 'list.txt'), to = path.join(out, 'graded.mp4'), whole = F(R.dur); if (!fs.existsSync(list)) throw new Error('not every shot is drawn: run "shots" without names first');

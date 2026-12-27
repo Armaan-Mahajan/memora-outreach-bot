@@ -9,7 +9,7 @@
 // clock (GET /__vt), so generation streams at its real pace (or x× faster when sped up).
 import { chromium } from 'playwright'; import fs from 'fs'; import { spawn } from 'child_process';
 const reel = JSON.parse(fs.readFileSync(process.argv[2] || 'reel.json', 'utf8'));
-const BASE = reel.base || 'http://localhost:3000', OUT = `out/${reel.name}`, SPEED = { x: 5, ...(reel.speed || {}) };
+const BASE = reel.base || 'http://localhost:3000', OUT = process.env.CAPTURE_OUT || `out/${reel.name}`, SPEED = { x: 5, ...(reel.speed || {}) };
 const { w: W, h: H } = reel.viewport || { w: 1320, h: 860 };
 const FPS = 30, DT = 1000 / FPS, DPR = reel.dpr || 1.5;          // 1.5× covers the edit's deepest zoom (~1.33× needed)
 const T = Date.now(); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
@@ -22,7 +22,7 @@ const put = buf => new Promise((res, rej) => enc.stdin.write(buf, e => e ? rej(e
 
 // Browser: Playwright's own build for this pinned version (package.json pins the version the cloud image ships, 1.63.0 →
 // /opt/pw-browsers/chromium_headless_shell-1243). If the image moves on and that build is gone, the launch throws; then
-// fall back to the headless shell find_chrome.sh found (CHROME_SHELL, exported by plan.sh / run.sh) rather than
+// fall back to the headless shell find_chrome.sh found (CHROME_SHELL, exported by plan.sh) rather than
 // failing every reel.
 const b = await chromium.launch().catch(async e => {
   const alt = process.env.CHROME_SHELL;

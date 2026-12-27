@@ -75,3 +75,10 @@ def test_every_effect_is_documented_and_lands_on_its_moment():
         x = S.load(HERE / f'sfx/{n}.flac'); assert d['about'] and .05 < len(x) / SR < 4.5, n
         assert abs(20 * np.log10(np.abs(x).max())) < .6, f'{n}: peak at 0 dB'; assert np.abs(x[-int(.004 * SR):]).max() < .02 and np.abs(x[0]).max() < .2, f'{n}: starts and ends without a click'
         e = np.array([(x[i:i + 480] ** 2).mean() for i in range(0, len(x) - 480, 240)]); top = np.argmax(e) * 240 / SR; assert abs(top - d['hit']) < d.get('slack', .06), f'{n}: loudest at {top:.2f} s, not at {d["hit"]}'
+
+
+def test_the_peak_between_samples_is_found_fast_at_any_length():
+    """a reel's length is any number of samples; some of them made this ten times slower (51 s a reel)"""
+    import time
+    n = 1834087; x = np.sin(2 * np.pi * np.arange(n) / 4 + np.pi / 4)[:, None] * .5 * np.minimum(1, np.minimum(np.arange(n), n - 1 - np.arange(n)) / 4800)[:, None]; t = time.time(); p = S.true_peak(np.repeat(x, 2, 1)); took = time.time() - t
+    assert abs(p - 20 * np.log10(.5)) < .02 and abs(x).max() < .36 and took < 2.5, (p, took)

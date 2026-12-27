@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stands in for npm in test_plan_sh.py: installs nothing, seeds nothing.
+echo "npm $* in $(basename "$PWD")" >> "$FAKE_LOG"; [ "$1" != ci ] || { mkdir -p node_modules; touch node_modules/.package-lock.json; }

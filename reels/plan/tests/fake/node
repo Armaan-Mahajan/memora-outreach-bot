@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Stands in for node in test_plan_sh.py: leaves the files the real tools would, in no time and without credits. A file named after a
+mistake in the plan's folder (still, crash, crash-once, mute) makes the tool go wrong the way the real one can."""
+import http.server, json, os, shutil, subprocess, sys
+import numpy as np
+from pathlib import Path
+from PIL import Image, ImageDraw
+a = [x for x in sys.argv[1:] if not x.startswith('--')]; tool = Path(a[0]).name; W = Path(os.environ['WORK'])
+with open(os.environ['FAKE_LOG'], 'a') as f: f.write(' '.join([tool, *a[1:]]) + '\n')
+jpg = lambda p, w, h, x=0: (p.parent.mkdir(parents=True, exist_ok=True), Image.fromarray(np.tile((60 + 100 * ((np.arange(w) * 96 // w + x) // 8 % 2)).astype(np.uint8), (h, 1))).convert('RGB').save(p))
+film = lambda p, w, h, d, *more: (p.parent.mkdir(parents=True, exist_ok=True), subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc=size=270x480:rate=30:duration={d}', '-vf', f'scale={w}:{h}', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '40', '-pix_fmt', 'yuv420p', *more, str(p)], check=True))
+bad = lambda s, n: (W / 'plans' / s / n).exists()
+
+if tool == 'check.mjs': print('elevenlabs check: ok'); sys.exit(0 if not os.environ.get('FAKE_401') else 2)
+if tool == 'vproxy.cjs':
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self): self.send_response(200); self.end_headers()
+        def log_message(self, *x): pass
+    http.server.HTTPServer(('127.0.0.1', 3000), H).serve_forever()
+if tool == 'runner.mjs':
+    c = json.load(open(a[1])); out = Path(os.environ['CAPTURE_OUT']); film(out / 'clip.mp4', 1980, 1290, 9)
+    assert json.load(open(W / 'memora-web/demo-content/flashcards.json'))['packs'][0]['key'] == 'dampers', 'the content of this reel is not in the app'
+    (out / 'capture.json').write_text(json.dumps({'frames': 270, 'clip_s': 9, 'screenshots': 200, 'reused': 70, 'slowest_screenshot_ms': 90, 'real_s': 40}))
+    (out / 'events.json').write_text(json.dumps({'events': [{'type': 'rec_start', 't': 0}, {'type': 'click', 'target': 'generate', 't': 2}, {'type': 'deck_open', 't': 6}, {'type': 'rec_end', 't': 9}]}))
+if tool == 'tts.mjs':
+    sys.path.insert(0, os.environ['REAL'] + '/remotion/tools'); from test_resolve_reel import take
+    s = json.load(open(a[1])); out = Path(os.environ['TTS_OUT']); out.mkdir(parents=True, exist_ok=True)
+    if bad(s['name'], 'mute'): print('stopping: ElevenLabs answered 500'); sys.exit(1)
+    assert not any('*' in l['text'] for l in s['lines']), 'a star would be read out'; take(out, {str(i): l['text'] for i, l in enumerate(s['lines'])}, speed=3.0, tone=s['tone'])
+if tool in ('draw.mjs', 'words.mjs'):
+    s, out, mode = a[1], Path(a[2]), a[3]; R = json.load(open(f'src/reels/{s}/resolved.json')); names = [f'{i + 1:02d}-{x["id"]}-{k}.jpg' for i, x in enumerate(R['shots']) for k in (1, 2, 3)]
+    if (tool, mode) == ('draw.mjs', 'look'):
+        for i in range(int(R['dur'] * 2) + 1): jpg(out / 'strip' / f'{i:04d}.jpg', 192, 342, 0 if bad(s, 'still') else i * 3)
+        for n in names: jpg(out / 'look' / n, 540, 960)
+        (out / 'look/times.json').write_text(json.dumps({n: R['shots'][i // 3]['at'] + i % 3 for i, n in enumerate(names)})); (out / 'facts.json').write_text(json.dumps({x['id']: {'inside': .9, 'ms': 1200, 'frames': 90} for x in R['shots']}))
+    elif (tool, mode) == ('draw.mjs', 'shots'):
+        if bad(s, 'crash'): print('error: Target closed'); sys.exit(1)
+        if bad(s, 'crash-once'): (W / 'plans' / s / 'crash-once').unlink(); print('error: Target closed'); sys.exit(1)
+        (out / 'seg').mkdir(parents=True, exist_ok=True); (out / 'seg/list.txt').write_text('\n'.join(x['id'] for x in R['shots']))
+    elif (tool, mode) == ('draw.mjs', 'join'): (out / 'graded.mp4').write_text((out / 'seg/list.txt').read_text())
+    elif (tool, mode) == ('draw.mjs', 'slides'): jpg(out / 'slides/0000.jpg', 1080, 1920); [jpg(out / 'slides' / f'{i + 1:04d}.jpg', 1080, 1920) for i, _ in enumerate(R['slides'])]
+    elif mode == 'look': [jpg(out / 'words' / n, 540, 960) for n in names]
+    elif mode == 'film': (out / 'graded.mp4').stat(); once = W / f'film-{R["dur"]}.mp4'; once.exists() or film(once, 1080, 1920, R['dur']); shutil.copy(once, out / 'words.mp4')
+    elif mode == 'slides': jpg(out / 'cover.jpg', 1080, 1920); [jpg(out / 'carousel' / f'{i + 1:02d}.jpg', 1080, 1350) for i in range(len(R['slides']) + 2 if R['slides'] else 0)]
+    print(f'{mode} done')

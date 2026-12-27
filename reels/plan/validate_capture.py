@@ -1,5 +1,5 @@
-# validate_capture.py <plan_dir> — the recording script must drive only the local demo app, with steps the runner knows,
-# starting where the reel's type lives (APP-MAP.md).
+# validate_capture.py <plan_dir>: the recording of an app reel drives only the local demo app, with steps the runner knows,
+# starting where the feature it shows lives (APP-MAP.md).
 import json, os, re, sys
 d = sys.argv[1]; plan = json.load(open(os.path.join(d, 'plan.json'))); problems = []
 try: cap = json.load(open(os.path.join(d, 'capture.json')))
@@ -8,10 +8,10 @@ ALLOWED_TOP = {'name', 'start_url', 'viewport', 'speed', 'steps', 'hide'}
 for k in cap:
     if k not in ALLOWED_TOP: problems.append(f'capture.json: key "{k}" not allowed (no base / account overrides)')
 if cap.get('name') != plan['slug']: problems.append(f'capture.json name must be the plan slug "{plan["slug"]}"')
-# where each reel type may start (the planner navigates from there by clicking, like a person would)
-START = {'course': ['/agent'], 'quiz': ['/quizzes'], 'flashcards': ['/flashcards']}   # teach reels: the app generating one of these
-feat = plan.get('feature')
-if feat not in START: problems.append(f'plan.feature must be one of {", ".join(START)}')
+# where each feature starts (from there on by clicking, like a person would)
+START = {'course': ['/agent'], 'quiz': ['/quizzes'], 'flashcards': ['/flashcards']}
+feat = (plan.get('app') or {}).get('feature')
+if feat not in START: problems.append(f'plan.json app.feature is "{feat}": one of {", ".join(START)}')
 su = cap.get('start_url', '')
 if not (isinstance(su, str) and su.startswith('/') and not su.startswith('//')): problems.append('start_url must be a path on the demo app, e.g. "/quizzes/ai-gen"')
 elif feat in START and not any(su == x or (x != '/' and su.startswith(x)) for x in START[feat]):
