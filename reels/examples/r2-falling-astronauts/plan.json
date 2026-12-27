@@ -19,7 +19,7 @@
   {"id": "pay", "text": "Astronauts float because they are *falling* around the Earth like that ball."},
   {"id": "end", "text": "To learn more, sign up today."}
  ]},
- "app": {"feature": "course", "on": "ask", "lines": ["steps"], "from": "rec_start+0.5", "to": "results_open+4", "view": {"still": true}},
+ "app": {"feature": "course", "on": "ask", "lines": ["steps"], "from": "rec_start+0.5", "to": "results_open+4"},
  "shots": [
   {"id": "drift", "on": "hook", "place": "space"},
   {"id": "visor", "on": "hook", "word": "not", "place": "space"},

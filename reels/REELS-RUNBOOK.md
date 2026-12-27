@@ -144,8 +144,8 @@ Take them in the assignment's order. While one is drawn, write the next.
 
 1. **Write** the plan in `~/reels-run/plans/<slug>/`, following KIT.md: `compute.py`, `plan.json`, `scene.ts`, and for an app reel
    `capture.json` and `content/`. The slug is the assignment's `slug_prefix` plus a short name (`r1-twisted-tower`). Copy `kind`, `shape`,
-   `track` and `topic` (and `feature`) from the assignment. For a topic with `research`, its `notes` say how the popular video tells it:
-   take the topic, never its title, script or pictures.
+   `track` and `topic` (and `feature`) from the assignment. `seen`, or the end of `notes`, says how popular
+   Shorts already tell a topic: tell it another way, and never take their title, script or pictures.
 2. **`bash ~/ob/reels/plan.sh validate <slug>`** until it passes (seconds). A flagged line: say it another way, the way you'd say it to a
    friend. Swapping one word is not a fix.
 3. **Check the facts before paying for the voice.** One fresh **Sonnet** subagent per reel (`model: "sonnet"`): give it the script, the
