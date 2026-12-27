@@ -1,0 +1,157 @@
+// The scene kit without a graphics card: maths, cameras, the reel's clock, labels.
+// Run: cd reels/remotion && node --test tools/test_scene.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { frame, apply, mul, rot, rand, noise, glide, V0 } from '../src/scene/math.ts';
+import { orbit, rail, blend, drift, project, sweep, camOf } from '../src/scene/cam.ts';
+import { shotAt, moment } from '../src/scene/clock.ts';
+import { labelsAt } from '../src/scene/flat.ts';
+
+const near = (a, b, tol, msg = '') => b.forEach((v, i) => assert.ok(Math.abs(a[i] - v) <= tol, `${msg}: ${a} is not ${b}`));
+const at = k => ({ k });
+
+// a made-up reel: two lines, three shots
+const W = (w, s, e) => ({ w, s, e });
+const R = {
+  slug: 'r1-test', kind: 'line', dur: 12, bpm: 120, end_card: 10,
+  lines: [
+    { id: 'hook', at: 0.5, dur: 2, words: [W('Twist', 0.5, 0.8), W('the', 0.8, 0.9), W('straight', 0.9, 1.4), W('sticks.', 1.4, 2.0)] },
+    { id: 'why', at: 4, dur: 3, words: [W('Now', 4, 4.2), W('twist', 4.4, 4.9), W('it', 4.9, 5), W('again,', 5, 5.4), W("it's", 5.4, 5.6), W('curved.', 5.6, 6.2)] }],
+  shots: [{ id: 'a', place: 'desk', at: 0, end: 4 }, { id: 'b', place: 'bay', at: 4, end: 10 }, { id: 'c', place: 'bay', at: 10, end: 12 }],
+};
+
+test('a camera with size 5 shows 5 units as the 960 px picture area, centred on the look point', () => {
+  const c = orbit({ look: [1, 3, -2], size: 5, az: 30, el: 0 })(at(0));
+  near(project([1, 3, -2], c), [540, 960], 1e-6);
+  const top = project([1, 5.5, -2], c), low = project([1, 0.5, -2], c);
+  near(top, [540, 480], 1e-6); near(low, [540, 1440], 1e-6);
+});
+
+test('size holds whatever the lens is', () => {
+  for (const fov of [14, 34, 60]) near(project([0, 2, 0], orbit({ look: [0, 0, 0], size: 4, az: 80, el: 0, fov })(at(0.3))), [540, 480], 1e-6, `fov ${fov}`);
+});
+
+test('orbit goes from the first number to the second, and is still moving when the shot ends', () => {
+  const cam = orbit({ look: [0, 0, 0], size: 6, az: [0, 90], el: 0 });
+  near(cam(at(0)).pos.map(v => Math.sign(Math.round(v * 1e6))), [1, 0, 0], 0);
+  near(cam(at(1)).pos.map(v => Math.sign(Math.round(v * 1e6))), [0, 0, 1], 0);
+  const step = k => Math.hypot(...cam(at(k + 0.01)).pos.map((v, i) => v - cam(at(k)).pos[i]));
+  assert.ok(step(0.98) > step(0) * 0.2, 'the camera stops before the cut');
+});
+
+test('looking straight down does not flip the picture', () => {
+  const c = orbit({ look: [0, 0, 0], size: 6, az: 90, el: 90 })(at(0));
+  near(project([0, 0, 0], c), [540, 960], 1e-6);
+  const p = project([1, 0, 0], c); assert.ok(Number.isFinite(p[0]) && Math.hypot(p[0] - 540, p[1] - 960) > 100);
+});
+
+test('roll turns the picture about the look point', () => {
+  const c = orbit({ look: [0, 0, 0], size: 4, az: 90, el: 0, roll: 90 })(at(0));
+  const p = project([0, 2, 0], c);
+  assert.ok(Math.abs(p[1] - 960) < 1e-6 && Math.abs(Math.abs(p[0] - 540) - 480) < 1e-6, `${p}`);
+});
+
+test('rail and blend end where they should', () => {
+  const a = { pos: [5, 1, 0], look: [0, 1, 0], fov: 30 }, b = { pos: [0, 9, 0.1], look: [0, 2, 0], fov: 50 };
+  near(rail({ from: a, to: b })(at(0)).pos, a.pos, 1e-9); near(rail({ from: a, to: b })(at(1)).pos, b.pos, 1e-9);
+  near(blend(a, b, 0).pos, a.pos, 1e-6); near(blend(a, b, 1).pos, b.pos, 1e-6);
+  const m = blend(a, { ...a, pos: [-5, 1, 0.001] }, 0.5);   // half way round keeps its distance: it never flies through the subject
+  assert.ok(Math.abs(Math.hypot(m.pos[0], m.pos[2]) - 5) < 0.05, `${m.pos}`);
+});
+
+test('a point behind the camera has no depth to draw at', () => {
+  const c = orbit({ look: [0, 0, 0], size: 4, az: 0, el: 0 })(at(0));
+  assert.ok(project([100, 0, 0], c)[2] < 0);
+});
+
+test('drift moves the camera a little, always', () => {
+  const c = orbit({ look: [0, 3, 0], size: 6, az: 20, el: 10 })(at(0));
+  const still = () => c, live = T => drift(c, T);
+  assert.equal(sweep(still, 3), 0);
+  for (const T of [0, 1.3, 7.7, 20]) {
+    const v = sweep(live, T); assert.ok(v > 0.02 && v < 2, `${v} px a frame at ${T}`);
+    near(project([0, 3, 0], live(T)), [540, 960], 22, 'drift keeps the subject in place');
+  }
+});
+
+test('sweep tells a slow move from a whip', () => {
+  const o = orbit({ look: [0, 0, 0], size: 6, az: [0, 20], el: 5 }), w = orbit({ look: [0, 0, 0], size: 6, az: [0, 160], el: 5 });
+  assert.ok(sweep(T => o(at(T / 3)), 0.5) < 14); assert.ok(sweep(T => w(at(T / 0.8)), 0.1) > 30);
+});
+
+test('groups: size, then turns, then place; groups inside groups', () => {
+  const f = frame({ at: [10, 0, 0], turn: [['y', 90]], size: 2 });
+  near(apply(f, [1, 0, 0]), [10, 0, -2], 1e-9);
+  near(apply(mul(frame({ at: [0, 1, 0] }), f), [1, 0, 0]), [10, 1, -2], 1e-9);
+  near(rot([1, 0, 0], 'z', 90), [0, 1, 0], 1e-9); near(rot([1, 0, 0], [0, 0, 5], 90), [0, 1, 0], 1e-9);
+  near(apply(frame({ size: [1, 3, 1] }), [1, 1, 1]), [1, 3, 1], 1e-9); near(apply(frame({}), [1, 2, 3]), [1, 2, 3], 0);
+  assert.deepEqual(V0, [0, 0, 0]);
+});
+
+test('rand and noise give the same number every time', () => {
+  assert.equal(rand(7), rand(7)); assert.notEqual(rand(7), rand(8)); assert.notEqual(rand(7, 1), rand(7, 2));
+  const xs = Array.from({ length: 2000 }, (_, i) => rand(i)); const mean = xs.reduce((a, b) => a + b) / xs.length;
+  assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) < 1 && Math.abs(mean - 0.5) < 0.03, `mean ${mean}`);
+  assert.equal(noise(3, 1.25), noise(3, 1.25));
+  for (let t = 0; t < 40; t += 0.1) { assert.ok(Math.abs(noise(3, t)) <= 1); assert.ok(Math.abs(noise(3, t + 1 / 30) - noise(3, t)) < 0.12, 'noise is smooth'); }
+  assert.equal(glide(0), 0); assert.equal(glide(1), 1);
+});
+
+test('shotAt: the new shot starts on its own frame', () => {
+  assert.equal(shotAt(R, 0).id, 'a'); assert.equal(shotAt(R, 3.999).id, 'a'); assert.equal(shotAt(R, 4).id, 'b');
+  assert.equal(shotAt(R, 3.99999999).id, 'b');            // the frame at 4 s, a rounding error early
+  assert.equal(shotAt(R, 11.9).id, 'c'); assert.equal(shotAt(R, 99).id, 'c');
+});
+
+test('moment: time in the shot, share of it, beats', () => {
+  const s = moment(R, 5.5);
+  assert.equal(s.T, 5.5); assert.ok(Math.abs(s.t - 1.5) < 1e-9); assert.ok(Math.abs(s.k - 0.25) < 1e-9); assert.equal(s.dur, 6); assert.ok(Math.abs(s.beat - 11) < 1e-9);
+});
+
+test('said: 0 as the word starts, negative before; the word said in this shot first', () => {
+  assert.ok(Math.abs(moment(R, 0.5).said('twist')) < 1e-9);
+  assert.ok(Math.abs(moment(R, 0.1).said('twist') + 0.4) < 1e-9);
+  assert.ok(Math.abs(moment(R, 4.4).said('twist')) < 1e-9, 'shot b hears its own "twist"');
+  assert.ok(Math.abs(moment(R, 4.4).said('TWIST', 1)) < 1e-9);
+  assert.ok(Math.abs(moment(R, 5.4).said('its')) < 1e-9, 'punctuation and case do not matter');
+  assert.ok(moment(R, 11).said('curved') > 0);             // said before this shot: still found
+});
+
+test('said: a word nobody says is named, with the words there are', () => {
+  assert.throws(() => moment(R, 1).said('bends'), /"bends".*shot "a".*twist, the, straight, sticks/s);
+  assert.throws(() => moment(R, 1).said('twist', 2), /"twist".*2/s);
+});
+
+test('line and on', () => {
+  assert.ok(Math.abs(moment(R, 5).line('why') - 1) < 1e-9);
+  assert.throws(() => moment(R, 5).line('nope'), /"nope".*hook, why/s);
+  assert.equal(moment(R, 4.39).on('twist', 0.5), 0); assert.equal(moment(R, 4.9).on('twist', 0.5), 1);
+  const m = moment(R, 4.65).on('twist', 0.5); assert.ok(m > 0 && m < 1);
+  assert.ok(Math.abs(moment(R, 4.65).on('twist', 0.5, k => k) - 0.5) < 1e-9);
+});
+
+const scene = {
+  a: { cam: orbit({ look: [0, 0, 0], size: 6, az: 90, el: 0 }), hand: 0, draw: (g, s) => {
+    g.ball([0, 0, 0], 1, 'steel'); g.beam([0, 0, 0], [1, 1, 1], 0.1, 'amber');
+    g.group({ at: [1, 0, 0] }, () => g.group({ at: [0, 1, 0], size: 2 }, () => g.label('tip', [0, 0.5, 0], { k: s.on('twist') })));
+    g.dim([-1, -2, 0], [1, -2, 0], '2 m');
+    g.trace([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { k: 0.5 });
+    g.label('behind you', [0, 0, 500]); } },
+  b: { cam: orbit({ look: [0, 0, 0], size: 6 }), draw: () => {} }, c: { cam: orbit({ look: [0, 0, 0], size: 6 }), draw: () => {} },
+};
+
+test('labels land where their 3D point does, through groups; nothing for a point behind the camera', () => {
+  const marks = labelsAt(scene, R, 1.5); const c = camOf(scene.a, moment(R, 1.5));
+  assert.deepEqual(marks.map(m => m.kind), ['label', 'dim', 'trace']);
+  near(marks[0].at, project([1, 2, 0], c).slice(0, 2), 1e-6); assert.equal(marks[0].text, 'tip'); assert.equal(marks[0].k, 1);
+  near(marks[1].a, project([-1, -2, 0], c).slice(0, 2), 1e-6); near(marks[1].b, project([1, -2, 0], c).slice(0, 2), 1e-6);
+  assert.equal(marks[2].pts.length, 2, 'half of the path, cut at its middle'); near(marks[2].pts[1], project([1, 0, 0], c).slice(0, 2), 1e-6);
+});
+
+test('a label that has not appeared yet is not drawn', () => {
+  assert.deepEqual(labelsAt(scene, R, 0.2).map(m => m.kind), ['dim', 'trace']);
+});
+
+test('a shot missing from the scene file is named', () => {
+  assert.throws(() => labelsAt({ a: scene.a }, R, 5), /shot "b".*scene\.ts/s);
+});
