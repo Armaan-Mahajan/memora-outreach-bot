@@ -2,6 +2,7 @@
 // Run: cd reels/remotion && node --test tools/test_scene.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'fs';
 import { frame, apply, mul, rot, rand, noise, glide, V0 } from '../src/scene/math.ts';
 import { orbit, rail, blend, drift, project, sweep, camOf } from '../src/scene/cam.ts';
 import { shotAt, moment } from '../src/scene/clock.ts';
@@ -193,4 +194,9 @@ test('a dry run says how much of a shot is where nothing covers it: between the 
   // a close-up runs off the screen on every side: what counts is the part that can be seen
   const close = inside(g => { for (let i = -6; i <= 6; i++) { g.rod([i, -9, 0], [i, 9, 0], .1); g.ring([0, i, 0], 6, .1); } }); assert.ok(close > .45, `a close-up: ${close}`);
   assert.ok(inside(g => { g.rod([0, -9, 0], [0, 9, 0], .1); }) > .45, 'a stick through the whole picture'); assert.ok(inside(g => { for (let i = 0; i < 30; i++) g.ball([9 + i, 0, 0], .2); g.ball([0, 0, 0], .1); }) < .1, 'one crumb in view and all the rest outside');
+});
+
+test('the drawing keeps off the ports the app is recorded on: Remotion would take the first free one from 3000', async () => {
+  const { PORT } = await import('./scene.mjs'); assert.ok(PORT > 3100 && PORT < 10000, `${PORT}`);
+  for (const f of ['draw.mjs', 'words.mjs']) { const s = fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(s, /\bbase = \{[^;]*\bport: PORT\b/, f); for (const call of ['selectComposition', 'renderFrames', 'renderMedia', 'renderStill']) for (const m of s.matchAll(new RegExp(`${call}\\(\\{([^;]*?)\\}\\)`, 'g'))) assert.match(m[1], /\.\.\.base/, `${f}: ${call}`); }
 });

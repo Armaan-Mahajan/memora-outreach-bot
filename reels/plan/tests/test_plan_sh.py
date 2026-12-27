@@ -5,6 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent; REAL = HERE.parents[1]; sys.path[:0] = [str(HERE), str(HERE.parent)]
 from test_script_rules import DATA
 from test_validate_plan import full, CAPTURE
+from voice_lint import alt_problems
 GOOD, APP, STILL, CRASH = 'r1-good-ball', 'r2-app-ball', 'r3-still-ball', 'r4-crash-ball'
 PACK = {'pack': {'key': 'dampers', 'title': 'Tuned dampers', 'keywords': ['damper'], 'match': ['damper'], 'cards': [{'front': f'What does part {i} do?', 'back': f'It moves part {i}.'} for i in range(6)]}}
 
@@ -45,7 +46,7 @@ def test_each_step_works_or_says_why(day):
 
 
 def test_a_bad_reel_leaves_the_others_alone(day):
-    got = sorted(f.name for f in (day.work / 'out/deliver').iterdir()); assert got == sorted(f'2031-02-03-reel {n}{x}' for n in (1, 2) for x in ('.mp4', '-cover.jpg')), day.said[('finish',)][1][-3000:]
+    got = sorted(f.name for f in (day.work / 'out/deliver').iterdir()); assert got == sorted(f'2031-02-03-reel {n}{x}' for n in (1, 2) for x in ('.mp4', '-cover.jpg', '-carousel.zip', '-carousel.jpg')), day.said[('finish',)][1][-3000:]
     s = json.loads((day.work / 'out/summary.json').read_text()); assert [(r['n'], r['reel'], r['kind']) for r in s['reels']] == [(1, GOOD, 'line'), (2, APP, 'app')] and all(r['ok'] and r['files']['reel'] == f'2031-02-03-reel {r["n"]}.mp4' for r in s['reels'])
     assert set(s['dropped']) == {STILL, CRASH} and 'stands still' in s['dropped'][STILL] and 'draw' in s['dropped'][CRASH]
 
@@ -53,6 +54,20 @@ def test_a_bad_reel_leaves_the_others_alone(day):
 def test_what_is_delivered_is_a_reel(day):
     R = json.loads((day.root / f'remotion/src/reels/{GOOD}/resolved.json').read_text()); j = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(day.work / 'out/deliver/2031-02-03-reel 1.mp4')], capture_output=True, text=True).stdout); v, a = (next(s for s in j['streams'] if s['codec_type'] == t) for t in ('video', 'audio'))
     assert (v['codec_name'], v['width'], v['height'], a['codec_name'], a['sample_rate']) == ('h264', 1080, 1920, 'aac', '48000') and abs(float(j['format']['duration']) - R['dur']) < .1 and R['tone' if 'tone' in R else 'slug']
+
+
+def test_the_carousel_is_ready_to_post(day):
+    p = json.loads((day.work / 'plans' / GOOD / 'plan.json').read_text()); r = json.loads((day.work / 'out/summary.json').read_text())['reels'][0]
+    with zipfile.ZipFile(day.work / 'out/deliver' / r['files']['carousel']) as z: names = z.namelist()
+    assert names == [f'{i:02d}.jpg' for i in range(1, len(p['carousel']) + 3)], 'the cover, the planned slides, the closer'
+    assert r['alt_text'][:-1] == [p['cover']['alt'], *(x['alt'] for x in p['carousel'])] and 'sign up today' in r['alt_text'][-1] and not alt_problems(r['alt_text'], len(names))
+
+
+def test_the_summary_holds_what_the_records_need(day):
+    a, b = json.loads((day.work / 'out/summary.json').read_text())['reels']; T = b['timeline']; assert '*' not in a['script'] and '[' not in a['script'] and a['script'].startswith('This skyscraper is built') and a['script'].endswith('To learn more, sign up today.')
+    assert (T['kind'], T['feature'], T['shape'], T['track'], T['tone']) == ('app', 'flashcards', b['shape'], b['track'], b['tone']) and a['timeline']['feature'] is None and T['seconds'] == b['seconds']
+    assert [l['id'] for l in T['lines']][-1] == 'end' and all(l['dur'] > 0 and l['text'] and '*' not in l['text'] for l in T['lines'])
+    ids = [x['id'] for x in T['scenes']]; assert ids[-2:] == ['app window', 'end card'] and 'app window' not in [x['id'] for x in a['timeline']['scenes']] and all(x['to'] > x['from'] for x in T['scenes']) and T['scenes'][0]['place']
 
 
 def test_a_drawn_reel_is_put_together_while_others_wait(day):

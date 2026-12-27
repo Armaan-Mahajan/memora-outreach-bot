@@ -20,6 +20,8 @@ export const load = async a => { const dir = reelDir(a), R = JSON.parse(fs.readF
 
 const PLANETS = ['earth', 'moon', 'mars', 'jupiter', 'saturn', 'sun'], SHAPES = ['ball', 'rod', 'pill', 'box', 'ring', 'disc', 'cone', 'arrow', 'tube', 'slab', 'sheet', 'turned', 'solid', 'dots', 'beam', 'glow', 'card', 'planet', 'group', 'mood', 'label', 'dim', 'trace'];
 /** bundles a reel for the browser, with the root component `name` of src/<mod> around its scene; returns the bundle's folder */
+/** where the pages being drawn are served from: Remotion alone would take the first free port from 3000, and an app reel may be recorded there (plan.sh) while another reel draws */
+export const PORT = 3200 + process.pid % 700;
 export const serve = async (dir, mod, name, to) => { const { bundle } = await import('@remotion/bundler'), entry = path.join(ROOT, 'out', 'entry', `${path.basename(dir)}-${name}-${process.pid}.ts`), q = JSON.stringify; fs.mkdirSync(path.dirname(entry), { recursive: true });
   fs.writeFileSync(entry, `import { registerRoot } from 'remotion';\nimport { ${name} } from ${q(path.join(ROOT, 'src', mod))};\nimport { scene } from ${q(path.join(dir, 'scene'))};\nimport R from ${q(path.join(dir, 'resolved.json'))};\nregisterRoot(${name}(scene as any, R as any));\n`);
   try { return await bundle({ entryPoint: entry, publicDir: path.join(ROOT, 'public'), outDir: to, enableCaching: true, symlinkPublicDir: true }); } finally { fs.rmSync(entry, { force: true }); } };

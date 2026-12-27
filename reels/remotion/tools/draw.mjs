@@ -10,12 +10,12 @@
 // <reel> is a slug (src/reels/<slug>) or a folder with scene.ts and resolved.json.
 import { renderFrames, selectComposition } from '@remotion/renderer';
 import { execFileSync, spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
-import { ROOT, dry, load, serve } from './scene.mjs';
+import { PORT, ROOT, dry, load, serve } from './scene.mjs';
 
 const [reel, outArg, mode, ...rest] = process.argv.slice(2);
 if (!reel || !outArg || !['look', 'shots', 'join', 'slides', 'stills'].includes(mode)) { console.error('usage: node tools/draw.mjs <reel> <out> look | shots [ids] | join | slides | stills <px> <seconds> …'); process.exit(2); }
 const t0 = Date.now(), out = path.resolve(outArg), { dir, scene, R, kit } = await load(reel), F = s => Math.ceil(s * 30 - 1e-6), CORES = Math.max(1, Math.min(4, os.cpus().length));
-const browserExecutable = process.env.CHROME_SHELL || null, base = { chromiumOptions: { gl: 'swangle' }, logLevel: 'error', browserExecutable, timeoutInMilliseconds: 240000 };
+const browserExecutable = process.env.CHROME_SHELL || null, base = { port: PORT, chromiumOptions: { gl: 'swangle' }, logLevel: 'error', browserExecutable, timeoutInMilliseconds: 240000 };
 const quiet = /GPU stall|GL Driver|GroupMarker|Automatic fallback|preload/, timing = /frame (\d+) at [\d.]+: (\d+) ms/;
 // the renderer repeats whatever a page logs: the look's timings would bury what matters (DRAW_LOG=1 shows them)
 const say = console.log; if (!process.env.DRAW_LOG) console.log = (...a) => { if (!a.some(x => timing.test(String(x)))) say(...a); };

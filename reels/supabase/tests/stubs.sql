@@ -82,4 +82,4 @@ create table public.outreach_drafts (
 create table public.outreach_reels (
   id uuid primary key default gen_random_uuid(),
   run_date date not null, reel_no smallint not null, slug text not null, status text not null default 'sent',
-  caption text, hashtags text[], platforms jsonb);
+  caption text, hashtags text[], platforms jsonb, reel_type text);

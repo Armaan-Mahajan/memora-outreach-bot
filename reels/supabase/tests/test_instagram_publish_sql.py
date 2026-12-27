@@ -527,7 +527,8 @@ def test_reserve_photo_kinds_need_that_approval(db):
     s = db.one(reserve(bot='teaching', kind='carousel'))
     assert db.row(s)['kind'] == 'carousel'
     approve(db, bot='outreach')
-    assert 'reels only' in db.err(reserve(bot='outreach', kind='carousel'))
+    assert 'not approved as a carousel' in db.err(reserve(bot='outreach', kind='carousel'))
+    assert 'drafts' in db.err(reserve(bot='outreach', kind='image'))
     assert 'kind' in db.err(reserve(bot='teaching', kind='story'))
 
 
@@ -540,6 +541,36 @@ def test_reel_and_carousel_of_one_post_are_separate(db):
            f"where staging = '{c}'")
     assert 'already posted' in db.err(reserve(bot='teaching', kind='carousel'))
     assert len(db.one(reserve(bot='teaching'))) == 36      # the reel is still free to post
+
+
+def reel_with_carousel(db, carousel, status='approved', no=1):
+    approve(db, no=no, status=status)
+    db.run(f"update public.outreach_reels set platforms = {lit(json.dumps({'instagram': {'caption': 'c', 'carousel': carousel}}))}::jsonb where reel_no = {no}")
+
+
+def test_an_outreach_reel_goes_out_with_its_carousel(db):
+    """one bot (December 2026): a carousel is drawn from each reel, and approved with it"""
+    reel_with_carousel(db, {'caption': 'Its own caption', 'alt_text': ALTS}); r, c = db.one(reserve()), db.one(reserve(kind='carousel', caption='Its own caption'))
+    assert r != c and (db.row(c)['kind'], db.row(c)['bot'], db.row(c)['caption']) == ('carousel', 'outreach', 'Its own caption')
+    assert db.one(f"select ig_gate.slot_open('{c}-01.jpg')") == 't' and db.one(f"select ig_gate.slot_open('{c}-10.jpg')") == 't'
+    photo_answers(db, 'K1', 'K2', 'K3', 'P1')
+    assert db.one(start_photos(c, photo_urls(c, 3))) == 'P1'
+    posts = photo_posts(db); assert [b.get('alt_text') for b in posts] == [*ALTS, None] and posts[-1]['media_type'] == 'CAROUSEL' and posts[-1]['caption'] == 'Its own caption'
+    assert db.row(r)['status'] == 'reserved' and db.row(c)['status'] == 'processing' and db.row(c)['note'] is None
+
+
+@pytest.mark.parametrize('carousel, status, says', [(None, 'approved', 'not approved as a carousel'), ({'caption': ' '}, 'approved', 'not approved as a carousel'),
+                                                    ({'caption': 'Fine'}, 'sent', 'not approved'), ({'caption': 'Fine'}, 'rejected', 'not approved')])
+def test_a_carousel_nobody_approved_stays_down(db, carousel, status, says):
+    reel_with_carousel(db, carousel, status); assert says in db.err(reserve(kind='carousel'))
+
+
+def test_alt_text_is_that_of_the_same_reel_and_bot(db):
+    """a learning bot post and an outreach reel of one day and number each keep their own"""
+    approve(db, bot='teaching', posted_as=('carousel',), ig={'alt_text': {'carousel': ['Theirs one.', 'Theirs two.']}}); reel_with_carousel(db, {'caption': 'x', 'alt_text': ['Ours one.', 'Ours two.']})
+    for bot, first in (('outreach', 'Ours one.'), ('teaching', 'Theirs one.')):
+        db.run('truncate stub.requests, private.ig_account'); c = db.one(reserve(bot=bot, kind='carousel')); photo_answers(db, 'K1', 'K2', 'P1'); db.one(start_photos(c, photo_urls(c, 2)))
+        assert photo_posts(db)[0]['alt_text'] == first
 
 
 def test_start_photos_single_image(db):
@@ -856,8 +887,8 @@ def test_publish_marks_the_draft_posted(db):
         assert db.one(f"select status from public.outreach_drafts where id = '{d}'") == 'posted'
 
 
-# ── alt text (instagram_alt_text.sql): from the outreach draft's content_json, or the learning bot's verdict ─────────
-ALT_SQL = os.path.join(HERE, '..', 'instagram_alt_text.sql')
+# ── alt text: from the outreach draft's content_json, the outreach reel's verdict, or the learning bot's verdict ─────────
+ONE_BOT_SQL = os.path.join(HERE, '..', '2026-12-one-bot.sql')
 ALTS = ['A blue triangle with a gold edge. "Start here."', 'The same triangle with a bump on each side.', 'Memora logo.']
 
 
@@ -976,14 +1007,16 @@ def test_what_publish_py_queues_is_what_instagram_gets(db, tmp_path):
     assert [b.get('alt_text') for b in photo_posts(db)] == [*alt, None]
 
 
-def test_the_alt_text_file_is_the_same_as_the_full_one(cluster):
-    """Armaan runs instagram_alt_text.sql on top of the applied version: it must leave exactly what the full file has."""
+def test_the_file_armaan_runs_is_the_same_as_the_full_one(cluster):
+    """Armaan runs 2026-12-one-bot.sql on top of the applied version: it must leave exactly what the full file has."""
     dump = ("select json_agg(pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '') order by p.oid::regprocedure::text) from pg_proc p "
             "join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private', 'ig_gate')")
     before = cluster.json(dump)
     for _ in range(2):
         p = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', cluster.sock, '-U', 'postgres', '-d',
-                            'postgres', '-f', ALT_SQL], capture_output=True, text=True)
+                            'postgres', '-f', ONE_BOT_SQL], capture_output=True, text=True)
         assert p.returncode == 0, p.stderr
     assert cluster.json(dump) == before
-    assert any('ig_photo_containers' in f and 'alt_text' in f for f in before)
+    assert any('ig_photo_containers' in f and 'instagram,carousel,alt_text' in f for f in before)
+    kinds = cluster.one("select pg_get_constraintdef(oid) from pg_constraint where conname = 'outreach_reels_reel_type_check'")
+    assert all(f"'{k}'" in kinds for k in ('course', 'quiz', 'flashcards', 'line', 'agent', 'overview')), kinds

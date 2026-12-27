@@ -8,7 +8,7 @@
 // <reel> is a slug (src/reels/<slug>) or a folder with scene.ts and resolved.json.
 import { renderFrames, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import fs from 'fs'; import os from 'os'; import path from 'path';
-import { ROOT, load, serve } from './scene.mjs';
+import { PORT, ROOT, load, serve } from './scene.mjs';
 
 const [reel, outArg, mode, ...rest] = process.argv.slice(2);
 if (!reel || !outArg || !['film', 'look', 'at', 'slides'].includes(mode)) { console.error('usage: node tools/words.mjs <reel> <out> film | look | at <seconds> … | slides'); process.exit(2); }
@@ -17,7 +17,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'words-')), pub = path.join(RO
 process.on('exit', () => { for (const d of [tmp, pub]) fs.rmSync(d, { recursive: true, force: true }); }); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130));
 /** the page can only show files under public/: the picture gets a second name there while this runs */
 const lend = f => { const to = path.join(pub, path.basename(f)); try { fs.linkSync(need(f), to); } catch (e) { if (!['EXDEV', 'EPERM', 'EMLINK'].includes(e.code)) throw e; fs.copyFileSync(f, to); } return `reels/${path.basename(pub)}/${path.basename(f)}`; };
-const base = { browserExecutable: process.env.CHROME_SHELL || null, logLevel: 'error', timeoutInMilliseconds: 240000, onBrowserLog: l => { if (l.type === 'error') console.log('  ' + l.text.slice(0, 600)); } };
+const base = { port: PORT, browserExecutable: process.env.CHROME_SHELL || null, logLevel: 'error', timeoutInMilliseconds: 240000, onBrowserLog: l => { if (l.type === 'error') console.log('  ' + l.text.slice(0, 600)); } };
 const serveUrl = await serve(dir, 'words/Reel', 'words', path.join(tmp, 'bundle')), comp = (id, inputProps) => selectComposition({ serveUrl, id, inputProps, ...base });
 const pics = d => fs.readdirSync(need(path.join(out, d))).filter(f => f.endsWith('.jpg')).sort().map(f => path.join(out, d, f));
 const moments = async (ts, files, to, scale) => { const inputProps = { ts, pics: files.map(lend) }, d = path.join(out, to); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });

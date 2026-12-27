@@ -40,7 +40,7 @@ export const scene: Scene = {
   // the tower fills the sky, already moving on the first frame
   tower: { cam: orbit({ look: [[0, 3.9, 0], [0, 4.3, 0]], size: [7.6, 6.6], az: [186, 234], el: [-3, -4], fov: [46, 52], roll: [-4, 0] }), draw: g => tower(g) },
   // one stick lights up from end to end: it is straight
-  one: { cam: orbit({ look: [[0, FOOT + H + .9, 0], [0, FOOT + H + .7, 0]], size: [6.3, 5.3], az: [hero.az + 16, hero.az - 1], el: [-8, -5], fov: 40, roll: [4, 0] }),
+  one: { cam: orbit({ look: [[0, FOOT + H + 1.05, 0], [0, FOOT + H + 1.1, 0]], size: [6.3, 5.4], az: [hero.az + 16, hero.az - 1], el: [-8, -5], fov: 40, roll: [4, 0] }),
     draw: (g, s) => { const k = smooth(prog(s.said('straight'), -.55, .1)); g.mood({ dark: .35 * k }); tower(g, (i, way) => i === HERO && way > 0 ? k : 0); if (k > 0) { g.glow(mix(hero.p, hero.q, k), 1.1, 'cream', 1 - .5 * prog(s.said('straight'), .1, .5)); if (k === 1) { const d = unit(sub(hero.q, hero.p)), r = 5 * out3(prog(s.said('straight'), .1, .4)); g.beam(hero.q, add(hero.q, d, r), .16, 'cream', .9); g.beam(hero.p, add(hero.p, d, -r), .16, 'cream', .9); } } } },
   // a ring, the sticks one by one all round it, then the other ring
   rings: { cam: orbit({ look: [[0, 1.9, 0], [0, 3.7, 0]], size: [5.4, 7.4], az: [14, 66], el: [24, 7] }), blur: 3,

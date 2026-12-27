@@ -1,9 +1,11 @@
 -- Applied by Armaan in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg), after youtube_publish.sql:
--- on 2026-12-22, and private.ig_photo_containers (alt text) again on 2026-12-24. Tested locally against reels/supabase/tests/stubs.sql
+-- on 2026-12-22, and private.ig_photo_containers (alt text) again on 2026-12-24. Not applied yet: the outreach bot's carousels
+-- (2026-12-one-bot.sql, the two functions that changed since). Tested locally against reels/supabase/tests/stubs.sql
 -- (reels/supabase/tests/test_instagram_publish_sql.py).
 --
 -- Posting approved reels to Instagram, @get_memora (docs/superpowers/specs/2026-12-21-instagram-autopost-design.md).
--- Both bots post each approved reel right after its verdict; /publish-shorts on the Mac drips the YouTube backlog.
+-- The bot posts each approved image, carousel and reel right after the verdict; /publish-shorts on the Mac drips the YouTube
+-- backlog. (The learning bot was retired in December 2026; its posts stay in the list.)
 --
 -- Same shape as youtube_publish.sql: SECURITY DEFINER, empty search_path, executable by service_role only. The token
 -- (Vault: ig_access_token, a system-user token that never expires) is read and used only in here and never returned.
@@ -21,7 +23,7 @@
 --                                                        -> staging name (uuid). Refuses unless the post is approved,
 --                                                        or already posted / still processing
 --   public.instagram_start(staging, video_url, cover_url) -> container id (checks the daily quota first)
---   public.instagram_start_photos(staging, image_urls)   -> container id of a single image or a carousel (learning bot)
+--   public.instagram_start_photos(staging, image_urls)   -> container id of a carousel or a single image staged by the bot
 --   public.instagram_status(staging)                     -> {status_code, status} of the container
 --   public.instagram_publish(staging)                    -> {media_id, permalink, comments_off}; only once the
 --                                                        container is FINISHED. Then turns the post's comments off.
@@ -40,7 +42,8 @@
 --   ig_gate.slot_open(name)                              the Storage policies' check (the only thing anon can run)
 --
 -- Images carry alt text (2026-12-23; reels can't): a list of texts, one per image, that each bot stores with its post, in
--- outreach_drafts.content_json->'alt_text' or teaching_posts.platforms->'instagram'->'alt_text'->'carousel' / 'image'.
+-- outreach_drafts.content_json->'alt_text', outreach_reels.platforms->'instagram'->'carousel'->'alt_text', or
+-- teaching_posts.platforms->'instagram'->'alt_text'->'carousel' / 'image'.
 -- instagram_start_photos and instagram_start_draft pick it up from there (private.ig_photo_containers).
 --
 -- At most 12 Instagram posts per IST day, across both bots and the backlog (docs/superpowers/specs/
@@ -305,8 +308,12 @@ begin
       raise exception 'instagram_reserve: run_date and post_no (>= 1) are required';
     end if;
     if bot = 'outreach' then
-      if kind <> 'reel' then raise exception 'instagram_reserve: the outreach bot posts reels only'; end if;
-      select r.status into v_status from public.outreach_reels r
+      if kind = 'image' then
+        raise exception 'instagram_reserve: the outreach bot''s images are drafts; use instagram_reserve_draft';
+      end if;
+      -- a carousel is made from the reel itself, and is approved with it: the verdict then holds its caption
+      select r.status, case when btrim(coalesce(r.platforms#>>'{instagram,carousel,caption}', '')) <> '' then array['carousel'] end
+        into v_status, v_as from public.outreach_reels r
        where r.run_date = instagram_reserve.run_date and r.reel_no = instagram_reserve.post_no;
     else
       select t.status, t.posted_as into v_status, v_as from public.teaching_posts t
@@ -493,7 +500,7 @@ begin
   return v_id;
 end $$;
 
--- ── start a single image or a carousel (learning bot) ──────────────────────────────────────────────────────────────
+-- ── start a single image or a carousel ──────────────────────────────────────────────────────────────
 -- image_urls: the signed URLs of <staging>-01.jpg, -02.jpg, … in posting order (1 for an image, 2-10 for a carousel).
 -- No AI label (Armaan, 2026-12-21): the slides are diagrams drawn by code, not generated imagery.
 -- The containers of an image or a carousel (no AI label), after the daily quota check; sets the row processing.
@@ -522,10 +529,14 @@ begin
       coalesce(v#>>'{config,quota_total}', '100');
   end if;
 
-  -- Alt text, from where each bot keeps its texts: the outreach draft's content, or the learning bot's verdict. It is
-  -- extra: text that doesn't fit the images, or that Instagram refuses, is left out and noted, and the post still goes up.
+  -- Alt text, from where each kind of post keeps its texts: the outreach draft's content, the verdict on the outreach reel
+  -- the carousel is made from, or the learning bot's verdict. It is extra: text that doesn't fit the images, or that
+  -- Instagram refuses, is left out and noted, and the post still goes up.
   if v_row.draft_id is not null then
     select d.content_json->'alt_text' into v_alt from public.outreach_drafts d where d.id = v_row.draft_id;
+  elsif v_row.bot = 'outreach' then
+    select o.platforms#>'{instagram,carousel,alt_text}' into v_alt from public.outreach_reels o
+     where o.run_date = v_row.run_date and o.reel_no = v_row.post_no;
   else
     select t.platforms#>array['instagram', 'alt_text', v_row.kind] into v_alt from public.teaching_posts t
      where t.run_date = v_row.run_date and t.post_no = v_row.post_no;
