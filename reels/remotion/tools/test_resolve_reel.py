@@ -1,0 +1,108 @@
+"""python3 -m pytest reels/remotion/tools/test_resolve_reel.py   (needs numpy, ffmpeg)"""
+import json, subprocess, sys, wave
+import numpy as np, pytest
+from pathlib import Path
+HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
+import resolve_reel as RR
+
+TEXT = {'claim': 'This tower is built to *sway*.', 'how': 'On a windy day its top moves a full meter.', 'why': 'A stiff tower would crack instead.', 'inside': 'So near the top hangs a giant steel ball.',
+        'weigh': 'It weighs as much as four hundred cars.', 'wind': 'When the wind pushes the tower left, the ball stays behind.', 'pull': 'Then it swings and pulls the tower back.', 'name': 'Engineers call it a *tuned damper*.',
+        'you': "If you used Memora, you'd know why it is tuned.", 'end': 'To learn more, sign up today.'}
+
+
+def make(tmp, speed=2.5, lead=.15, tail=.3, tone='curious', sfx=True, **plan):
+    """a plan and a made-up take: each line a hum from its first to its last word"""
+    p, v = tmp / 'plan', tmp / 'voice'; p.mkdir(); v.mkdir(); text = plan.pop('text', TEXT); man = []
+    for i, (k, t) in enumerate(text.items()):
+        t = t.replace('*', ''); said = (f'[{tone}] ' if i == 0 else '') + t; words = t.split(); d = len(words) / speed; ch, s, e = list(said), [], []; pos = 0; n = len(said) - len(t)
+        for j, c in enumerate(said): a = lead + max(0, j - n) / len(t) * d; s.append(a if j >= n else 0); e.append(a + d / len(t) if j >= n else 0)
+        (v / f'line-{i + 1}.json').write_text(json.dumps({'text': t, 'alignment': {'characters': ch, 'character_start_times_seconds': s, 'character_end_times_seconds': e}}))
+        x = np.concatenate([np.zeros(int(lead * 44100)), .2 * np.sin(2 * np.pi * 170 * np.arange(int(d * 44100)) / 44100), np.zeros(int(tail * 44100))])
+        with wave.open(str(v / f'line-{i + 1}.wav'), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes((x * 32767).astype('<i2').tobytes())
+        man.append({'n': i + 1, 'file': f'line-{i + 1}.wav'})
+    (v / 'manifest.json').write_text(json.dumps({'lines': man})); ids = list(text)
+    P = {'slug': 'made-up-tower', 'kind': 'line', 'track': 'Orbit', 'payoff': 'name', 'hook': 'Built to sway', 'vo': {'tone': tone, 'lines': [{'id': k, 'text': t} for k, t in text.items()]},
+         'shots': [{'id': f's_{k}', 'on': k, 'place': 'city'} for k in ids[:-1]], 'sounds': [], 'cover': {'shot': f's_{ids[0]}', 'at': .5}, **plan}
+    (p / 'plan.json').write_text(json.dumps(P)); (p / 'scene.ts').write_text('export const scene = {};\n'); return p, v
+
+
+def go(tmp, cap=None, **k):
+    p, v = make(tmp, **k); out = tmp / 'root'; R = RR.resolve(p, v, cap, out); assert json.loads((out / 'src/reels/made-up-tower/resolved.json').read_text()) == json.loads(json.dumps(R)); return R, out
+
+
+first = lambda l: l['words'][0]['s']
+last = lambda l: l['words'][-1]['e']
+
+
+def test_everything_sits_on_the_beat(tmp_path):
+    R, out = go(tmp_path); half = R['beat'] / 2; L = R['lines']; assert abs(first(L[0]) - .15) < .02 and abs(R['beat'] - 60 / 110) < 1e-4
+    for a, b in zip(L, L[1:]): assert first(b) - last(a) >= .1
+    for l in L[1:-1]: assert abs(first(l) / half - round(first(l) / half)) * half < .02, l['id']
+    bar = 4 * R['beat']; assert abs(R['end_card'] / bar - round(R['end_card'] / bar)) * bar < .002 and .1 < first(L[-1]) - R['end_card'] < .3
+    assert abs(R['dur'] - last(L[-1]) - 1.1) < .02 and 35 <= R['dur'] <= 40
+    assert (out / 'src/reels/made-up-tower/scene.ts').exists() and all((out / 'src/reels/made-up-tower/vo' / l['file']).exists() for l in L)
+
+
+def test_cuts_come_with_the_words_never_after_them(tmp_path):
+    ids = list(TEXT); shots = [{'id': f's_{k}', 'on': k, 'place': 'city'} for k in ids[:-1]]; shots.insert(4, {'id': 'ball', 'on': 'inside', 'word': 'steel', 'place': 'hall'})
+    R, _ = go(tmp_path, shots=shots); half = R['beat'] / 2; S = R['shots']; assert S[0]['at'] == 0 and S[-1]['end'] == R['dur'] and [s['id'] for s in S] == [s['id'] for s in shots] and all(a['end'] == b['at'] for a, b in zip(S, S[1:]))
+    for s, q in zip(S[1:], shots[1:]):
+        l = next(l for l in R['lines'] if l['id'] == q['on']); w = next(w for w in l['words'] if w['w'].startswith(q.get('word', ''))); assert abs(s['at'] / half - round(s['at'] / half)) * half < .002 and -.034 <= w['s'] - s['at'] < half, s['id']
+    assert R['payoff'] == next(s['at'] for s in S if s['id'] == 's_name') and S[1]['place'] == 'city'
+
+
+def test_extra_time_is_spread_over_the_pauses(tmp_path):
+    for i, sp in enumerate((2.35, 2.45, 2.55, 2.65)):
+        (tmp_path / str(i)).mkdir(); R, _ = go(tmp_path / str(i), speed=sp); L = R['lines']; g = [first(b) - last(a) for a, b in zip(L, L[1:-1])]; assert max(g) < .95 and max(g) - min(g) < .6, g
+
+
+def test_a_take_that_runs_long_or_short(tmp_path):
+    long = {**TEXT, **{f'x{i}': 'And one more thing that nobody needs to hear now.' for i in range(3)}}; end = long.pop('end'); long['end'] = end
+    (tmp_path / 'a').mkdir(); (tmp_path / 'b').mkdir(); (tmp_path / 'c').mkdir()
+    with pytest.raises(SystemExit) as e: go(tmp_path / 'a', text=long)
+    assert 'cut about' in str(e.value) and 8 <= int(str(e.value).split('cut about ')[1].split()[0]) <= 30
+    with pytest.raises(SystemExit) as e: go(tmp_path / 'b', speed=3.4)
+    assert 'add about' in str(e.value)
+    R, out = go(tmp_path / 'c', speed=2.2); assert 35 <= R['dur'] <= 40 and 1 < R['tempo'] <= 1.08                            # a little long: played a little faster, not refused
+    l = R['lines'][3]; d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(out / 'src/reels/made-up-tower/vo' / l['file'])], capture_output=True, text=True).stdout)
+    n = len(TEXT['inside'].split()); assert abs(d - (n / 2.2 + .45) / R['tempo']) < .06 and abs(last(l) - first(l) - n / 2.2 / R['tempo']) < .06
+
+
+@pytest.mark.parametrize('shots,words', [([{'id': 'a', 'on': 'claim', 'place': 'city'}, {'id': 'b', 'on': 'why', 'word': 'banana', 'place': 'city'}], ['banana', 'stiff']), ([{'id': 'a', 'on': 'claim', 'place': 'city'}, {'id': 'b', 'on': 'nowhere', 'place': 'city'}], ['nowhere', 'claim']),
+                                         ([{'id': 'a', 'on': 'claim', 'place': 'city'}, {'id': 'b', 'on': 'why', 'place': 'city'}, {'id': 'c', 'on': 'how', 'place': 'city'}], ['"c"', 'before']), ([{'id': 'a', 'on': 'how', 'place': 'city'}], ['first shot'])])
+def test_shots_that_cannot_be_placed_are_named(tmp_path, shots, words):
+    with pytest.raises(SystemExit) as e: go(tmp_path, shots=shots)
+    assert all(w in str(e.value) for w in words), str(e.value)
+
+
+def test_key_words_sounds_cover_and_slides(tmp_path):
+    R, _ = go(tmp_path, sounds=[{'play': 'thud', 'on': 'inside', 'word': 'ball', 'after': .1}, {'play': 'tick', 'shot': 's_weigh', 'after': .5, 'times': 9}], carousel=[{'shot': 's_how', 'at': .5, 'title': 'a', 'text': 'b', 'alt': 'c'}, {'shot': 's_inside', 'word': 'ball', 'title': 'a', 'text': 'b', 'alt': 'c'}])
+    L = {l['id']: l for l in R['lines']}; S = {s['id']: s for s in R['shots']}; assert L['claim']['text'] == 'This tower is built to sway.' and [w['w'] for w in L['claim']['words'] if w.get('key')] == ['sway.'] and [w['w'] for w in L['name']['words'] if w.get('key')] == ['tuned', 'damper.']
+    ball = next(w for w in L['inside']['words'] if w['w'] == 'ball.'); assert abs(R['sounds'][0]['at'] - ball['s'] - .1) < .002 and abs(R['sounds'][1]['at'] - S['s_weigh']['at'] - .5) < .002 and R['sounds'][1]['times'] == 9 and 'shot' not in R['sounds'][1]
+    assert abs(R['cover']['t'] - (S['s_claim']['at'] + S['s_claim']['end']) / 2) < .04 and S['s_how']['at'] < R['slides'][0]['t'] < S['s_how']['end'] and R['slides'][1]['t'] >= ball['s']
+
+
+def capture(tmp, length=22):
+    c = tmp / 'cap'; c.mkdir(); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'color=c=gray:s=264x172:d={length}:r=30', '-pix_fmt', 'yuv420p', str(c / 'clip.mp4')], check=True)
+    (c / 'events.json').write_text(json.dumps({'events': [{'type': 'rec_start', 't': 5}, {'type': 'click', 'target': 'generate', 't': 9}, {'type': 'outline_open', 't': 12}, {'type': 'rec_end', 't': 5 + length}]})); return c
+
+
+def test_the_app_window(tmp_path):
+    text = {**TEXT, 'you': 'Memora turns a question like this into a course, and it asks you again until you remember it.'}
+    R, out = go(tmp_path, cap=capture(tmp_path), kind='app', text=text, app={'on': 'you', 'from': 'click:generate-0.5', 'to': 'outline_open+4'}); a = R['app']; l = next(l for l in R['lines'] if l['id'] == 'you')
+    assert abs(a['at'] - next(s['at'] for s in R['shots'] if s['id'] == 's_you')) < .01 and 5 <= a['end'] - a['at'] <= 8 and a['end'] <= R['end_card'] and a['end'] >= last(l)
+    assert abs(a['from'] - 3.5) < .01 and abs(a['rate'] - min(2, max(1, (a['to'] - a['from']) / (a['end'] - a['at'])))) < .02 and (out / 'public' / a['clip']).exists()
+
+
+@pytest.mark.parametrize('app,words', [({'on': 'you', 'from': 'click:generate', 'to': 'rec_end'}, 'faster'), ({'on': 'you', 'from': 'click:nothing', 'to': 'rec_end'}, 'click:generate'), ({'on': 'you', 'from': 'outline_open', 'to': 'outline_open+1'}, 'longer')])
+def test_app_windows_that_cannot_work(tmp_path, app, words):
+    text = {**TEXT, 'you': 'Memora turns a question like this into a course, and it asks you again until you remember it.'}
+    with pytest.raises(SystemExit) as e: go(tmp_path, cap=capture(tmp_path, 40), kind='app', text=text, app=app)
+    assert words in str(e.value), str(e.value)
+
+
+def test_the_onset_is_heard_not_guessed(tmp_path):
+    """the timings of a take can be 60 ms off; the beat follows the sound"""
+    p, v = make(tmp_path); f = v / 'line-3.json'; j = json.loads(f.read_text())
+    for k in ('character_start_times_seconds', 'character_end_times_seconds'): j['alignment'][k] = [x + .06 for x in j['alignment'][k]]
+    f.write_text(json.dumps(j)); R = RR.resolve(p, v, None, tmp_path / 'root'); half = R['beat'] / 2; at = R['lines'][2]['at'] + .15; assert abs(at / half - round(at / half)) * half < .015
