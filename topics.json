@@ -561,8 +561,9 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Thermal conductivity, universal, excellent hook: both are at room temperature, but metal conducts heat away from your hand faster. No diagram needed. Heat vs. temperature (what the two words mean) is a separate deck; this one is which material conducts heat away faster.",
-      "reel": true
+      "notes": "Thermal conductivity, universal, excellent hook: both are at room temperature, but metal conducts heat away from your hand faster. No diagram needed. Heat vs. temperature (what the two words mean) is a separate deck; this one is which material conducts heat away faster. Popular Shorts already tell it this way: as a puzzle: two equal pieces of ice, and the one on the colder-feeling metal melts first. Take a different angle.",
+      "reel": true,
+      "research": "2026-12-27"
     },
     {
       "subject": "Physics",
@@ -898,8 +899,9 @@
       "archetype": "micro-lesson",
       "level": "younger",
       "safe_for": "all",
-      "notes": "Universal. Neutral examples only (rice on a chessboard; the thickness of a sheet folded in half repeatedly). Avoid pandemic or population examples, which drift into live-policy territory.",
-      "reel": true
+      "notes": "Universal. Neutral examples only (rice on a chessboard; the thickness of a sheet folded in half repeatedly). Avoid pandemic or population examples, which drift into live-policy territory. Popular Shorts already tell it this way: as a race: rice doubles on every chessboard square until the pile beats a mountain. Take a different angle.",
+      "reel": true,
+      "research": "2026-12-27"
     },
     {
       "subject": "Math",
