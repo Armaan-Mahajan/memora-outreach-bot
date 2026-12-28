@@ -63,6 +63,10 @@ def load(p):
     if not s: return []
     try: d = json.loads(s)
     except ValueError: d = s
+    if isinstance(d, list) and d and all(isinstance(r, dict) and r.get('type') == 'text' and 'text' in r for r in d):       # a long result, saved as the pieces of a message
+        d = ''.join(r['text'] for r in d)
+        try: d = json.loads(d)
+        except ValueError: pass
     if isinstance(d, dict): d = d.get('result', d.get('rows', d))
     if isinstance(d, str):
         m = re.search(r'<untrusted-data-[\w-]+>\s*(\[.*\])\s*</untrusted-data-', d, re.S)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stands in for node in test_plan_sh.py: leaves the files the real tools would, in no time and without credits. A file named after a
-mistake in the plan's folder (still, crash, crash-once, mute) makes the tool go wrong the way the real one can."""
-import http.server, json, os, shutil, subprocess, sys
+mistake in the plan's folder (still, crash, crash-once, mute, slow) makes the tool go wrong the way the real one can."""
+import http.server, json, os, shutil, subprocess, sys, time, urllib.request
 import numpy as np
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -19,7 +19,8 @@ if tool == 'vproxy.cjs':
     http.server.HTTPServer(('127.0.0.1', 3000), H).serve_forever()
 if tool == 'runner.mjs':
     c = json.load(open(a[1])); out = Path(os.environ['CAPTURE_OUT']); film(out / 'clip.mp4', 1980, 1290, 9)
-    assert json.load(open(W / 'memora-web/demo-content/flashcards.json'))['packs'][0]['key'] == 'dampers', 'the content of this reel is not in the app'
+    assert json.load(open(Path((W / 'served.txt').read_text()) / 'demo-content/flashcards.json'))['packs'][0]['key'] == 'dampers', 'the content of this reel is not in the app that is running'
+    for _ in range(40 if bad(c['name'], 'slow') else 0): time.sleep(.1); urllib.request.urlopen('http://127.0.0.1:3000').read()       # refused when the servers are gone
     (out / 'capture.json').write_text(json.dumps({'frames': 270, 'clip_s': 9, 'screenshots': 200, 'reused': 70, 'slowest_screenshot_ms': 90, 'real_s': 40}))
     (out / 'events.json').write_text(json.dumps({'events': [{'type': 'rec_start', 't': 0}, {'type': 'click', 'target': 'generate', 't': 2}, {'type': 'deck_open', 't': 6}, {'type': 'rec_end', 't': 9}]}))
 if tool == 'tts.mjs':

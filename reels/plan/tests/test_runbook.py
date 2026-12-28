@@ -99,3 +99,13 @@ def test_the_kit_guides_scene_draws():
 
 def test_the_carousels_wait_for_the_database_change_without_stopping_the_run():
     assert '2026-12-one-bot.sql' in RUNBOOK and re.search(r'reels only', RUNBOOK) and '.zip' in RUNBOOK
+
+
+def test_the_fact_check_also_asks_whether_a_13_year_old_could_follow():
+    step = RUNBOOK[RUNBOOK.index('**Check the facts before paying for the voice.**'):RUNBOOK.index('**An app reel: record it now**')]; assert '13-year-old' in step and 'line by line' in ' '.join(step.split())
+
+
+def test_the_assignment_is_shown_whole():
+    """what the runbook prints of assignment.json holds all it then tells the bot to read, on a day with a long history"""
+    line = next(l for l in RUNBOOK.splitlines() if 'history.py assign' in l and 'exit $?' in l); show = line.split('echo "exit $?";')[1].strip(); assert 'head' not in show and 'assignment.json' in show
+

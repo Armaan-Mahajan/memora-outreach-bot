@@ -20,6 +20,7 @@ SR = 48000; FIRST, GAP, CARD, TAIL, FRAME = .15, .12, .2, 1.1, 1 / 30
 SHORT, LONG, SLACK = 35., 40., .26            # reel length, and how much longer than needed the average pause may get (s)
 WINDOW = (5., 8.); FASTEST = 2.
 bare = lambda w: re.sub(r'[^\w]', '', w.lower())
+TAG = re.compile(r'\[[^\[\]\n]{1,40}\]'); shown = lambda t: ' '.join(TAG.sub(' ', t).split())      # [short pause] is for the voice only
 
 
 def die(m): sys.exit(f'timing: {m}')
@@ -31,7 +32,8 @@ def probe(p): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entr
 def words_of(j, text):
     """the spoken words with their times in the line's file; *marked* words of the script are key words"""
     a = j['alignment']; ch = a['characters']; skip = set(); out = []; cur, s0, e0 = '', None, 0.
-    for m in re.finditer(r'\[[^\[\]\n]{1,40}\]', ''.join(ch)): skip.update(range(m.start(), m.end()))
+    text = shown(text)
+    for m in TAG.finditer(''.join(ch)): skip.update(range(m.start(), m.end()))
     for k, (c, s, e) in enumerate(zip(ch, a['character_start_times_seconds'], a['character_end_times_seconds'])):
         if k in skip or c.isspace() or c == '*':
             if cur and c != '*': out.append({'w': cur, 's': s0, 'e': e0}); cur = ''
@@ -109,7 +111,7 @@ def resolve(plan_dir, voice_dir, cap_dir=None, root=ROOT):
         if tempo != 1: x = sound(voice_dir / m['file'], '-af', f'atempo={tempo}')
         if place < 0: x = x[int(-place * SR):]; place = 0.                 # line 1's own silence is longer than the time before it: the file starts later
         with wave.open(str(src / 'vo' / f), 'wb') as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(SR); o.writeframes(x.tobytes())
-        lines.append({'id': l['id'], 'at': r3(place), 'dur': r3(len(x) / SR), 'file': f, 'text': re.sub(r'\*', '', l['text']), 'words': [{**q, 's': r3(t + (q['s'] - s0) / tempo), 'e': r3(t + (q['e'] - s0) / tempo)} for q in w]})
+        lines.append({'id': l['id'], 'at': r3(place), 'dur': r3(len(x) / SR), 'file': f, 'text': shown(l['text'].replace('*', '')), 'words': [{**q, 's': r3(t + (q['s'] - s0) / tempo), 'e': r3(t + (q['e'] - s0) / tempo)} for q in w]})
     by = {l['id']: l for l in lines}
 
     def when(x, who):

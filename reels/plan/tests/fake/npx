@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stands in for npx in test_plan_sh.py: the type check, the app's build and its server."""
-import http.server, os, sys
+import http.server, os, sys, time
 from pathlib import Path
 a = sys.argv[1:]
 with open(os.environ['FAKE_LOG'], 'a') as f: f.write('npx ' + ' '.join(a) + '\n')
@@ -8,5 +8,5 @@ if a[0] == 'tsc':
     for f in sorted(Path('src/reels').glob('*/scene.ts')):
         if 'typo' in f.read_text(): print(f"{f}(3,7): error TS2304: Cannot find name 'typo'.")
     sys.exit(2 if any('typo' in f.read_text() for f in Path('src/reels').glob('*/scene.ts')) else 0)
-if a[:2] == ['next', 'build']: Path('.next').mkdir(exist_ok=True); sys.exit(1 if os.environ.get('FAKE_BUILD_FAILS') else 0)
-if a[:2] == ['next', 'start']: http.server.HTTPServer(('127.0.0.1', 3001), http.server.SimpleHTTPRequestHandler).serve_forever()
+if a[:2] == ['next', 'build']: Path('.next').mkdir(exist_ok=True); again = Path('.next/tried').exists(); Path('.next/tried').touch(); time.sleep(1); sys.exit(1 if os.environ.get('FAKE_BUILD_FAILS') in (('1',) if again else ('1', 'once')) else 0)
+if a[:2] == ['next', 'start']: (Path(os.environ['WORK']) / 'served.txt').write_text(os.getcwd()); http.server.HTTPServer(('127.0.0.1', 3001), http.server.SimpleHTTPRequestHandler).serve_forever()

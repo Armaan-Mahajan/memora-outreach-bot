@@ -20,7 +20,7 @@ Pulled directly from the live landing page copy and design system as of 2026-08-
 ## Visual identity
 
 - Primary/secondary gradient built from **violet through indigo to sky blue**; "glass" panels (translucent cards, soft blur, subtle 3D tilt on hover) are the dominant UI motif across the landing page.
-- Social proof is shown via a small rotating "beta testers" strip, not large user-count claims — consistent with the product's actual pre-launch scale.
+- Social proof is shown via a small rotating "beta testers" strip, never user counts.
 - Existing brand assets in the app repo's `public/` folder: `logo.svg` / `logo-inverted.svg` (wordmark), `og-image.png` (link-preview card), `social-media-logo.png` / `social-media-logo-inverted.png` (already sized for social use, unused so far).
 
 ## What to avoid

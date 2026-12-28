@@ -48,6 +48,11 @@ def test_everything_sits_on_the_beat(tmp_path):
     assert all((out / 'src/reels/made-up-tower/vo' / l['file']).exists() for l in L)
 
 
+def test_a_pause_inside_a_line_is_heard_and_not_shown(tmp_path):
+    ids = list(TEXT); k = ids[1]; w = TEXT[k].split(); R, _ = go(tmp_path, text={**TEXT, k: ' '.join([*w[:2], '[short pause]', *w[2:]])}); l = R['lines'][1]
+    assert l['text'] == TEXT[k].replace('*', '') and [x['w'] for x in l['words']] == l['text'].split() and all('[' not in x['text'] for x in R['lines'])
+
+
 def test_cuts_come_with_the_words_never_after_them(tmp_path):
     ids = list(TEXT); shots = [{'id': f's_{k}', 'on': k, 'place': 'city'} for k in ids[:-1]]; shots.insert(4, {'id': 'ball', 'on': 'inside', 'word': 'steel', 'place': 'hall'})
     R, _ = go(tmp_path, shots=shots); half = R['beat'] / 2; S = R['shots']; assert S[0]['at'] == 0 and S[-1]['end'] == R['dur'] and [s['id'] for s in S] == [s['id'] for s in shots] and all(a['end'] == b['at'] for a, b in zip(S, S[1:]))

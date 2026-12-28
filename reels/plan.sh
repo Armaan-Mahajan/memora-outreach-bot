@@ -50,7 +50,7 @@ pause() { sleep "$( [ -n "${RETRY_FAST:-}" ] && echo 1 || echo "$1")"; }
 # each server's whole process tree: npx starts next, which starts next-server
 killtree() { local c; for c in $(pgrep -P "$1" 2>/dev/null || true); do killtree "$c"; done; kill "$1" 2>/dev/null || true; }
 cleanup() { local p; for p in "${PIDS[@]:-}"; do [ -n "$p" ] && killtree "$p"; done
-  if [ "$PHASE" = record ]; then pkill -f "[n]ext start -p 3001" 2>/dev/null || true; pkill -f "[n]ext-server" 2>/dev/null || true; pkill -f "[n]ode vproxy.cjs" 2>/dev/null || true; fi; }
+  if [ -n "${RECORDING:-}" ]; then pkill -f "[n]ext start -p 3001" 2>/dev/null || true; pkill -f "[n]ext-server" 2>/dev/null || true; pkill -f "[n]ode vproxy.cjs" 2>/dev/null || true; fi; }
 fail() {
   if [ "$PHASE" = prepare ] && [ "$STAGE" = memora-web ] && [ "$RUN_ATTEMPT" = 1 ] && [ -z "$PERMANENT" ]; then
     note "prepare: '$STAGE' failed ($1), starting again in ${RETRY_WAIT_RUN} s (attempt 2 of 2)"; status running "waiting ${RETRY_WAIT_RUN} s before trying again ($1)"
@@ -185,9 +185,10 @@ capture() { [ "$ATTEMPT" = 1 ] || install "$1" || return 1; rm -rf "$WORK/record
   (cd "$HERE/capture" && CAPTURE_OUT="$WORK/recordings/$1" timeout "${CAPTURE_TIMEOUT:-1800}" node runner.mjs "$PLANS/$1/capture.json" >>"$LOG" 2>&1) && [ -s "$WORK/recordings/$1/clip.mp4" ]; }
 if [ "$PHASE" = record ]; then
   stage "record $ARG"; valid "$ARG"; [ "$(kind "$ARG")" = app ] || fail "$ARG is a line reel: there is nothing to record"; [ -n "${DEMO_PASSWORD:-}" ] || fail "DEMO_PASSWORD is not set (the environment's variables)"
-  exec 6>"$WORK/record.lock"; flock 6      # one recording at a time: there is one demo account
+  exec 6>"$WORK/record.lock"; flock 6; RECORDING=1      # one recording at a time: there is one demo account. Only the one that records may stop the app's servers
   if [ ! -f "$WORK/app-ready" ] && [ -f "$WORK/prepare.lock" ]; then stage "record $ARG: waiting for the demo app"; flock "$WORK/prepare.lock" true; fi
   [ -f "$WORK/app-ready" ] || fail "the demo app is not built: run plan.sh prepare first (plan.sh status says why it failed)"
+  MW="$(cat "$WORK/app-ready")"      # where prepare built it
   stage "record $ARG: servers"; servers_up; trap 'cleanup; git -C "$MW" checkout --quiet -- demo-content 2>/dev/null || true' EXIT
   stage "record $ARG: content"; retry 2 30 "content and reset ($ARG)" install "$ARG" || fail "$( [ -n "$PERMANENT" ] && echo 'the demo login was refused: is DEMO_PASSWORD right?' || echo 'its content could not be put into the app, or the demo account not reset (run.log)')"
   stage "record $ARG: recording"; retry 2 15 "recording $ARG" capture "$ARG" || fail "the recording failed: $(tail -3 "$LOG" | tr '\n' ' ' | cut -c1-300)"
@@ -196,7 +197,8 @@ if [ "$PHASE" = record ]; then
 fi
 
 # ── prepare: tools, accounts, installs, the demo app ────────────────────────────────────────────────────────────────
-exec 7>"$WORK/prepare.lock"; flock -n 7 || { echo "prepare is already running (plan.sh status)"; exit 0; }
+[ "$RUN_ATTEMPT" = 2 ] || exec 7>"$WORK/prepare.lock"      # the second attempt still holds it: opened again, a waiting recording would get in between
+flock -n 7 || { echo "prepare is already running (plan.sh status)"; exit 0; }
 rm -f "$WORK/app-ready"; stage tools
 for c in node npm npx git ffmpeg ffprobe python3 curl flock; do command -v "$c" >/dev/null || fail "this machine has no $c"; done
 retry 2 10 "pip install numpy Pillow" py_deps || fail "numpy and Pillow could not be installed"
@@ -227,4 +229,4 @@ open(sys.argv[1], 'w').write(''.join(f'{k}="{v}"\n' for k, v in json.load(open(s
 EOF
 retry 3 20 "npm ci (memora-web)" npm_ci "$MW" || fail "npm ci failed in memora-web"
 (cd "$MW" && npx next build >>"$LOG" 2>&1) || fail "next build failed"
-touch "$WORK/app-ready"; finished "ready: the demo app is built"
+(cd "$MW" && pwd) > "$WORK/app-ready.part"; mv "$WORK/app-ready.part" "$WORK/app-ready"; finished "ready: the demo app is built"

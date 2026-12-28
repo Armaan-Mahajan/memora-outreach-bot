@@ -124,7 +124,7 @@ select topic, caption, created_at from outreach_drafts where created_at > now() 
 ```
 as `~/reels-run/history/drafts.json`. Then:
 ```bash
-H=~/reels-run/history; python3 ~/ob/reels/plan/history.py assign --reels $H/reels.json --teaching $H/teaching.json --drafts $H/drafts.json --topics ~/ob/topics.json --date $(TZ=Asia/Kolkata date +%F) > ~/reels-run/assignment.json; echo "exit $?"; python3 -m json.tool ~/reels-run/assignment.json | head -150
+H=~/reels-run/history; python3 ~/ob/reels/plan/history.py assign --reels $H/reels.json --teaching $H/teaching.json --drafts $H/drafts.json --topics ~/ob/topics.json --date $(TZ=Asia/Kolkata date +%F) > ~/reels-run/assignment.json; echo "exit $?"; python3 -c "import json, sys; print(json.dumps({k: v for k, v in json.load(open(sys.argv[1])).items() if k[0] != '_'}, indent=1))" ~/reels-run/assignment.json
 ```
 Exit 1 with a problem (no topic left, a file it can't read): fix what it names if it's the saved file, otherwise stop and report it.
 Read the four reels, `recent`, and `feedback` (from `reels/feedback.md`: what worked best in earlier reels, kept up to date by
@@ -150,8 +150,8 @@ Take them in the assignment's order. While one is drawn, write the next.
    friend. Swapping one word is not a fix.
 3. **Check the facts before paying for the voice.** One fresh **Sonnet** subagent per reel (`model: "sonnet"`): give it the script, the
    carousel's text, the text in `content/`, `compute.py` and what it printed. Don't say it's ours. Ask what is wrong, misleading or
-   can't be shown for a high-school student, and which claims `compute.py` doesn't check; it should look up real-world facts. Fix what it
-   finds and validate again.
+   can't be shown for a high-school student, and which claims `compute.py` doesn't check; it should look up real-world facts. Ask it too, line
+   by line, whether a 13-year-old could follow, hearing the line once. Fix what it finds and validate again.
 4. **An app reel: record it now**, in the background (10 to 20 minutes; it waits by itself for the app to be built):
    ```bash
    cd ~ && (setsid nohup bash ~/ob/reels/plan.sh record <slug> > ~/reels-record.log 2>&1 < /dev/null &)

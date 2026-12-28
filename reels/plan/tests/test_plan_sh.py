@@ -1,5 +1,5 @@
 """python3 -m pytest reels/plan/tests/test_plan_sh.py   A whole made-up day through plan.sh, with stand-ins (tests/fake) for the slow tools."""
-import json, os, re, shutil, subprocess, sys, zipfile
+import json, os, re, shutil, subprocess, sys, time, zipfile
 import pytest
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; REAL = HERE.parents[1]; sys.path[:0] = [str(HERE), str(HERE.parent)]
@@ -16,7 +16,7 @@ class Day:
         self.tmp, self.root, self.work = tmp, tmp / 'reels', tmp / 'run'; skip = shutil.ignore_patterns('tests', '__pycache__', 'node_modules', 'out', 'smoke'); self.work.mkdir(parents=True)
         self.root.mkdir(); [shutil.copy(REAL / f, self.root / f) for f in ('plan.sh', 'config.json', 'find_chrome.sh', 'steering.json')]; [shutil.copytree(REAL / d, self.root / d, ignore=skip) for d in ('plan', 'voice', 'capture', 'remotion/tools', 'remotion/src/scene', 'remotion/src/words')]; (self.root / 'sound').symlink_to(REAL / 'sound')
         shutil.copy(REAL / 'remotion/package.json', self.root / 'remotion/package.json'); web = tmp / 'web'; (web / 'scripts').mkdir(parents=True); (web / 'demo-content').mkdir(); git = lambda *a: subprocess.run(['git', '-C', str(web), '-c', 'user.name=x', '-c', 'user.email=x@example.com', *a], check=True, capture_output=True)
-        (web / 'package.json').write_text('{"scripts": {"seed:demo": "x"}}'); (web / 'scripts/seed-demo-content.ts').write_text('process.env.DEMO_PASSWORD'); (web / 'demo-content/flashcards.json').write_text('{"packs": []}'); git('init', '-q', '-b', json.loads((REAL / 'config.json').read_text())['memora_web']['branch']); git('add', '.'); git('commit', '-qm', 'x'); subprocess.run(['git', 'clone', '-q', str(web), str(self.work / 'memora-web')], check=True)
+        (web / 'package.json').write_text('{"scripts": {"seed:demo": "x"}}'); (web / 'scripts/seed-demo-content.ts').write_text('process.env.DEMO_PASSWORD'); (web / 'demo-content/flashcards.json').write_text('{"packs": []}'); git('init', '-q', '-b', json.loads((REAL / 'config.json').read_text())['memora_web']['branch']); git('add', '.'); git('commit', '-qm', 'x'); subprocess.run(['git', 'clone', '-q', str(web), str(tmp / 'memora-web')], check=True)
         self.env = {**os.environ, 'PATH': f'{HERE / "fake"}:{os.environ["PATH"]}', 'WORK': str(self.work), 'REAL': str(REAL), 'FAKE_LOG': str(tmp / 'calls.txt'), 'RETRY_FAST': '1', 'RETRY_WAIT_RUN': '1', 'DEMO_PASSWORD': 'x', 'CHROME_SHELL': shutil.which('true'), 'REEL_DATE': '2031-02-03', **env}
         self.env.pop('ELEVENLABS_API_KEY', None); (tmp / 'calls.txt').touch()
 
@@ -26,7 +26,7 @@ class Day:
         return d
 
     def __call__(self, *a, **env):
-        E = {**self.env, **env}; a[0] == 'prepare' or E.pop('MEMORA_WEB', None)       # only prepare is told where the app's repository is: record finds it by itself
+        E = {**self.env, **({'MEMORA_WEB': str(self.tmp / 'memora-web')} if a[0] == 'prepare' else {}), **env}       # the app's repository lies beside the run's folder, and only prepare is told where (REELS-RUNBOOK.md)
         r = subprocess.run(['bash', str(self.root / 'plan.sh'), *a], capture_output=True, text=True, env=E, timeout=170); return r.returncode, r.stdout + r.stderr
 
     def calls(self, word): return [l for l in (self.tmp / 'calls.txt').read_text().splitlines() if word in l]
@@ -121,3 +121,28 @@ def test_a_failed_build_gets_one_more_try(tmp_path):
 
 def test_the_silent_voice_is_told_apart_from_a_bad_script(tmp_path):
     d = Day(tmp_path); d.plan(GOOD, 'line', 'mute'); code, out = d('voice', GOOD); assert code == 1 and 'ElevenLabs answered 500' in out
+
+
+def started(d, *a, **env):
+    """the same as d(*a), but it runs beside the test: .communicate() waits for it"""
+    E = {**d.env, **({'MEMORA_WEB': str(d.tmp / 'memora-web')} if a[0] == 'prepare' else {}), **env}
+    return subprocess.Popen(['bash', str(d.root / 'plan.sh'), *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=E)
+
+
+def until(what, seconds=60):
+    end = time.time() + seconds
+    while not what(): assert time.time() < end, 'waited too long'; time.sleep(.05)
+
+
+def test_a_wrong_record_call_leaves_the_running_recording_alone(tmp_path):
+    d = Day(tmp_path); d.plan(APP, 'app', 'slow'); d.plan('r3-other-ball', 'app', track='Thunder'); code, out = d('prepare'); assert code == 0, out[-2000:]
+    first = started(d, 'record', APP); until(lambda: d.calls('runner.mjs'))
+    for slug in ('r9-no-such-reel', 'r3-other-ball'): code, out = d('record', slug); assert code == 1, out
+    out = first.communicate(timeout=120)[0]; assert first.returncode == 0 and len(d.calls('runner.mjs')) == 1, out[-2000:]
+
+
+def test_a_recording_waits_through_the_second_build(tmp_path):
+    d = Day(tmp_path, FAKE_BUILD_FAILS='once'); d.plan(APP, 'app'); build = started(d, 'prepare'); until(lambda: d.calls('next build'))
+    film = started(d, 'record', APP); a, b = build.communicate(timeout=120)[0], film.communicate(timeout=120)[0]
+    assert len(d.calls('next build')) == 2 and build.returncode == 0 and 'already running' not in a, a[-2000:]
+    assert film.returncode == 0, b[-2000:]
