@@ -15,9 +15,10 @@ rows, or the connector's whole output as it came) and passes the files in:
 
 Rules:
   - Numbers from 1, or, on a second run the same day, from the next one after everything that day already has; at most 9 a day.
-  - Four reels with a voice a day: line, app, line, app (Armaan, 27 December 2026). An app reel shows the app at work on its topic; a
-    line reel says one "If you used Memora, you'd know". Then two with only music (28 December 2026, instead of the images and
-    carousels), on the topics a line reel would take. Those have no story shape.
+  - A day is two reels with people, one of the reels made before (an app reel; with two of them a line and an app reel; config.json says how many) and two with only
+    music (Armaan, 28 December 2026). A reel with people is a line reel of the shape "story", and it takes the topics marked "people"
+    first: those where somebody could bet, argue or fail. An app reel shows the app at work on its topic; a line reel says one "If
+    you used Memora, you'd know". Music reels take the topics a line reel would take, and have no story shape.
   - Topics: those marked "reel" in topics.json. Never one either bot posted in the last 90 days (the learning bot, retired in
     December 2026, counts), never one sent in the last 14 days, whatever the verdict; the same goes for a topic's "twins", which
     teach the same thing. Unused ones first, then the longest ago. An app reel prefers the school topics ("prefer": "app"), a line
@@ -30,10 +31,11 @@ Rules:
   - A plan fails if its hook is an earlier reel's, or if its script shares too many words with one. Posted reels count for a year,
     the others for 30 days.
 """
-import argparse, datetime as dt, json, os, re, sys
+import argparse, datetime as dt, itertools, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from script_rules import FEATURES, SHAPES
+from script_rules import FEATURES, SHAPES, STORY
 TRACKS = list(json.load(open(os.path.join(HERE, '..', 'sound', 'tracks', 'tracks.json'))))
+CONFIG = json.load(open(os.path.join(HERE, '..', 'config.json')))
 STEERING, FEEDBACK = os.path.join(HERE, '..', 'steering.json'), os.path.join(HERE, '..', 'feedback.md')
 SUBJECTS = ('Math', 'Physics', 'Chemistry')
 POSTED_DAYS, SENT_DAYS = 90, 14                          # a topic again
@@ -140,18 +142,20 @@ def assign(a):
     # a number is used once a day: a second run counts on from what the day already has, and makes only what there are numbers for
     first = max([int(r.get('reel_no') or 0) for r in reels if day(r.get('run_date')) == today] + [sum(day_in_india(r.get('created_at')) == today for r in drafts)])
     out, problems, done, before = [], [], [], None
-    room = max(0, LAST_NO - first); voiced = min(a.n, room); total = voiced + min(a.music, room - voiced)
+    room = max(0, LAST_NO - first); ours = ['app'] if a.n == 1 else [('line', 'app')[i % 2] for i in range(a.n)]
+    today_s = [k for pair in itertools.zip_longest([STORY] * a.people, ours) for k in pair if k] + ['music'] * a.music      # those with a voice first: what is dropped when the numbers run out is music
     if not room: problems.append(f'{a.date} already has {first} posts, and a day has numbers for at most {LAST_NO}: no more reels today')
-    for i in range(1, total + 1):
-        kind = 'music' if i > voiced else ('app', 'line')[i % 2]; want = 'line' if kind == 'music' else kind      # 1 line, 2 app, 3 line, 4 app, then music
-        r = {'reel_no': first + i, 'kind': kind, 'feature': features[(i // 2 - 1) % len(features)] if kind == 'app' else None, 'slug_prefix': f'r{first + i}-', 'topic': None,
-             'shape': None if kind == 'music' else shapes[(i - 1) % len(shapes)], 'shape_alt': None if kind == 'music' else shapes[-1], 'track': tracks[(i - 1) % len(tracks)]}
+    count = lambda *k: sum(x in k for x in today_s[:i - 1])                  # how many of a kind come before this one
+    for i, what in enumerate(today_s[:room], 1):
+        story = what == STORY; kind = 'line' if story else what; want = 'app' if kind == 'app' else 'line'; own = kind != 'music' and not story
+        r = {'reel_no': first + i, 'kind': kind, 'feature': features[count('app') % len(features)] if kind == 'app' else None, 'slug_prefix': f'r{first + i}-', 'topic': None,
+             'shape': STORY if story else shapes[count('line', 'app') % len(shapes)] if own else None, 'shape_alt': shapes[-1] if own else None, 'track': tracks[(i - 1) % len(tracks)]}
         def key(t):
             new, u = up_next(t), used(t); same = t['subject'] == before
-            return (not new, -new.toordinal() if new else 0, same, u.toordinal() if u else 0, t.get('prefer', want) != want, done.count(t['subject']), turn.index(t['subject']),
+            return (not new, -new.toordinal() if new else 0, same, u.toordinal() if u else 0, story and not t.get('people'), t.get('prefer', want) != want and not story, not story and bool(t.get('people')), done.count(t['subject']), turn.index(t['subject']),
                     t.get('level') not in (level, 'both'), t.get('visual') == '2d', place[t['slug']])
         t = min(pool, key=key, default=None)
-        if t is None: problems.append(f'reel {first + i} ({kind}): no topic left in topics.json that was not used lately')
+        if t is None: problems.append(f'reel {first + i} ({"people" if story else kind}): no topic left in topics.json that was not used lately')
         else:
             new = up_next(t); r['topic'] = {x: t[x] for x in ('slug', 'subject', 'topic', 'level', 'claim', 'notes', 'seen') if t.get(x)} | ({'research': new.isoformat()} if new else {})
             pool = [x for x in pool if not twins(x) & twins(t)]; before = t['subject']; done.append(before)
@@ -168,7 +172,7 @@ def assign(a):
               '_draft_captions': [{'caption': r.get('caption')} for r in drafts[:60]]}
     json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str); say = lambda s: print(s, file=sys.stderr)
     for r in out:
-        t = r['topic']; say(f'  reel {r["reel_no"]}: {r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"] or "no voice"}, {r["track"]}' + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
+        t = r['topic']; say(f'  reel {r["reel_no"]}: {"people" if r["shape"] == STORY else r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"] or "no voice"}, {r["track"]}' + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
     if tilt: say('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items()))
     if feedback: say(f'  feedback.md: {len(feedback)} line(s) in "feedback": read them before you write')
     for p in problems: say('  PROBLEM: ' + p)
@@ -184,7 +188,7 @@ def check_plan(a):
         n = f'reel {r["reel_no"]}'; feature = (plan.get('app') or {}).get('feature')
         if plan.get('kind') != r['kind']: bad.append(f'{n} is of kind "{r["kind"]}", the plan says "{plan.get("kind")}"')
         elif feature != r['feature']: bad.append(f'{n}: app.feature is "{r["feature"]}", the plan says "{feature}"')
-        if plan.get('shape') not in (r['shape'], r['shape_alt']): bad.append(f'{n} has the shape "{r["shape"]}" (or, only if it truly can\'t take it, "{r["shape_alt"]}"), the plan says "{plan.get("shape")}"')
+        if plan.get('shape') not in (r['shape'], r['shape_alt']): bad.append(f'{n} has the shape "{r["shape"]}"' + (f' (or, only if it truly can\'t take it, "{r["shape_alt"]}")' if r['shape_alt'] else '') + f', the plan says "{plan.get("shape")}"')
         if plan.get('track') != r['track']: bad.append(f'{n} has the track "{r["track"]}", the plan says "{plan.get("track")}"')
         if r['topic'] and (plan.get('topic') or {}).get('slug') != r['topic']['slug']: bad.append(f'{n} has the topic "{r["topic"]["slug"]}": set topic.slug to it, and teach that')
     hook = plan.get('hook') or ''; script = ' '.join(re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', '')) for l in (plan.get('vo') or {}).get('lines', []))
@@ -209,7 +213,7 @@ def check_caption(a):
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('assign'); [a.add_argument(f'--{x}') for x in ('reels', 'teaching', 'drafts')]; a.add_argument('--topics', required=True); a.add_argument('--date', required=True)
-    a.add_argument('--n', type=int, default=4); a.add_argument('--music', type=int, default=2); a.add_argument('--steering', default=STEERING)
+    [a.add_argument(k, type=int, default=CONFIG[c]) for k, c in (('--people', 'daily_people_reels'), ('--n', 'daily_reels'), ('--music', 'daily_music_reels'))]; a.add_argument('--steering', default=STEERING)
     c = sub.add_parser('check-plan'); c.add_argument('plan_dir'); c.add_argument('assignment')
     k = sub.add_parser('check-caption'); k.add_argument('caption_file'); k.add_argument('assignment')
     a = ap.parse_args(); return {'assign': assign, 'check-plan': check_plan, 'check-caption': check_caption}[a.cmd](a)

@@ -124,3 +124,30 @@ def test_a_music_reel_has_no_voice_and_no_sounds(tmp_path):
 def test_a_line_of_a_music_reel_can_stay_longer(tmp_path, beats, right):
     p = full('music'); p['vo']['lines'][1]['beats'] = beats; q = check(tmp_path, p); assert (q == []) if right else said(q, '"wind"', 'beats')
     p = full(); p['vo']['lines'][1]['beats'] = 8; assert said(check(tmp_path, p), 'beats', 'music')
+
+
+# ── a story with people ──────────────────────────────────────────────────────────────────────────────────────────────
+EXAMPLE = os.path.join(HERE, '..', '..', 'examples', 'r3-ugly-ball')
+
+
+def ball(tmp, **kw):
+    import shutil; d = tmp / 'r3-ugly-ball'; shutil.copytree(EXAMPLE, d, dirs_exist_ok=True); p = json.load(open(d / 'plan.json')); p.update(kw); return plan_problems(p, str(d), CFG)
+
+
+def test_the_story_armaan_approved_is_a_good_plan(tmp_path): assert ball(tmp_path) == []
+
+
+def test_a_story_changes_its_picture_all_the_time(tmp_path):
+    p = json.load(open(os.path.join(EXAMPLE, 'plan.json'))); gone = lambda *ids: {'shots': [x for x in p['shots'] if x['id'] not in ids], 'sounds': [x for x in p['sounds'] if x.get('shot') not in ids]}
+    assert said(ball(tmp_path, **gone('champ', 'ugly')), 'shot "boy"', '9 at most')
+    assert said(ball(tmp_path, **gone(*[x['id'] for x in p['shots'] if 'word' in x])), 'shots', '28')
+    assert said(ball(tmp_path, sounds=p['sounds'][:6]), 'sounds', '12')
+
+
+@pytest.mark.parametrize('hush, words', [({'from': {'on': 'nope'}, 'to': {'on': 'hammer'}}, ['hush.from', 'nope']), ({'from': {'on': 'hammer', 'word': 'kazoo'}, 'to': {'on': 'hammer', 'word': 'hitting'}}, ['hush.from', 'kazoo']),
+                                         ({'from': {'on': 'hammer'}}, ['hush', 'to']), ({'from': {'on': 'hammer', 'word': 'hitting'}, 'to': {'on': 'hammer'}}, ['hush', 'before'])])
+def test_the_silence_before_the_joke_hangs_on_words(tmp_path, hush, words): assert said(ball(tmp_path, hush=hush), *words), ball(tmp_path, hush=hush)
+
+
+def test_only_a_story_has_a_silence(tmp_path): assert said(check(tmp_path, full(hush={'from': {'on': 'you'}, 'to': {'on': 'answer'}})), 'hush', 'story')
+def test_excited_is_for_stories(tmp_path): p = full(); p['vo']['tone'] = 'excited'; assert said(check(tmp_path, p), 'vo.tone')

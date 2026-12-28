@@ -28,7 +28,7 @@ import argparse, re, sys, unicodedata
 MARKUP = re.compile(r"[*_~]")
 TAG = re.compile(r"\[([^\[\]\n]{1,40})\]")
 TAGS = {"deadpan", "dry", "flat", "sarcastic", "unimpressed", "matter-of-fact", "sighs", "pause", "short pause", "quietly",
-        "amused", "curious", "surprised", "under breath", "conversational", "warm"}
+        "amused", "curious", "surprised", "under breath", "conversational", "warm", "excited"}
 MAX_TAGS = 4
 
 
@@ -103,7 +103,9 @@ def lint(texts, spoken=True, label=lambda i: f"line {i + 1}"):
                 p.append(f'{label(i)}: "{m.group(0).strip(" .!?,")}" — {why}')
     if spoken:
         allt = " ".join(untag(MARKUP.sub("", t)) for t in texts)
-        if allt.count("!") > 1: p.append(f"{allt.count('!')} exclamation marks: at most one in a script (excitement goes in the words)")
+        told = re.sub(r'["“][^"”]*["”]', " ", allt)          # what somebody in the story shouts isn't the teller's excitement
+        if told.count("!") > 1: p.append(f"{told.count('!')} exclamation marks: at most one in a script (excitement goes in the words)")
+        elif allt.count("!") > 4: p.append(f"{allt.count('!')} exclamation marks, people shouting included: at most four in a script")
     return p
 
 

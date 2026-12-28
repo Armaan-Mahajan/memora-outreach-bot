@@ -87,5 +87,5 @@ def test_the_runbooks_own_selects_feed_the_picker(db, tmp_path):
         got = {r['slug']: r for r in json.loads((tmp_path / 'reels.json').read_text())}; assert got['r1-x']['vo_text'] == SUMMARY['reels'][0]['script'] and got['r1-x']['track'] == 'Orbit' and got['old']['vo_text'] is None
         a = [sys.executable, str(PLAN / 'history.py'), 'assign', *(x for n in names for x in (f'--{n}', str(tmp_path / f'{n}.json'))), '--topics', str(PLAN.parents[1] / 'topics.json'), '--date', '2031-02-04']
         p = subprocess.run(a, capture_output=True, text=True); assert p.returncode == 0, p.stderr + p.stdout[-600:]; day = json.loads(p.stdout)
-        assert [r['kind'] for r in day['reels']] == ['line', 'app', 'line', 'app', 'music', 'music'] and len({r['topic']['slug'] for r in day['reels']}) == 6 and not day['problems']; assert day['recent']
+        assert [(r['kind'], r['shape'] == 'story') for r in day['reels']] == [('line', True), ('app', False), ('line', True), ('music', False), ('music', False)] and len({r['topic']['slug'] for r in day['reels']}) == 5 and not day['problems']; assert day['recent']
     finally: db.run('truncate public.outreach_reels')

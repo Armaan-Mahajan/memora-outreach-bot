@@ -1,4 +1,4 @@
-"""history.py: four voiced reels a day (line, app, line, app) and two with music only, from one topic list and one history, the learning bot's posts included."""
+"""history.py: what a day makes, from one topic list and one history, the learning bot's posts included. Most tests here take four reels (line, app, line, app)."""
 import datetime as dt, json, subprocess, sys
 from pathlib import Path
 import pytest
@@ -19,13 +19,13 @@ LIST = [T('orbits', twins=['cannon']), T('levers', level='younger'), T('slope', 
 USED = lambda topic, day, status='approved', **more: {'run_date': day, 'topic': topic, 'status': status, **more}
 
 
-def run(tmp, reels=(), teaching=(), drafts=(), topics=LIST, date=DAY, n=None, music=0, steering=None, code=0):
+def run(tmp, reels=(), teaching=(), drafts=(), topics=LIST, date=DAY, n=4, music=0, people=0, steering=None, code=0):
     f = {}
     for name, rows in (('reels', reels), ('teaching', teaching), ('drafts', drafts)): f[name] = tmp / f'{name}.json'; f[name].write_text(rows if isinstance(rows, str) else json.dumps(list(rows)))
     (tmp / 'topics.json').write_text(json.dumps({'topics': topics})); extra = []
     if steering: (tmp / 'steering.json').write_text(json.dumps({'weights': steering})); extra = ['--steering', str(tmp / 'steering.json')]
     p = subprocess.run([sys.executable, str(TOOL), 'assign', '--reels', str(f['reels']), '--teaching', str(f['teaching']), '--drafts', str(f['drafts']), '--topics', str(tmp / 'topics.json'), '--date', date,
-                        *(['--n', str(n)] if n else []), *([] if music is None else ['--music', str(music)]), *extra], capture_output=True, text=True)
+                        *[x for k, v in (('--n', n), ('--music', music), ('--people', people)) if v is not None for x in (k, str(v))], *extra], capture_output=True, text=True)
     assert p.returncode == code, p.stderr
     return json.loads(p.stdout)
 
@@ -50,17 +50,45 @@ def test_a_second_run_on_one_day_numbers_its_posts_after_the_first(tmp_path):
     assert numbers(reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)], drafts=[draft(midday)] * 4 + [draft(early)]) == ([6, 7, 8, 9], ['r6-', 'r7-', 'r8-', 'r9-'], kinds)       # 19:00 UTC is the next day in India
 
 
-def test_a_day_also_has_two_reels_with_only_music(tmp_path):
-    """Armaan, 28 December 2026: instead of the images and the carousels"""
-    a = run(tmp_path, music=None); m = a['reels'][4:]; assert [r['kind'] for r in a['reels']] == ['line', 'app', 'line', 'app', 'music', 'music'] and [r['slug_prefix'] for r in m] == ['r5-', 'r6-'] and 'images' not in a
+FULL = dict(n=None, music=None, people=None)          # what the runbook's command makes: nothing said, so the usual day
+told = lambda r: 'people' if r['shape'] == 'story' else r['kind']
+
+
+def test_a_day_is_two_reels_with_people_one_of_ours_and_two_with_only_music(tmp_path):
+    """Armaan, 28 December 2026: two with people, one or two of the reels we had, one or two without a voice"""
+    a = run(tmp_path, **FULL)['reels']; assert [told(r) for r in a] == ['people', 'app', 'people', 'music', 'music'] and [r['slug_prefix'] for r in a] == ['r1-', 'r2-', 'r3-', 'r4-', 'r5-']
+    assert [told(r) for r in run(tmp_path, **{**FULL, 'n': 2})['reels']] == ['people', 'line', 'people', 'app', 'music', 'music']
+    c = json.loads((REPO / 'reels/config.json').read_text()); count = lambda *k: sum(told(r) in k for r in a); assert (count('people'), count('app', 'line'), count('music')) == (c['daily_people_reels'], c['daily_reels'], c['daily_music_reels']) == (2, 1, 2)
+
+
+def test_a_reel_with_people_is_a_story_and_says_the_memora_line(tmp_path):
+    a = run(tmp_path, **FULL); r = a['reels'][0]; assert (r['kind'], r['shape'], r['shape_alt'], r['feature']) == ('line', 'story', None, None) and r['track'] in TRACKS
+    assert check(tmp_path, a, plan_for(r))[0] == 0; code, out = check(tmp_path, a, plan_for(r, shape='puzzle')); assert code == 1 and 'story' in out and 'None' not in out
+
+
+def test_a_later_run_reads_a_story_back_as_one(tmp_path):
+    a = run(tmp_path, reels=[USED('a', '2027-01-09', reel_type='line', format_summary='[story] line, Orbit, 40 shots', timeline={'kind': 'line', 'shape': 'story'})], **FULL); assert a['recent'][0]['shape'] == 'story'
+
+
+def test_the_story_is_no_turn_of_the_other_shapes(tmp_path):
+    assert 'story' not in SHAPES; rows = [USED('a', '2027-01-09', reel_type='line', format_summary='[story] line')]; assert all(r['shape'] in SHAPES for r in run(tmp_path, reels=rows)['reels'])
+
+
+def test_topics_with_somebody_in_them_go_to_the_reels_with_people(tmp_path):
+    L = [{**t, **({'people': True} if t['slug'] in ('levers', 'horn', 'salts') else {})} for t in LIST]; a = run(tmp_path, topics=L, **FULL)['reels']; mark = {t['slug']: t.get('people', False) for t in L}
+    assert [mark[r['topic']['slug']] for r in a] == [r['shape'] == 'story' for r in a]
+
+
+def test_music_reels_have_no_shape(tmp_path):
+    a = run(tmp_path, music=2); m = a['reels'][4:]; assert [r['kind'] for r in a['reels']] == ['line', 'app', 'line', 'app', 'music', 'music'] and 'images' not in a
     assert all(r['shape'] is None and r['shape_alt'] is None and r['feature'] is None and r['track'] in TRACKS and r['topic'] for r in m) and len(set(slugs(a))) == 6 and all(next(t for t in LIST if t['slug'] == r['topic']['slug'])['prefer'] == 'line' for r in m[:1])
     code, out = check(tmp_path, a, plan_for(m[0])); assert code == 0, out
     code, out = check(tmp_path, a, plan_for(m[0], shape='puzzle')); assert code == 1 and 'shape' in out
 
 
 def test_a_later_run_makes_what_the_day_has_numbers_for(tmp_path):
-    kinds = lambda k, **m: [r['kind'] for r in run(tmp_path, reels=[USED(f't{n}', DAY, 'sent', reel_no=n) for n in range(1, k + 1)], music=None, **m)['reels']]
-    assert kinds(3) == ['line', 'app', 'line', 'app', 'music', 'music'] and kinds(4) == ['line', 'app', 'line', 'app', 'music'] and kinds(6) == ['line', 'app', 'line'] and kinds(9, code=1) == []
+    kinds = lambda k, **m: [told(r) for r in run(tmp_path, reels=[USED(f't{n}', DAY, 'sent', reel_no=n) for n in range(1, k + 1)], **{**FULL, **m})['reels']]
+    assert kinds(4) == ['people', 'app', 'people', 'music', 'music'] and kinds(5) == ['people', 'app', 'people', 'music'] and kinds(7) == ['people', 'app'] and kinds(9, code=1) == []
     a = run(tmp_path, reels=[USED(f't{n}', DAY, 'sent', reel_no=n) for n in range(1, 10)], code=1); assert any('at most 9' in p for p in a['problems'])
 
 
@@ -211,8 +239,10 @@ def test_the_list_holds_what_a_reel_needs():
     for t in R:
         assert t['subject'] in ('Math', 'Physics', 'Chemistry') and t['level'] in ('upper', 'younger', 'both') and t['prefer'] in ('app', 'line') and t['topic'], t['slug']
         assert t.get('claim') or t.get('notes'), t['slug']; assert all(x in by and t['slug'] in by[x].get('twins', []) for x in t.get('twins', [])), t['slug']
+    assert sum(t.get('people') is True for t in R) >= 90 and all(t.get('people', True) is True for t in L)          # six weeks of two a day
     assert sum(t['prefer'] == 'line' for t in R) > 200 and {t['subject'] for t in R if t['prefer'] == 'app'} == {'Math', 'Physics', 'Chemistry'}
 
 
 def test_the_real_list_gives_a_day(tmp_path):
     L = json.loads((REPO / 'topics.json').read_text())['topics']; a = run(tmp_path, topics=L); assert len(slugs(a)) == 4 and not a['problems']
+    a = run(tmp_path, topics=L, **FULL); by = {t['slug']: t for t in L}; assert len(slugs(a)) == 5 and not a['problems'] and all(by[r['topic']['slug']].get('people') or r['topic'].get('research') for r in a['reels'] if r['shape'] == 'story')

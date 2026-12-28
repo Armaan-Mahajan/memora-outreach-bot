@@ -1,0 +1,11 @@
+{
+ "dimples": 336,
+ "smooth_off": 82,
+ "rough_off": 120,
+ "smooth_wake": 1.12,
+ "rough_wake": 0.55,
+ "smooth_m": 83,
+ "rough_m": 161,
+ "seconds": 2,
+ "year": 1850
+}

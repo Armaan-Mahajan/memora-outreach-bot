@@ -6,8 +6,8 @@ root `RUNBOOK.md` and `pipeline/` made single images until December 2026: this r
 
 You plan every reel yourself, at run time: what it says, what every shot shows, how the camera moves. `reels/plan.sh` does the
 mechanical work (recording the real demo app, the voice, checking, drawing, sound) and refuses anything outside the rules. There
-are no templates: two reels should never look like one reel with the words swapped. `reels/examples/` holds three complete reels,
-one of each kind. Read all three before you write your first.
+are no templates: two reels should never look like one reel with the words swapped. `reels/examples/` holds four complete reels,
+one of each kind. Read all four before you write your first.
 
 Creative freedom stops at facts and safety. Every claim must be true, worked out in `compute.py` or checked, and visible in the
 reel. If something goes wrong that this runbook doesn't cover, stop and report. Posting nothing is better than posting something
@@ -16,30 +16,32 @@ wrong.
 ## What a run makes
 | What | How many | Made from |
 |---|---|---|
-| Reels with a voice | **4 reels** | stages 3 to 7 below, 35 to 40 s each |
+| Reels with people | **2 people reels** | stages 3 to 7 below, 50 to 72 s each: a small story with a fight in it, and Jack John's voice |
+| A reel with the app | **1 app reel** | the same stages, 35 to 40 s, with the voice |
 | Reels without a voice | **2 music reels** | the same stages without the voice, 15 to 28 s each: a few lines on the screen and one track |
 
 There are no single images and no carousels any more (Armaan, 28 December 2026): all the work goes into the reels. If the run is
-short of time, make one music reel instead of two, and say so.
+short of time, make one music reel instead of two, and say so. The two people reels matter most: they come first and third, and get the most care.
 
-A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India; n is 1 to 6, or on a second run the same day what the
+A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India; n is 1 to 5, or on a second run the same day what the
 assignment says) with `-cover.jpg` (the cover on Instagram; on YouTube, `/publish-shorts` picks a frame of the video).
 
 Everything goes to Armaan in this session's chat. **Nothing is posted anywhere before his verdict.** Later in the same session he
 says what is approved; then you write the texts, record the verdict, upload the approved reels to YouTube as private Shorts, and
 post to Instagram (see "After review"). Instagram takes at most 12 posts a day, and the database drops anything over that; a full day
-here is 6.
+here is 5.
 
 ## The reels
-Each day has two of each kind. `history.py assign` says which reel is which:
+`history.py assign` says which reel is which:
 
 | Kind | What makes it one |
 |---|---|
 | `app` | During one line a window shows Memora making something on the reel's own topic, over the moving picture: fast-forwarded from the click on Generate to the finished course outline, quiz or cards. The line says what it makes ("If you ask Memora why, it builds you a whole course."), the voice stops there, and the next line is back on the topic. |
+| `line` with the shape `story` | **People.** Somebody everyone laughs at turns out to be right, and why they are right is the topic. Faces, shouting, a crowd, a new picture every second and a half, then the mechanism in one clear picture, and a joke at the end. It says the `line` sentence below. KIT.md, "Story reels with people", has its own numbers. |
 | `line` | Somewhere in the script the voice says "If you used Memora, you'd know that…" and finishes the sentence with a real piece of the answer. The words stand on the screen while it is said. No app window. |
 | `music` | No voice and no sound effects, only the backing track. 5 to 9 short lines come up in big letters, a word on every half beat, and the picture does the rest. Take the topic as a sight: something that is satisfying to watch until it resolves. KIT.md, "Music reels". |
 
-What every reel with a voice has (a music reel has its own numbers in KIT.md; the rest holds for it too):
+What every reel with a voice has (a music reel and a story with people have their own numbers in KIT.md; the rest holds for them too):
 - **A picture for every sentence.** 8 to 16 shots in at least two different places, each a 3D scene that shows what is being said
   at that moment, fills the screen, and moves from its first frame to its last. No empty backgrounds, no still pictures.
 - **A script like a friend explaining something out loud**: full, simple sentences and everyday words. 9 to 15 lines, 102 to 116
@@ -64,7 +66,7 @@ Memora is in beta: never imply more scale or polish than there is.
 ## Which reels today, and never one twice
 Every reel sent for review is recorded in `outreach_reels` (the memora-outreach Supabase project) with its topic, hook, script and
 Armaan's verdict. Today's reels come from that history, not from guesswork:
-- **`history.py assign`** gives each reel its kind, topic, story shape (a music reel has none) and music (and, for an app reel, what the app makes: a course,
+- **`history.py assign`** gives each reel its kind, topic, story shape (`story` for the two with people; a music reel has none) and music (and, for an app reel, what the app makes: a course,
   a quiz or flashcards). Topics posted in the last 90 days, or sent in the last 14, are out, and so are their near twins; the retired
   learning bot's posts count too. Topics marked `"research"` came from popular videos and always go first. **Use the assignment as
   given**: it's the cheapest protection against repeats. Use `shape_alt` only if the reel truly can't take its shape, and say why in
@@ -79,7 +81,8 @@ Armaan's verdict. Today's reels come from that history, not from guesswork:
 - **Inside `plan.sh`**: installs, the app, recordings, the voice and the drawing try again by themselves, a fixed number of times.
   Bad credentials are never tried again.
 - **The voice costs credits.** `plan.sh voice` keeps the take it has as long as the script is the same. Two takes for one reel are
-  the most, a third only if ElevenLabs returned nothing.
+  the most, a third only if ElevenLabs returned nothing. If it says the credits are used up, voice nothing more: finish the reels that have a
+  voice and the music reels, and put it at the top of the report.
 
 ## Stages
 
@@ -96,8 +99,8 @@ for d in "$PWD" "$PWD"/.. ~ /home/*; do for r in "$d"/*/; do u=$(git -C "$r" rem
   case "$u" in *memora-outreach-bot*) ln -sfn "${r%/}" ~/ob;; *memora-web*) ln -sfn "${r%/}" ~/mw;; *memora-reels*) ln -sfn "${r%/}" ~/reels-out;; esac; done; done
 ls -l ~/ob ~/mw ~/reels-out; mkdir -p ~/reels-run/history ~/reels-run/plans
 ```
-`memora-outreach-bot` missing: stop and report it (the routine's repository list needs fixing). `memora-web` missing: make the two
-line reels and the two music reels, and say so. `memora-reels` is only needed for the fallback in stage 7. Never clone anything yourself.
+`memora-outreach-bot` missing: stop and report it (the routine's repository list needs fixing). `memora-web` missing: leave out
+the app reel, make the others, and say so. `memora-reels` is only needed for the fallback in stage 7. Never clone anything yourself.
 
 ### 2. The voice works (nothing to fetch)
 The routine's environment supplies both secrets, and you never handle either: `DEMO_PASSWORD` is a variable that `plan.sh` reads
@@ -139,7 +142,7 @@ cd ~ && (MEMORA_WEB=$(readlink -f ~/mw) setsid nohup bash ~/ob/reels/plan.sh pre
 ```
 It installs what the drawing needs and builds the demo app (about 10 minutes). Don't wait: start on reel 1. At any time,
 `bash ~/ob/reels/plan.sh status` shows where every phase and every reel stands. If `prepare` failed, its message there says why. A
-refused password or key: report the message word for word. If only the app failed, the line and music reels still work. (When only music reels are made, `prepare` may
+refused password or key: report the message word for word. If only the app failed, the people and music reels still work. (When only music reels are made, `prepare` may
 fail on the voice check; `check` and `draw` install what they need themselves.)
 
 ### 5. Make the reels, one after the other
@@ -154,7 +157,8 @@ Take them in the assignment's order. While one is drawn, write the next.
 3. **Check the facts before paying for the voice.** One fresh **Sonnet** subagent per reel (`model: "sonnet"`): give it the script (of a
    music reel: the lines on the screen), the text in `content/`, `compute.py` and what it printed. Don't say it's ours. Ask what is wrong, misleading or
    can't be shown for a high-school student, and which claims `compute.py` doesn't check; it should look up real-world facts. Ask it too, line
-   by line, whether a 13-year-old could follow, hearing the line once. Fix what it finds and validate again.
+   by line, whether a 13-year-old could follow, hearing the line once. For a story with people, say that they are made up, and ask whether everything else in it is true of that time and place, and whether anybody
+   could feel mocked by it or get hurt copying it. Fix what it finds and validate again.
 4. **An app reel: record it now**, in the background (10 to 20 minutes; it waits by itself for the app to be built):
    ```bash
    cd ~ && (setsid nohup bash ~/ob/reels/plan.sh record <slug> > ~/reels-record.log 2>&1 < /dev/null &)
@@ -170,6 +174,7 @@ Take them in the assignment's order. While one is drawn, write the next.
    - Does its subject **fill the screen**, clearly lit, and is something happening in it?
    - Is anything important **behind the words** (the title at the top of the first line, the captions near y 300, the mark at the
      bottom), cut off, or in front of the thing it should show? Do labels touch or cover each other?
+   - A story with people: does every face show the feeling of its line? Do hands hold what they should, and is nobody cut in half or standing inside a thing?
    - The app window: is it the right page, loaded, readable, and doing what the voice says? Does it end on the
      finished outline or list? Never a login page, an error or a spinner.
 
@@ -179,7 +184,7 @@ Take them in the assignment's order. While one is drawn, write the next.
    ```bash
    cd ~ && (setsid nohup bash ~/ob/reels/plan.sh draw > ~/reels-draw.log 2>&1 < /dev/null &)
    ```
-   It draws every reel that has passed its check, one after the other (15 to 25 minutes each). Run it after every reel: if it's
+   It draws every reel that has passed its check, one after the other (15 to 25 minutes each, a story with people up to 40). Run it after every reel: if it's
    still going, it takes the new one in by itself.
 
 | What is wrong | Change, then |

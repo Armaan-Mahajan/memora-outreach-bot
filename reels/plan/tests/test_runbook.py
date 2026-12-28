@@ -1,5 +1,5 @@
 """The bot does exactly what its guides say, so every command, flag, file and name in them has to exist, and the numbers and the
-kinds have to be Armaan's (28 December 2026): four reels with a voice, two with only music, no single images and no carousels."""
+kinds have to be Armaan's (28 December 2026): two reels with people, one of the reels made before, two with only music, no single images and no carousels."""
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 import pytest
@@ -39,7 +39,8 @@ def test_the_phases_and_files_the_runbook_names_exist():
 
 
 def test_what_a_day_makes():
-    c = json.loads((REELS / 'config.json').read_text()); assert '**4 reels**' in RUNBOOK and '**2 music reels**' in RUNBOOK and (c['daily_reels'], c['daily_music_reels']) == (4, 2)
+    c = json.loads((REELS / 'config.json').read_text()); assert '**2 people reels**' in RUNBOOK and '**1 app reel**' in RUNBOOK and '**2 music reels**' in RUNBOOK and (c['daily_people_reels'], c['daily_reels'], c['daily_music_reels']) == (2, 1, 2)
+    assert '50 to 72 s' in RUNBOOK and '50 to 72 s' in KIT and 'four reels' not in RUNBOOK and '4 reels' not in RUNBOOK and 'n is 1 to 5' in RUNBOOK
     assert '35 to 40 s' in RUNBOOK and '15 to 28 s' in RUNBOOK and '15 to 28 s' in KIT and 'Jack John' in RUNBOOK and 'Jack John' in KIT
 
 
@@ -116,3 +117,27 @@ def test_the_guide_to_music_reels_says_what_the_checks_and_the_clock_do():
     m = names('Music reels'); assert '**{} to {} lines of {} to {} words**'.format(*SR.MUSIC_LINES, *SR.MUSIC_WORDS) in m and '**{} to {} shots**'.format(*VP.MUSIC_SHOTS) in m and 'an even number, {} to {}'.format(*VP.BEATS) in m
     sys.path.insert(0, str(REELS / 'remotion/tools')); import resolve_reel as RR
     assert '120 beats' in m and {t['bpm'] for t in RR.TRACKS.values()} == {120} and '{:.0f} to {:.0f} s'.format(*RR.SILENT) in m
+
+
+def test_the_guide_to_people_says_what_the_checks_and_the_characters_know():
+    import script_rules as SR, validate_plan as VP
+    m = names('Story reels with people'); flat_m = ' '.join(m.split())
+    for x in ('**{} to {} lines, {} to {} words**'.format(*SR.STORY_LINES, *SR.STORY_WORDS), '**{} to {} shots**'.format(*VP.STORY_SHOTS), f'more than {VP.STORY_STAY} words', f'at least {VP.STORY_SOUNDS} sounds', f'{SR.STORY_CLAIM} words at most', f'first {("", "", "two", "three", "four", "five")[SR.SOON]} lines', '`excited`', '"hush"'): assert x in flat_m, x
+    src = (REELS / 'remotion/src/scene/people.ts').read_text(); part = lambda a, b: re.search(re.escape(a) + r'(.*?)' + b, src, re.S)[1]
+    moods = set(re.findall(r"(\w+): face\(", part('export const MOODS', r'as const'))); gestures = {a or b for a, b in re.findall(r"(?:'([a-z ]+)'|\b([a-z]+)): reach\(", part('export const GESTURES', r'as const'))}; cast = set(re.findall(r'^  (\w+): \{ skin', part('export const CAST', r'as const'), re.M))
+    looks = set(re.findall(r"'(\w+)'", part('export type Hair', ';') + part('export type Hat ', ';') + part("over?:", ';'))); doing = set(re.findall(r'(\w+)\?:', part('export type Doing', r'\};')))
+    assert len(moods) == 13 and len(gestures) == 17 and len(cast) == 8 and len(doing) > 18; missing = [x for x in moods | gestures | cast | looks | doing if f'`{x}`' not in m and f'`{x}:' not in m]; assert not missing, missing
+
+
+def test_the_guides_people_can_be_drawn():
+    """the worked snippet for people is real code"""
+    code = next(c for c in re.findall(r'```ts\n(.*?)```', KIT, re.S) if 'human(' in c); assert 'export const scene' not in code
+    if not (REELS / 'remotion/node_modules/esbuild').exists(): pytest.skip('npm ci has not run in reels/remotion')
+    head = "import { type Scene, type Who, CAST, chat, facing, human, orbit } from '../../scene';\nimport data from './data.json';\nvoid data;\n"; people, shots = code.split('// in the scene\n'); lines = [{'id': 'hook', 'at': .15, 'dur': 2.5, 'text': 'You are cheating shouts the boss', 'words': [{'w': w, 's': .15 + i * .3, 'e': .4 + i * .3} for i, w in enumerate('You are cheating shouts the boss'.split())]}]
+    d = REELS / f'remotion/src/reels/r9-people-{os.getpid()}'; d.mkdir(parents=True)
+    try:
+        (d / 'scene.ts').write_text(head + people + 'export const scene: Scene = {\n' + shots + '};\n'); (d / 'data.json').write_text('{}'); (d / 'resolved.json').write_text(json.dumps({'slug': d.name, 'kind': 'line', 'shape': 'story', 'dur': 6, 'bpm': 120, 'end_card': 5, 'lines': lines, 'shots': [{'id': 'fight', 'place': 'field', 'at': 0, 'end': 5}]}))
+        p = subprocess.run([sys.executable, str(REELS / 'remotion/tools/lint_scene.py'), str(d)], capture_output=True, text=True); assert p.returncode == 0, p.stdout
+        js = "const m = await import('./tools/scene.mjs'), { scene, R, kit } = await m.load(process.argv[1]); console.log(m.dry(kit, scene, R, 'fight', 3).inside)"
+        p = subprocess.run(['node', '--input-type=module', '-e', js, d.name], cwd=REELS / 'remotion', capture_output=True, text=True); assert p.returncode == 0, p.stderr[-600:]; assert float(p.stdout) > .4
+    finally: shutil.rmtree(d, ignore_errors=True)

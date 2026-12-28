@@ -11,6 +11,8 @@ script_problems(plan, data) -> list of problems (empty = fine):
   - the last line is always "To learn more, sign up today."
   - every number said is in data.json, where compute.py checked it: "ninety percent" = 90% = 0.9, "a third" = 1/3 = 0.333
   - a music reel has no voice: 5 to 9 short lines that stand on the screen, 3 to 9 words each, a claim, an answer, no Memora line
+  - a story with people (shape "story") is longer: 15 to 20 lines, 180 to 216 words. Somebody speaks in "quotes" twice at least, the
+    first time in the first five lines, and after the answer comes one more line, the punchline
   - the story shape's one sign: a puzzle asks its question early, a wrong guess says the guess in the first half
 """
 import re
@@ -19,12 +21,16 @@ from voice_lint import sentences, untag
 KINDS = ('app', 'line', 'music')                # a window with Memora at work, the line "If you used Memora, ...", or no voice at all
 FEATURES = ('course', 'quiz', 'flashcards')     # what the app makes in an app reel
 SHAPES = ['puzzle', 'build-up', 'wrong-guess', 'picture-first', 'backwards']
+STORY = 'story'                                 # a reel with people in it: a kind of its own among the line reels, so it is not in SHAPES and takes no turn there
 LINES, WORDS, CLAIM, LONGEST, AVERAGE = (9, 15), (102, 116), 13, 20, (7, 14)     # Jack John says 3.2 words a second, with 0.3 s between two lines
 MADE = {'course': r'(?<!of )\bcourses?\b', 'quiz': r'\bquiz(?:zes)?\b', 'flashcards': r'\bflash ?cards?\b'}; TOLD, AFTER = 14, 3     # how a line names what the app makes · words the app's line may have, and may still have after that
 YOU = "If you used Memora, you'd know that"     # said and shown as it is; the same words in remotion/src/words/text.ts
 FACT = 4                                        # words after it, at least: a real piece of the answer
 END = 'To learn more, sign up today.'
 
+STORY_LINES, STORY_WORDS, STORY_CLAIM, STORY_AVERAGE = (15, 20), (180, 216), 20, (6, 14)      # told faster: about 3.5 words a second
+SPEAKS, SOON = 2, 5                             # lines in which somebody speaks, at least · the first of them is among this many
+SPEECH = re.compile(r'["“][^"”]+["”]')
 MUSIC_LINES, MUSIC_WORDS = (5, 9), (3, 9)       # a music reel's lines, the last one included · words in each
 
 STOP = set("""about above after again against also because been before being below between both came come could does doing
@@ -163,7 +169,7 @@ ECHO = re.compile(rf"(?:^|[,;:]\s+)(?:and\s+|but\s+)?(({HEADS})\s+[\w'’-]+(?:\
 first = lambda s: re.sub(r"[^a-z']", '', s.split()[0].lower())
 
 
-def sentence_problems(lines):
+def sentence_problems(lines, average=AVERAGE):
     """lines: [(id, text)]. Sentences too long, too short, clipped or echoing each other"""
     p, S = [], [(k, s) for k, t in lines for s in sentences(t)]; n = [len(s.split()) for _, s in S]
     for (k, s), c in zip(S, n):
@@ -178,7 +184,7 @@ def sentence_problems(lines):
     for (a, b), (c, d) in zip(zip(S, n), list(zip(S, n))[1:]):
         if b <= 4 and d <= 4: p.append(f'line "{c[0]}": "{a[1]} {c[1]}": two very short sentences in a row sound clipped, join them up')
     mean = sum(n) / max(1, len(n))
-    if n and not AVERAGE[0] <= mean <= AVERAGE[1]: p.append(f'the average sentence has {mean:.1f} words, {AVERAGE[0]} to {AVERAGE[1]} sounds natural')
+    if n and not average[0] <= mean <= average[1]: p.append(f'the average sentence has {mean:.1f} words, {average[0]} to {average[1]} sounds natural')
     return p
 
 
@@ -205,7 +211,7 @@ def script_problems(plan, data):
         if not (isinstance(k, str) and re.fullmatch(r'[a-z][a-z0-9_-]*', k)): p.append(f'vo.lines[{i}]: an "id" in lower case is required: shots, sounds and terms hang on it')
     if len(pos) < len(ids): p.append('two lines have the same id')
     if p or not T: return p or ['vo.lines: the script is missing']
-    music = kind == 'music'; count = MUSIC_LINES if music else LINES
+    music = kind == 'music'; story = plan.get('shape') == STORY and kind == 'line'; count, size, claim = (STORY_LINES, STORY_WORDS, STORY_CLAIM) if story else (MUSIC_LINES if music else LINES, WORDS, CLAIM)
     if not count[0] <= len(T) <= count[1]: p.append(f'{len(T)} lines, {count[0]} to {count[1]} fit the time')
     n = sum(len(t.split()) for t in T)
     if music:
@@ -213,16 +219,23 @@ def script_problems(plan, data):
             c = len(t.split())
             if not MUSIC_WORDS[0] <= c <= MUSIC_WORDS[1]: p.append(f'line "{k}": {c} words, {MUSIC_WORDS[0]} to {MUSIC_WORDS[1]} can be read while the picture moves')
             if m := ECHO.search(t): p.append(f'line "{k}": "{m[1]}" is an echo: nobody talks like that, say it as one full sentence')
-    elif n < WORDS[0]: p.append(f'{n} words, at least {WORDS[0]}: the reel would be too short')
-    if not music and n > WORDS[1]: p.append(f'{n} words, at most {WORDS[1]}: the reel would be too long')
-    if not music: p += sentence_problems(list(zip(ids, T))[:-1])
+    elif n < size[0]: p.append(f'{n} words, at least {size[0]}: the reel would be too short')
+    if not music and n > size[1]: p.append(f'{n} words, at most {size[1]}: the reel would be too long')
+    told = list(zip(ids, T))[:-1]
+    if story:                                    # people shout in short sentences; whoever tells the story doesn't
+        spoken = [(k, t) for k, t in told if SPEECH.search(t)]; told = [x for x in told if x not in spoken]
+        for k, t in spoken: p += [f'line "{k}": a sentence of {len(s.split())} words, {LONGEST} at most: say it as two' for s in sentences(t) if len(s.split()) > LONGEST]
+        if len(spoken) < SPEAKS: p.append(f'shape story: people speak in {len(spoken)} line(s), at least {SPEAKS}: let them say it themselves, in "quotes"')
+        if not any(k in ids[:SOON] for k, _ in spoken): p.append(f'shape story: the first words somebody says come in the first {SOON} lines, in "quotes": that is where the fight starts')
+    if not music: p += sentence_problems(told, STORY_AVERAGE if story else AVERAGE)
     # the claim and its answer
     if '?' in T[0]: p.append('line 1 is a claim said over the first picture, never a question')
-    if len(T[0].split()) > CLAIM: p.append(f'line 1 has {len(T[0].split())} words, {CLAIM} at most: it is read and heard in the first seconds')
+    if len(T[0].split()) > claim: p.append(f'line 1 has {len(T[0].split())} words, {claim} at most: it is read and heard in the first seconds')
     pay = pos.get(plan.get('payoff'))
     if pay is None: p.append(f'payoff "{plan.get("payoff")}" is not a line: name the line that gives the answer. Lines: {", ".join(ids)}')
     elif pay < len(T) // 2 or pay == len(T) - 1: p.append(f'payoff "{ids[pay]}": the answer belongs in the second half, before the last line')
     elif not content_words(T[pay]) & content_words(T[0]): p.append(f'payoff "{ids[pay]}": it has to call back to line 1 (share a key word): the claim, now explained')
+    if story and pay is not None and pay >= len(T) - 2: p.append(f'shape story: after the answer (line "{ids[pay]}") comes one more line before the last: the punchline, what became of the people')
     # long words
     terms = {k.lower(): v for k, v in (plan.get('terms') or {}).items()}; seen = {}
     for i, t in enumerate(T):
@@ -263,7 +276,8 @@ def script_problems(plan, data):
     # the story shape
     shape = plan.get('shape')
     if music: return p + (['shape: a music reel has none (null)'] if shape else [])
-    if shape not in SHAPES: p.append(f'shape must be one of {", ".join(SHAPES)} (today\'s assignment names it)')
+    if shape == STORY and not story: p.append('shape story: a reel with people is of kind "line"')
+    elif shape not in (*SHAPES, STORY): p.append(f'shape must be one of {", ".join(SHAPES)} (today\'s assignment names it)')
     if shape == 'puzzle' and not any('?' in t for t in T[1:4]): p.append('shape puzzle: line 2, 3 or 4 asks the question the pictures then answer (it ends with "?")')
     if shape == 'wrong-guess' and not (plan.get('guess') in pos and 0 < pos[plan['guess']] < len(T) / 2): p.append('shape wrong-guess: plan.guess names the line in the first half that says what most people would guess')
     return p

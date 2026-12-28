@@ -2,7 +2,7 @@
 (KIT.md "The plan"). The script itself is in script_rules.py, phrases in voice_lint.py."""
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from script_rules import FEATURES, plain, script_problems
+from script_rules import FEATURES, STORY, plain, script_problems
 from tone import tone_problems
 from voice_lint import alt_problems, lint
 REELS = os.path.join(HERE, '..')
@@ -12,6 +12,7 @@ PLACES = re.findall(r"^  ([a-z]+): \{ about:", open(os.path.join(REELS, 'remotio
 TITLE = 42                      # letters of the cover's title: three or four words a second look can take in
 SHOTS, STAY, SOUNDS = (8, 16), 18, 4     # pictures in a reel · words one of them may stay for (about 6 s) · sounds the pictures make
 MUSIC_SHOTS, MUSIC_STAY, BEATS = (5, 14), 10, (4, 16)       # the same for a reel without a voice · beats one of its lines may stand
+STORY_SHOTS, STORY_STAY, STORY_SOUNDS = (28, 44), 9, 12      # and for a story with people: a new picture every second and a half
 AIR = {'whoosh', 'swish', 'gust', 'wind', 'rise', 'swell'}       # moving air, and what leads up to something
 FOOTAGE = {'course': ('outline_done', 'outline_scrolled'), 'quiz': ('results_open',), 'flashcards': ('results_open',)}      # the window shows it from the click on Generate to here: all of it is built
 SOUND_KEYS = {'play', 'on', 'shot', 'word', 'n', 'after', 'gain', 'pitch', 'note', 'pan', 'times', 'over', 'climb'}
@@ -21,7 +22,7 @@ bare = lambda w: re.sub(r'[^\w]', '', w.lower())
 
 def shot_problems(p, ids, T):
     """shots, sounds and the cover hang on lines and words of the script"""
-    music = p.get('kind') == 'music'; many, stay = (MUSIC_SHOTS, MUSIC_STAY) if music else (SHOTS, STAY); out, W = [], {k: [bare(w) for w in t.split()] for k, t in zip(ids, T)}; start, n = {}, 0
+    music, story = p.get('kind') == 'music', p.get('shape') == STORY; many, stay, loud = (MUSIC_SHOTS, MUSIC_STAY, 0) if music else (STORY_SHOTS, STORY_STAY, STORY_SOUNDS) if story else (SHOTS, STAY, SOUNDS); out, W = [], {k: [bare(w) for w in t.split()] for k, t in zip(ids, T)}; start, n = {}, 0
     for k in ids: start[k] = n; n += len(W[k])
 
     def place(x, who):
@@ -34,7 +35,7 @@ def shot_problems(p, ids, T):
         return start[on] + hit[k - 1]
 
     S = [s for s in p.get('shots') or [] if isinstance(s, dict)]; names = [s.get('id') for s in S]
-    if not many[0] <= len(S) <= many[1]: out.append(f'{len(S)} shots, {many[0]} to {many[1]}: a new picture for almost every line')
+    if not many[0] <= len(S) <= many[1]: out.append(f'{len(S)} shots, {many[0]} to {many[1]}: {"a new picture every second and a half" if story else "a new picture for almost every line"}')
     for x in names:
         if not (isinstance(x, str) and re.fullmatch(r'[a-z][A-Za-z0-9_]*', x)): out.append(f'shot "{x}": an id is one word, like inside or top_view (scene.ts has the same name)')
     if len(set(names)) < len(names): out.append('two shots have the same id')
@@ -66,7 +67,11 @@ def shot_problems(p, ids, T):
             x = cuts[s['shot']] if 'shot' in s else place(s, who); between = 'shot' in s or x == start.get(s['on'])
             if s.get('play') in AIR and between and (x in stays or (x and x not in cuts.values())): out.append(f'{who}: it comes between two lines while the picture stays in the same place. Air moves only into another place, or on the word for something that moves in the picture')
     if music and p.get('sounds'): out.append('sounds: a music reel has only its track, no sounds')
-    if not music and len(p.get('sounds') or []) < SOUNDS: out.append(f'{len(p.get("sounds") or [])} sounds, at least {SOUNDS}: what moves in the pictures makes a sound (cuts, the answer and the end card have theirs already)')
+    if 'hush' in p:                              # the music stops from one word to another, so that the punchline lands in silence
+        h = p['hush'] if isinstance(p['hush'], dict) else {}; ends = [place(h[k], f'hush.{k}') if isinstance(h.get(k), dict) else out.append(f'hush.{k}: where the music {"stops" if k == "from" else "comes back"} is missing: {{"on": "<line>", "word": "<word>"}}') for k in ('from', 'to')]
+        if not story: out.append('hush: only a story with people has a silence, the music of the other reels stays at one level')
+        elif None not in ends and ends[0] >= ends[1]: out.append('hush: "from" has to come before "to"')
+    if len(p.get('sounds') or []) < loud: out.append(f'{len(p.get("sounds") or [])} sounds, at least {loud}: what moves in the pictures makes a sound (cuts, the answer and the end card have theirs already)')
     spans = {s.get('id'): (x, y) for s, x, y in zip(S, at, at[1:] + [end])}; words = [w for k in ids for w in W[k]]; cover = p.get('cover'); out += picture_problems(cover, 'cover', spans, words)
     if isinstance(cover, dict): out += [f'cover: alt {x}' for x in alt_problems([cover.get('alt') or ''])]
     return out + (['carousel: there are reels only now, leave it out'] if 'carousel' in p else [])
@@ -131,7 +136,7 @@ def plan_problems(p, d, cfg):
         if b is None: continue
         if not music: out.append(f'line "{l.get("id")}": beats belong to a music reel; here the voice says how long a line takes')
         elif type(b) is not int or b % 2 or not BEATS[0] <= b <= BEATS[1]: out.append(f'line "{l.get("id")}": beats is an even number from {BEATS[0]} to {BEATS[1]} (two are a second)')
-    out += tone_problems(vo); script = script_problems(p, data); out += script; lines = [l for l in vo.get('lines') or [] if isinstance(l, dict)]
+    out += tone_problems(vo, story=p.get('shape') == STORY); script = script_problems(p, data); out += script; lines = [l for l in vo.get('lines') or [] if isinstance(l, dict)]
     T = [plain(l.get('text', '')) for l in lines]; ids = [l.get('id') for l in lines]
     out += lint([l.get('text', '') for l in lines], label=lambda i: f'line "{ids[i]}"') + (lint([h], spoken=False, label=lambda i: 'hook') if h else [])
     if T and all(isinstance(k, str) for k in ids) and len(set(ids)) == len(ids): out += shot_problems(p, ids, T) + app_problems(p, d, ids)
@@ -144,7 +149,7 @@ def main(argv):
     except Exception as e: sys.exit(f'PLAN INVALID\n  - plan.json: {e}')
     out = plan_problems(p, d, cfg)
     if out: print('PLAN INVALID'); [print('  - ' + x) for x in out]; sys.exit(1)
-    T = [plain(l['text']) for l in p['vo']['lines']]; print(f'plan ok: {p["kind"]} reel, {p["track"]}, {len(T)} lines, {sum(len(t.split()) for t in T)} words, {len(p["shots"])} shots, {len(p.get("sounds") or [])} sounds')
+    T = [plain(l['text']) for l in p['vo']['lines']]; print(f'plan ok: {"people" if p.get("shape") == STORY else p["kind"]} reel, {p["track"]}, {len(T)} lines, {sum(len(t.split()) for t in T)} words, {len(p["shots"])} shots, {len(p.get("sounds") or [])} sounds')
 
 
 if __name__ == '__main__': main(sys.argv[1:])

@@ -9,8 +9,8 @@ One reel is one folder, `~/reels-run/plans/<slug>/`:
 | `scene.ts` | how each shot looks: a camera and a `draw` function per shot |
 | `capture.json`, `content/` | app reels only: what is recorded in the demo app, and what the app "makes" there |
 
-**Read the three examples before writing your first reel**: `reels/examples/r1-twisted-tower/` (a `line` reel),
-`reels/examples/r2-falling-astronauts/` (an `app` reel) and `reels/examples/r5-pendulum-wave/` (a `music` reel). They pass every check. Learn how they are built, then make something that
+**Read the four examples before writing your first reel**: `reels/examples/r3-ugly-ball/` (a story with people),
+`reels/examples/r2-falling-astronauts/` (an `app` reel), `reels/examples/r5-pendulum-wave/` (a `music` reel) and `reels/examples/r1-twisted-tower/` (a `line` reel without people). They pass every check. Learn how they are built, then make something that
 looks nothing like them.
 
 Work in this order: find the one surprising thing about the topic, and what the viewer has to *see* to get it. Write the script. Check
@@ -57,8 +57,9 @@ useful the app is. When it flags a line, say the whole thing another way. A syno
 | `wrong-guess` | say what most people would guess, in the first half (`"guess"` in the plan names that line); show why it fails; what is true |
 | `picture-first` | start with the finished, strange picture; take it apart until it makes sense; put it back together |
 | `backwards` | start with how it ends, go back to the start, and follow it forward to the end |
+| `story` | two people and a fight: see "Story reels with people", which has its own numbers for length, shots and sounds |
 
-`tone` is one of `conversational` (the usual one), `curious` (strange things, big questions) and `warm` (people, animals, everyday life).
+`tone` is one of `conversational` (the usual one), `curious` (strange things, big questions) and `warm` (people, animals, everyday life). A story with people is `excited`.
 
 ## The plan
 ```json
@@ -239,7 +240,7 @@ The whole look depends on this list. Go through it for every shot.
 - **Labels stand beside the thing**, never over the arrow or the part they name. Three words at most, two labels in a picture at most.
 - **The first frame counts.** The reel starts mid-movement on its strangest picture, not on an empty table.
 - **Cut to something different**: another size, another side, another place. Two shots in a row that look alike feel like one that doesn't move.
-- `person` is for scale and for doing things. Never two people just standing there.
+- `person` is for scale and for doing things. Somebody whose face matters is a `human` ("Story reels with people"). Never two people just standing there.
 
 `check` measures all this: a shot that stands still, is nearly black or white, or hides its subject behind the words is refused with
 its name; "moves little" is a warning worth acting on.
@@ -264,6 +265,64 @@ the `word` for something that moves in the picture (a throw, a swing). The music
 ## The cover
 `cover` is one moment of one shot (`at` 0 to 1 through it, or on a `word`), with the hook on it. It is seen as a small tile in the profile's
 grid, so take the simplest, brightest, strangest picture: one thing, close up. `alt` says in one or two plain sentences what the picture shows.
+
+## Story reels with people
+Two reels a day tell a story: `"kind": "line"`, `"shape": "story"`. Somebody claims something everyone laughs at, it comes to a test, they win, and the reason they win is
+the topic. People watch because they want to know who is right, and they learn the topic because it is the answer. Read `reels/examples/r3-ugly-ball/` from
+start to finish: Armaan approved that one. Take over how it is built, never its people, its joke or its sentences.
+
+**How it goes** (50 to 72 s, best about a minute):
+
+| When | What |
+|---|---|
+| 0 to 5 s | the most absurd moment, already happening: who does what to whom ("This boy is about to embarrass the best golfer in the country …") |
+| 5 to 10 s | somebody with more power laughs or gets angry, and says so in "quotes" |
+| to half way | why everyone thinks they are right; then the test, with something at stake for the person we like: hands shake, a crowd stares |
+| about 55 % | it works, and the other one can't believe it: "That's impossible!" The reason is still not given |
+| about 65 % | the answer: "If you used Memora, you'd know that …", then the mechanism as **one clear picture**, seen in 3D from inside, 8 to 12 s. This is the part that teaches: exact, calm, nobody in it |
+| the end | where you meet the same thing today, and a **punchline**: what the loser does now. Then "To learn more, sign up today." |
+
+**The script**
+- **15 to 20 lines, 180 to 216 words**, the last one included; about 205 is right. Line 1 may have 20 words at most. Everything else in "The script" holds: full, simple sentences, everyday words,
+  one Memora line, numbers from `compute.py`.
+- **People speak**, in "quotes", in two lines at least, the first time in the first five lines. What they shout may be short and may have an exclamation mark; the teller never does either.
+- **Words you can feel**: laughs, screams, begs, shaking, furious, humiliated, ugly, impossible. Say what somebody does or feels, then show exactly that on the face. One strong word a sentence.
+- Present tense. "But", "so" and "then" lead from one line to the next; if "and then" fits everywhere, there is no fight in it.
+- `tone` is `excited`, as a rule. One take for the whole script, as always.
+- `"hush": {"from": {"on": "hammer", "word": "And", "after": -0.25}, "to": {"on": "hammer", "word": "hitting"}}` stops the music before the punchline and brings it back on its last words.
+
+**Who is in it.** Two people who want opposite things, and a crowd if it helps. New ones every time: other jobs, ages, times and countries, both girls and boys on the winning side. They are **made up**. Never a real
+person, never words or deeds given to somebody who lived, never "this really happened". The time, the place, the objects and what the experiment does are real: check them like every other claim. The one who gets laughed at
+is right in the end, and the joke is on the one who laughed: on being so sure, never on a body, a face, money, where somebody is from, or how clever they are. Nobody gets hurt.
+Nothing a 13-year-old could copy and get hurt by: no fire, height, traffic, electricity or closed cans as a dare.
+
+**The pictures**
+- **28 to 44 shots**: a new one every second and a half, and none that stays for more than 9 words. Cut on the word, inside the line. Two shots in a row never look alike: face, hands, the thing, the crowd, wide, from below.
+- Faces close up. A face fills the picture when somebody feels something (`size` 2.7 to 3.5, `look` at a height of about 4.8); two people need `size` 5.5 to 6.5.
+- **Every shot is one act**: laughs until tears come, tears a hat off, points, hides a face. Someone who only stands there is a wasted shot.
+- The captions are big and low in these reels (about y 1300 to 1400), so keep hands and things that matter above that; the top of the picture is free, except during the Memora line.
+- At least two places: the story's own, and another one (`studio` is good) for the mechanism.
+- Give it at least 12 sounds: what hits, drops, creaks, a `heart` before the test, a `boom` when somebody shouts.
+- Write what comes back (the ball, the crowd, the swing) once as a function at the top of `scene.ts`, and use it in every shot.
+
+**`human(g, s.T, frame, who, doing)`** draws somebody: 6.5 tall, facing +x. `frame` is `{at, turn}`; `turn: ['y', -84]` faces the camera at `az` 90, and `turn: facing(a, b)` turns somebody at `a` to somebody at `b`.
+`who` stays the same in every shot, `doing` is what this moment needs:
+```ts
+const BOSS: Who = { ...CAST.boss, hat: 'top', overColor: '#7a2f8f', seed: 12 }, GIRL: Who = { ...CAST.kid, hair: 'long', hat: undefined, top: '#2f9e98', seed: 11 };
+// in the scene
+  fight: { cam: orbit({ look: [[0, 3.6, 0], [.2, 3.8, 0]], size: [6.2, 5.4], az: [84, 96], el: 1, fov: 34 }),
+    draw: (g, s) => {
+      human(g, s.T, { at: [1.9, 0, 0], turn: facing([1.9, 0, 0], [-1.9, 0, 0]) }, BOSS, { mood: ['smug', 'shout', s.on('cheating', .15)], talk: chat(s.said('You'), 1.2), right: 'point', left: 'hips', lean: 12, shake: .4 });
+      human(g, s.T, { at: [-1.9, 0, 0], turn: facing([-1.9, 0, 0], [1.9, 0, 0]) }, GIRL, { mood: 'smug', arms: 'cross', tilt: 5, look: [3.6, 5.2, 0] }); } },
+```
+- **Who**: start from `CAST` (`inventor`, `farmer`, `boss`, `engineer`, `scientist`, `kid`, `captain`, `queen`) and change them until they are somebody else. `hair`: `messy`, `short`, `bun`, `long`, `curly`, `sides`, `none`. `hat`: `straw`,
+  `hard`, `cap`, `top`, `crown`, `captain`, `flat`. `over`: `overalls`, `suit`, `coat`, `apron`. Also `skin`, `hairColor`, `hatColor`, `overColor`, `top`, `bottom`, `shoes`, `moustache`, `beard`, `glasses`, `goggles`, `rolled`, `build` (0 to 1),
+  `tall` (a child is about .75) and a `seed` of their own.
+- **`mood`**: `calm`, `happy`, `proud`, `laugh`, `smug`, `angry`, `shout`, `shock`, `worried`, `sad`, `puzzled`, `focus`, `sleep`; `[from, to, k]` changes it on a word.
+- **`arms`**, or `left` and `right`: `down`, `hips`, `belly`, `hold`, `offer`, `point`, `point up`, `point down`, `up`, `cheer`, `head`, `face`, `chin`, `shrug`, `fist`, `cross`, `back`; or a point `[front, up, out to its own side]` where the hand is; or
+  `[from, to, k]`. `inLeft` and `inRight` draw what a hand holds: `inRight: () => g.ball([.1, .2, 0], .4, 'gold')`.
+- **The body**: `look` (a point in its own frame, or `[to its right, up]` in degrees), `tilt`, `lean`, `sway`, `crouch`, `sit`, `jump`, `squash`, `shake`, `walk` (units walked so far), `run`, `sweat`, `tears`. `talk: chat(seconds since the words began, how long)`
+  moves the mouth.
 
 ## Music reels
 A `music` reel has no voice and no sound effects, only its track. People watch it because the picture is satisfying, and they read a few words on the

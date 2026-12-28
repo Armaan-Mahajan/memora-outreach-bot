@@ -1,7 +1,7 @@
 """One tone for the whole reel: the plan names it once (vo.tone) and the voice speaks the whole take in it."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from tone import TONES, DEFAULT, tone_of, tone_problems
+from tone import STORY_TONES, TONES, DEFAULT, tone_of, tone_problems
 from voice_lint import TAGS, lint
 
 
@@ -32,3 +32,8 @@ def test_every_tone_is_a_tag_the_voice_check_allows(): assert TONES <= TAGS
 def test_even_sentences_are_fine():
     """there is no rule any more that wants very short sentences: they came out clipped (Armaan, 2026-12-27)"""
     assert lint(['The tower moves when the wind blows hard.', 'The ball inside it swings the other way.', 'That pulls the tower back to the middle.'] * 3) == []
+
+
+def test_only_a_story_with_people_may_sound_excited():
+    assert tone_problems(vo('He laughs.', tone='excited'), story=True) == [] and tone_problems(vo('He laughs.', tone='warm'), story=True) == []
+    assert any('excited' in p for p in tone_problems(vo('He laughs.', tone='deadpan'), story=True)) and STORY_TONES <= TAGS
