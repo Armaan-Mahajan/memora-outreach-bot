@@ -97,11 +97,11 @@ def test_shots_that_cannot_be_placed_are_named(tmp_path, shots, words):
     assert all(w in str(e.value) for w in words), str(e.value)
 
 
-def test_key_words_sounds_cover_and_slides(tmp_path):
-    R, _ = go(tmp_path, sounds=[{'play': 'thud', 'on': 'inside', 'word': 'ball', 'after': .1}, {'play': 'tick', 'shot': 's_weigh', 'after': .5, 'times': 9}], carousel=[{'shot': 's_how', 'at': .5, 'title': 'a', 'text': 'b', 'alt': 'c'}, {'shot': 's_inside', 'word': 'ball', 'title': 'a', 'text': 'b', 'alt': 'c'}])
+def test_key_words_sounds_and_the_cover(tmp_path):
+    R, _ = go(tmp_path, sounds=[{'play': 'thud', 'on': 'inside', 'word': 'ball', 'after': .1}, {'play': 'tick', 'shot': 's_weigh', 'after': .5, 'times': 9}])
     L = {l['id']: l for l in R['lines']}; S = {s['id']: s for s in R['shots']}; assert L['claim']['text'] == 'This tower is built to sway.' and [w['w'] for w in L['claim']['words'] if w.get('key')] == ['sway.'] and [w['w'] for w in L['name']['words'] if w.get('key')] == ['tuned', 'damper.']
     ball = next(w for w in L['inside']['words'] if w['w'] == 'ball.'); assert abs(R['sounds'][0]['at'] - ball['s'] - .1) < .002 and abs(R['sounds'][1]['at'] - S['s_weigh']['at'] - .5) < .002 and R['sounds'][1]['times'] == 9 and 'shot' not in R['sounds'][1]
-    assert abs(R['cover']['t'] - (S['s_claim']['at'] + S['s_claim']['end']) / 2) < .04 and S['s_how']['at'] < R['slides'][0]['t'] < S['s_how']['end'] and R['slides'][1]['t'] >= ball['s']
+    assert abs(R['cover']['t'] - (S['s_claim']['at'] + S['s_claim']['end']) / 2) < .04 and 'slides' not in R
 
 
 def capture(tmp, length=22):
@@ -131,3 +131,35 @@ def test_the_onset_is_heard_not_guessed(tmp_path):
     p, v = make(tmp_path); f = v / 'line-3.json'; j = json.loads(f.read_text())
     for k in ('character_start_times_seconds', 'character_end_times_seconds'): j['alignment'][k] = [x + .06 for x in j['alignment'][k]]
     f.write_text(json.dumps(j)); R = RR.resolve(p, v, None, tmp_path / 'root'); l = R['lines'][2]; assert abs(l['at'] + .15 / R['tempo'] - first(l)) < .015
+
+
+# ── a reel without a voice: its lines stand on the screen, on the beat (Armaan, 28 December 2026) ──
+SILENT = {'claim': 'This tower is built to *sway*.', 'wind': 'The wind pushes its top a whole meter.', 'ball': 'So a giant steel ball hangs inside.', 'stay': 'The tower moves, but the ball stays behind.', 'answer': 'Its pull brings the whole tower back.', 'end': 'To learn more, sign up today.'}
+
+
+def quiet(tmp, text=SILENT, **more):
+    p = tmp / 'plan'; p.mkdir(exist_ok=True); ids = list(text); beats = more.pop('beats', {}); P = {'slug': 'made-up-tower', 'kind': 'music', 'shape': None, 'track': 'Orbit', 'payoff': 'answer', 'hook': 'Built to sway', 'vo': {'lines': [{'id': k, 'text': t, **({'beats': beats[k]} if k in beats else {})} for k, t in text.items()]},
+         'shots': [{'id': f's_{k}', 'on': k, 'place': 'city'} for k in ids[:-1]], 'cover': {'shot': 's_claim', 'at': .5}, **more}
+    (p / 'plan.json').write_text(json.dumps(P)); (p / 'scene.ts').write_text('export const scene = {};\n'); (p / 'data.json').write_text('{}'); return RR.resolve(p, tmp / 'no-voice', None, tmp / 'root')
+
+
+def test_a_reel_without_a_voice_goes_by_the_beat(tmp_path):
+    R = quiet(tmp_path); L, b = R['lines'], R['beat']; near = lambda x, step: abs(x / step - round(x / step)) * step < .003
+    assert R['kind'] == 'music' and 15 <= R['dur'] <= 28 and R['sounds'] == [] and all('file' not in l for l in L) and [w['w'] for w in L[0]['words']] == SILENT['claim'].replace('*', '').split() and L[0]['words'][-1]['key']
+    for l in L[:-1]: assert near(l['at'], 2 * b) and all(near(w['s'], b / 2) for w in l['words']) and l['words'][0]['s'] == l['at']
+    for l, m in zip(L, L[1:]): assert m['at'] - l['words'][-1]['s'] >= 1.1, 'time to read it'
+    assert near(R['payoff'], 4 * b) and near(R['end_card'], 4 * b) and L[-1]['words'][-1]['e'] < R['dur'] - 1 and L[-1]['at'] > R['end_card']
+    assert [s['at'] for s in R['shots']] == [l['at'] for l in L[:-1]]
+
+
+def test_a_line_can_be_given_more_beats_and_the_length_has_an_end(tmp_path):
+    a = quiet(tmp_path); b = quiet(tmp_path, beats={'wind': 12}); assert b['lines'][2]['at'] - b['lines'][1]['at'] == 6 and b['dur'] > a['dur']
+    with pytest.raises(SystemExit, match='28'): quiet(tmp_path, beats={k: 16 for k in list(SILENT)[:-1]})
+    with pytest.raises(SystemExit, match='15'): quiet(tmp_path, text={k: SILENT[k] for k in ('claim', 'answer', 'end')})
+
+
+# ── a story with people: longer, quicker, and the music can stop for a joke ──
+def test_a_story_is_longer_and_leaves_less_time_between_lines(tmp_path):
+    text = {**{f'{k}{i}': t for i in (1, 2) for k, t in list(TEXT.items())[:-2]}, 'you': TEXT['you'], 'end': TEXT['end']}
+    R, _ = go(tmp_path, text=text, shape='story', payoff='name2', shots=[{'id': f's_{k}', 'on': k, 'place': 'city'} for k in list(text)[:-1]], cover={'shot': 's_claim1', 'at': .5}, hush={'from': {'on': 'weigh1', 'word': 'cars', 'after': .4}, 'to': {'on': 'wind1'}})
+    L = R['lines']; assert R['shape'] == 'story' and 50 <= R['dur'] <= 72 and first(L[1]) - last(L[0]) < .29; by = {l['id']: l for l in L}; assert abs(R['hush'][0] - by['weigh1']['words'][-1]['s'] - .4) < .01 and abs(R['hush'][1] - first(by['wind1'])) < .01

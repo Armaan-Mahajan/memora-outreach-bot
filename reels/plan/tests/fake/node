@@ -39,8 +39,8 @@ if tool in ('draw.mjs', 'words.mjs'):
         if bad(s, 'crash-once'): (W / 'plans' / s / 'crash-once').unlink(); print('error: Target closed'); sys.exit(1)
         (out / 'seg').mkdir(parents=True, exist_ok=True); (out / 'seg/list.txt').write_text('\n'.join(x['id'] for x in R['shots']))
     elif (tool, mode) == ('draw.mjs', 'join'): (out / 'graded.mp4').write_text((out / 'seg/list.txt').read_text())
-    elif (tool, mode) == ('draw.mjs', 'slides'): jpg(out / 'slides/0000.jpg', 1080, 1920); [jpg(out / 'slides' / f'{i + 1:04d}.jpg', 1080, 1920) for i, _ in enumerate(R['slides'])]
+    elif (tool, mode) == ('draw.mjs', 'cover'): jpg(out / 'cover/0000.jpg', 1080, 1920)
     elif mode == 'look': [jpg(out / 'words' / n, 540, 960) for n in names]
     elif mode == 'film': (out / 'graded.mp4').stat(); once = W / f'film-{R["dur"]}.mp4'; once.exists() or film(once, 1080, 1920, R['dur']); shutil.copy(once, out / 'words.mp4')
-    elif mode == 'slides': jpg(out / 'cover.jpg', 1080, 1920); [jpg(out / 'carousel' / f'{i + 1:02d}.jpg', 1080, 1350) for i in range(len(R['slides']) + 2 if R['slides'] else 0)]
+    elif mode == 'cover': (out / 'cover/0000.jpg').stat(); jpg(out / 'cover.jpg', 1080, 1920)
     print(f'{mode} done')

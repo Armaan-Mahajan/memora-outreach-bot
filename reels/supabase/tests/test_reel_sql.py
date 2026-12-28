@@ -3,7 +3,7 @@
 import json, os, re, subprocess, sys
 from pathlib import Path
 import pytest
-from test_instagram_publish_sql import IG_SQL, ONE_BOT_SQL, STUBS, YT_SQL, make_cluster, reserve
+from test_instagram_publish_sql import IG_SQL, ONE_BOT_SQL, STUBS, YT_SQL, make_cluster
 HERE = Path(__file__).parent; PLAN = HERE.parents[1] / 'plan'; RUNBOOK = HERE.parents[1] / 'REELS-RUNBOOK.md'
 TABLE = """drop table if exists public.outreach_reels; create table public.outreach_reels (id uuid primary key default gen_random_uuid(), run_date date not null, reel_no smallint not null check (reel_no between 1 and 9),
   file_name text not null, slug text not null, reel_type text not null constraint outreach_reels_reel_type_check check (reel_type = any (array['agent','quiz','flashcards','autopilot','overview','adaptive'])),
@@ -18,14 +18,15 @@ D = '2031-02-03'; TAGS = ['#physics', '#studytok', '#space', '#learn', '#memora'
 def row(n, kind, feature=None, **more):
     return {'n': n, 'reel': f'r{n}-x', 'kind': kind, 'feature': feature, 'shape': 'puzzle', 'track': 'Orbit', 'topic': {'slug': f'topic-{n}', 'topic': 'T', 'subject': 'Physics', 'level': 'upper'}, 'hook': "It's $1 — \"free\" 🚀",
             'voice': 'Jack John', 'tone': 'conversational', 'seconds': 36.5, 'words': 100, 'shots': 12, 'files': {'reel': f'{D}-reel {n}.mp4'}, 'ok': True, 'script': "Don't look down. $rp$ It's 90 % — no; more.",
-            'alt_text': ['A cover.', 'Slide “two”.', 'The end.'], 'timeline': {'kind': kind, 'feature': feature, 'track': 'Orbit', 'shape': 'puzzle', 'seconds': 36.5, 'lines': [{'id': 'hook', 'at': .1, 'dur': 2., 'text': "Don't."}], 'scenes': []}, **more}
+            'timeline': {'kind': kind, 'feature': feature, 'track': 'Orbit', 'shape': 'puzzle', 'seconds': 36.5, 'lines': [{'id': 'hook', 'at': .1, 'dur': 2., 'text': "Don't."}], 'scenes': []}, **more}
 
 
 SUMMARY = {'date': D, 'reels': [row(1, 'line'), row(2, 'app', 'course'), row(3, 'line'), row(4, 'app', 'quiz')]}
+MUSIC = {**row(5, 'music'), 'shape': None, 'voice': None, 'tone': None}
 
 
 def said(n, **more):
-    return {'reel_no': n, 'instagram': {'cover_title': 'T', 'caption': "It's falling.\n\nLink in bio. 🚀", 'hashtags': TAGS}, 'carousel': {'caption': 'Swipe for the reason.\n\nLink in bio.', 'hashtags': TAGS},
+    return {'reel_no': n, 'instagram': {'cover_title': 'T', 'caption': "It's falling.\n\nLink in bio. 🚀", 'hashtags': TAGS},
             'youtube': {'title': 'T #shorts', 'description': 'D', 'hashtags': ['#a', '#b', '#memora'], 'tags': ['a', 'memora']}, **more}
 
 
@@ -42,7 +43,7 @@ def tool(tmp, *a):
 
 
 def sent(db, tmp): p = tool(tmp, 'sent', tmp / 'summary.json'); assert p.returncode == 0 and p.stdout.isascii() and '\\' not in p.stdout, p.stderr; db.run('truncate public.outreach_reels; ' + p.stdout)
-def judged(tmp, V, summary='summary.json'): (tmp / 'v.json').write_text(json.dumps(V)); return tool(tmp, 'verdict', D, tmp / 'v.json', tmp / summary)
+def judged(tmp, V): (tmp / 'v.json').write_text(json.dumps(V)); return tool(tmp, 'verdict', D, tmp / 'v.json')
 
 
 def test_every_reel_is_recorded_whatever_the_table_takes(db, tmp_path):
@@ -57,27 +58,22 @@ def test_recording_again_replaces_and_forgets_the_verdict(db, tmp_path):
 
 
 def test_the_verdict_holds_every_text(db, tmp_path):
-    sent(db, tmp_path); p = judged(tmp_path, {'approved': [said(1), said(2, carousel=None)], 'rejected': [3, 4]}); assert p.returncode == 0 and p.stdout.isascii(), p.stderr; db.run(p.stdout)
+    sent(db, tmp_path); p = judged(tmp_path, {'approved': [said(1), said(2)], 'rejected': [3, 4]}); assert p.returncode == 0 and p.stdout.isascii(), p.stderr; db.run(p.stdout)
     a, b, c, _ = db.json("select json_agg(to_jsonb(r) order by reel_no) from public.outreach_reels r"); assert (a['status'], a['caption'], a['hashtags']) == ('approved', said(1)['instagram']['caption'], TAGS) and a['decided_at']
-    assert a['platforms'] == {'instagram': {**said(1)['instagram'], 'carousel': {**said(1)['carousel'], 'alt_text': SUMMARY['reels'][0]['alt_text']}}, 'youtube': said(1)['youtube']}
+    assert a['platforms'] == {'instagram': said(1)['instagram'], 'youtube': said(1)['youtube']}
     assert b['status'] == 'approved' and 'carousel' not in b['platforms']['instagram'] and (c['status'], c['caption'], c['platforms']) == ('rejected', None, None)
 
 
-def test_the_approved_carousel_can_be_reserved_once_the_change_is_in(db, tmp_path):
-    sent(db, tmp_path); db.run(judged(tmp_path, {'approved': [said(1), said(2, carousel=None)], 'rejected': [3, 4]}).stdout); q = lambda n: reserve(date=D, no=n, kind='carousel')
-    assert db.one(reserve(date=D, no=1)) and 'not approved as a carousel' in db.err(q(2)) and len(db.one(q(1))) == 36; db.run('truncate public.instagram_posts')
+def test_a_music_reel_is_recorded_too(db, tmp_path):
+    """without a change to the table: it goes in beside the line reels, and its timeline says what it is"""
+    (tmp_path / 'm.json').write_text(json.dumps({'date': D, 'reels': [MUSIC]})); p = tool(tmp_path, 'sent', tmp_path / 'm.json'); assert p.returncode == 0, p.stderr; db.run('truncate public.outreach_reels; ' + p.stdout)
+    r = db.json('select to_jsonb(r) from public.outreach_reels r'); assert (r['reel_type'], r['voice'], r['timeline']['kind'], r['format_summary'][:7]) == ('line' if db.changed else 'overview', None, 'music', '[music]')
 
 
-@pytest.mark.parametrize('change, says', [({'carousel': 'gone'}, 'or null'), ({'carousel': {'caption': "It's falling.\n\nOther.", 'hashtags': TAGS}}, 'same line'), ({'carousel': {'caption': 'x', 'hashtags': TAGS[:4]}}, 'exactly 5'),
-                                          ({'instagram': {**said(1)['instagram'], 'hashtags': TAGS[::-1]}}, '#memora'), ({'youtube': {}}, 'youtube.title'), ({'instagram': {}}, 'caption')])
+@pytest.mark.parametrize('change, says', [({'instagram': {**said(1)['instagram'], 'hashtags': TAGS[::-1]}}, '#memora'), ({'carousel': {'caption': 'x'}}, 'reels only'), ({'youtube': {}}, 'youtube.title'), ({'instagram': {}}, 'caption')])
 def test_a_verdict_with_something_missing_is_not_printed(tmp_path, change, says):
     v = {**said(1), **change}
-    if v['carousel'] == 'gone': del v['carousel']
     p = judged(tmp_path, {'approved': [v]}); assert p.returncode and not p.stdout and says in p.stderr
-
-
-def test_without_the_summary_the_carousel_has_no_alt_texts(tmp_path):
-    p = judged(tmp_path, {'approved': [said(1)]}, 'gone.json'); assert p.returncode == 0 and 'no alt texts' in p.stderr and 'alt_text' not in p.stdout
 
 
 def test_the_runbooks_own_selects_feed_the_picker(db, tmp_path):
@@ -91,5 +87,5 @@ def test_the_runbooks_own_selects_feed_the_picker(db, tmp_path):
         got = {r['slug']: r for r in json.loads((tmp_path / 'reels.json').read_text())}; assert got['r1-x']['vo_text'] == SUMMARY['reels'][0]['script'] and got['r1-x']['track'] == 'Orbit' and got['old']['vo_text'] is None
         a = [sys.executable, str(PLAN / 'history.py'), 'assign', *(x for n in names for x in (f'--{n}', str(tmp_path / f'{n}.json'))), '--topics', str(PLAN.parents[1] / 'topics.json'), '--date', '2031-02-04']
         p = subprocess.run(a, capture_output=True, text=True); assert p.returncode == 0, p.stderr + p.stdout[-600:]; day = json.loads(p.stdout)
-        assert [r['kind'] for r in day['reels']] == ['line', 'app', 'line', 'app'] and len({r['topic']['slug'] for r in day['reels']}) == 4 and not day['problems']; assert day['recent']
+        assert [r['kind'] for r in day['reels']] == ['line', 'app', 'line', 'app', 'music', 'music'] and len({r['topic']['slug'] for r in day['reels']}) == 6 and not day['problems']; assert day['recent']
     finally: db.run('truncate public.outreach_reels')

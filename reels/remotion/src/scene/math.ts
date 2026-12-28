@@ -22,13 +22,15 @@ export const rot = (v: V3, axis: Axis, deg: number): V3 => {
 export const polar = (deg: number, r: number, y = 0): V3 => [r * Math.cos(deg * DEG), y, r * Math.sin(deg * DEG)];
 
 // ---- frames: where a group stands (3 rows of 4: turn and size, then place)
-export type Turn = [Axis, number][];
+/** one turn, ['y', 30], or several after each other */
+export type Turn = [Axis, number] | [Axis, number][];
+const turns = (t: Turn = []) => (typeof t[1] === 'number' ? [t] : t) as [Axis, number][];
 export type Frame = { at?: V3; turn?: Turn; size?: number | V3 };
 export type M34 = number[];
 export const ID: M34 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 export const frame = (f: Frame): M34 => {
   const s = typeof f.size === 'number' ? [f.size, f.size, f.size] : f.size ?? [1, 1, 1], at = f.at ?? V0;
-  const col = ([[s[0], 0, 0], [0, s[1], 0], [0, 0, s[2]]] as V3[]).map(c => (f.turn ?? []).reduce((v, [a, d]) => rot(v, a, d), c));
+  const col = ([[s[0], 0, 0], [0, s[1], 0], [0, 0, s[2]]] as V3[]).map(c => turns(f.turn).reduce((v, [a, d]) => rot(v, a, d), c));
   return [0, 1, 2].flatMap(r => [col[0][r], col[1][r], col[2][r], at[r]]); };
 export const mul = (a: M34, b: M34): M34 => [0, 4, 8].flatMap(r => [0, 1, 2, 3].map(c => a[r] * b[c] + a[r + 1] * b[c + 4] + a[r + 2] * b[c + 8] + (c === 3 ? a[r + 3] : 0)));
 export const apply = (m: M34, p: V3): V3 => [0, 4, 8].map(r => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3]) as V3;

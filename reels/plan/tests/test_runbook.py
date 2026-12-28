@@ -1,5 +1,5 @@
 """The bot does exactly what its guides say, so every command, flag, file and name in them has to exist, and the numbers and the
-order have to be Armaan's (27 December 2026): two single images, four reels with a carousel each, posted images, carousels, reels."""
+kinds have to be Armaan's (28 December 2026): four reels with a voice, two with only music, no single images and no carousels."""
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 import pytest
@@ -39,14 +39,14 @@ def test_the_phases_and_files_the_runbook_names_exist():
 
 
 def test_what_a_day_makes():
-    assert re.search(r'\*\*2 single images\*\*', RUNBOOK) and re.search(r'\*\*4 reels\*\*', RUNBOOK) and re.search(r'\*\*4 carousels\*\*', RUNBOOK) and json.loads((REELS / 'config.json').read_text())['daily_reels'] == 4
-    assert 'posts 1 and 2' in IMAGES and '35 to 40 s' in RUNBOOK and 'Jack John' in RUNBOOK and 'Jack John' in KIT
+    c = json.loads((REELS / 'config.json').read_text()); assert '**4 reels**' in RUNBOOK and '**2 music reels**' in RUNBOOK and (c['daily_reels'], c['daily_music_reels']) == (4, 2)
+    assert '35 to 40 s' in RUNBOOK and '15 to 28 s' in RUNBOOK and '15 to 28 s' in KIT and 'Jack John' in RUNBOOK and 'Jack John' in KIT
 
 
-def test_instagram_goes_images_carousels_reels():
-    order = re.search(r'(?i)in this order: \*\*single images, then carousels, then reels\*\*', RUNBOOK); assert order
-    a, b, c = (RUNBOOK.index(h) for h in ('#### 1. The single images', '#### 2. The carousels', '#### 3. The reels')); assert RUNBOOK.index('### Post to Instagram') < a < b < c
-    assert '--kind carousel' in RUNBOOK[b:c] and 'put-photos' in RUNBOOK[b:c] and 'start-photos-sql' in RUNBOOK[b:c] and 'reserve-draft-sql' in RUNBOOK[a:b] and '--cover' in RUNBOOK[c:]
+def test_the_daily_run_makes_no_images_and_no_carousels():
+    for x in ('carousel', 'single image'): assert len(re.findall(x, RUNBOOK)) <= 2, x          # said once that they are gone
+    for x in ('~/work', '~/previews', 'publish.py', 'put-photos', 'reserve-draft-sql', '--kind carousel', 'outreach-render-previews'): assert x not in RUNBOOK, x
+    assert 'carousel' not in KIT and 'slide' not in KIT and 'Not used by the daily run' in IMAGES[:600]
 
 
 GONE = ['Clyde', 'deadpan', 'Reel.tsx', 'lint_reel', 'teach_rules', 'resolve_plan', 'thumb_check', 'thumbnail.jpg', 'recent_by_type', '--skip-topics', 'run.sh', 'r1-orbit-falling', 'TeachReel', 'sync_teach', 'Second Derivative',
@@ -79,7 +79,7 @@ def test_the_kit_guide_lists_what_there_is():
 def test_the_kit_guides_example_is_a_plan_the_checks_know():
     p = json.loads(re.sub(r'\s+//[^\n]*', '', re.search(r'```json\n(\{\n "slug".*?)```', KIT, re.S)[1])); real = json.loads((REELS / 'examples/r1-twisted-tower/plan.json').read_text())
     assert set(p) >= set(real) and set(p) - set(real) <= {'guess', 'app'} and p['vo']['voice'] == 'Jack John'
-    for k in ('shots', 'sounds', 'carousel'): assert p[k] and all(isinstance(x, dict) for x in p[k])
+    for k in ('shots', 'sounds'): assert p[k] and all(isinstance(x, dict) for x in p[k])
 
 
 def test_the_kit_guides_scene_draws():
@@ -97,10 +97,6 @@ def test_the_kit_guides_scene_draws():
     finally: shutil.rmtree(d, ignore_errors=True)
 
 
-def test_the_carousels_wait_for_the_database_change_without_stopping_the_run():
-    assert '2026-12-one-bot.sql' in RUNBOOK and re.search(r'reels only', RUNBOOK) and '.zip' in RUNBOOK
-
-
 def test_the_fact_check_also_asks_whether_a_13_year_old_could_follow():
     step = RUNBOOK[RUNBOOK.index('**Check the facts before paying for the voice.**'):RUNBOOK.index('**An app reel: record it now**')]; assert '13-year-old' in step and 'line by line' in ' '.join(step.split())
 
@@ -111,5 +107,12 @@ def test_the_assignment_is_shown_whole():
 
 
 def test_a_second_run_on_one_day_takes_its_numbers_from_the_assignment():
-    six = RUNBOOK[RUNBOOK.index('### 6. '):RUNBOOK.index('### 7. ')]; assert '`images`' in six and 'second run' in six and '`images`' in RUNBOOK[RUNBOOK.index('#### 1. The single images'):RUNBOOK.index('#### 2. The carousels')]
+    assert 'on a second run the same day what the' in RUNBOOK and '`images`' not in RUNBOOK
     assert 'n from 1 to 4' not in RUNBOOK
+
+
+def test_the_guide_to_music_reels_says_what_the_checks_and_the_clock_do():
+    import script_rules as SR, validate_plan as VP
+    m = names('Music reels'); assert '**{} to {} lines of {} to {} words**'.format(*SR.MUSIC_LINES, *SR.MUSIC_WORDS) in m and '**{} to {} shots**'.format(*VP.MUSIC_SHOTS) in m and 'an even number, {} to {}'.format(*VP.BEATS) in m
+    sys.path.insert(0, str(REELS / 'remotion/tools')); import resolve_reel as RR
+    assert '120 beats' in m and {t['bpm'] for t in RR.TRACKS.values()} == {120} and '{:.0f} to {:.0f} s'.format(*RR.SILENT) in m

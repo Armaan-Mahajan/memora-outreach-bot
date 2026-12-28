@@ -6,7 +6,7 @@
 #   bash reels/plan.sh validate <slug>    script, shots, sounds, scene files, recording steps: is the plan right? (seconds, no network)
 #   bash reels/plan.sh record <slug>      app reels: puts the reel's content into the demo app and records it (waits for prepare)
 #   bash reels/plan.sh voice <slug>       the voice, in one take. Costs credits: only a valid plan gets one, and the same script is
-#                                         voiced once (`voice <slug> again` for a new take)
+#                                         voiced once (`voice <slug> again` for a new take). A music reel has none: go on to check
 #   bash reels/plan.sh check <slug>       puts the reel on the clock, draws a picture every half second and measures them (two minutes);
 #                                         then look at $WORK/check/<slug>/sheet-*.jpg beside lines.txt
 #   bash reels/plan.sh draw               in the background, after each check: draws and puts together the checked reels one after the
@@ -112,7 +112,8 @@ if [ "$PHASE" = validate ]; then stage "validate $ARG"; valid "$ARG"; finished "
 
 # ── voice: one take of the whole script ─────────────────────────────────────────────────────────────────────────────
 if [ "$PHASE" = voice ]; then
-  stage "voice $ARG"; valid "$ARG"; V="$WORK/voice/$ARG"; ASK="$WORK/voice/$ARG.json"; mkdir -p "$WORK/voice"
+  stage "voice $ARG"; valid "$ARG"; [ "$(kind "$ARG")" != music ] || finished "$ARG is a music reel, it has no voice; next: plan.sh check $ARG"
+  V="$WORK/voice/$ARG"; ASK="$WORK/voice/$ARG.json"; mkdir -p "$WORK/voice"
   python3 - "$PLANS/$ARG/plan.json" "$ASK" "$ARG" "$HERE/config.json" <<'EOF'
 import json, sys
 plan, slug, cfg = json.load(open(sys.argv[1])), sys.argv[3], json.load(open(sys.argv[4])); v = plan['vo']; voice = next(x for x in cfg['voices'] if x['name'] == v['voice'])
@@ -131,7 +132,7 @@ if [ "$PHASE" = check ]; then
   bad() { printf '%s\n' "$1" > "$C/error.txt"; echo "$1" | tee -a "$LOG"; fail "$(echo "$1" | grep -m2 -E '^\s+-' | sed 's/^ *- //' || echo "$1" | head -3)"; }
   o=$(validate_plan "$s" 2>&1) || bad "$o"
   if [ "$(kind "$s")" = app ]; then REC=("$WORK/recordings/$s"); [ -f "${REC[0]}/clip.mp4" ] || bad "there is no recording yet: plan.sh record $s"; o=$(python3 "$HERE/capture/check_capture.py" "${REC[0]}" 2>&1) || bad "the recording cannot be used, record it again (plan.sh record $s): $o"; fi
-  [ -f "$WORK/voice/$s/manifest.json" ] || bad "there is no voice yet: plan.sh voice $s"
+  [ "$(kind "$s")" = music ] || [ -f "$WORK/voice/$s/manifest.json" ] || bad "there is no voice yet: plan.sh voice $s"
   o=$(python3 "$RM/tools/resolve_reel.py" "$PLANS/$s" "$WORK/voice/$s" "${REC[@]}" 2>&1) || bad "$(echo "$o" | tail -4)"; echo "$o" | tee -a "$LOG" > "$C/timing.txt"
   remotion_ready || bad "Remotion could not be installed"
   # types: this reel's files and the kit; what is wrong in another reel is that reel's business
@@ -147,7 +148,7 @@ fi
 make_one() { local s=$1 p=$2 d="$WORK/draw/$1"; mkdir -p "$d"
   step() { local label=$1; shift; stage "$s: $label"; retry 2 15 "$s: $label" "$@" || { echo "draw: $label failed: $WHY" > "$WORK/failed-$s.txt"; echo "  NOT MADE $s: $label failed: $WHY" | tee -a "$LOG"; return 1; }; }
   step shots tool 7200 node tools/draw.mjs "$s" "$d" shots && step "joining the shots" tool 1200 node tools/draw.mjs "$s" "$d" join && step words tool 3600 node tools/words.mjs "$s" "$d" film \
-    && step "cover and slides" tool 900 node tools/draw.mjs "$s" "$d" slides && step "cover and slides, words" tool 900 node tools/words.mjs "$s" "$d" slides \
+    && step cover tool 900 node tools/draw.mjs "$s" "$d" cover && step "cover, words" tool 900 node tools/words.mjs "$s" "$d" cover \
     && step sound tool 600 python3 "$HERE/sound/sound.py" "src/reels/$s/resolved.json" "src/reels/$s/vo" "$d/sound.wav" \
     && step "picture and sound together" tool 300 ffmpeg -nostdin -y -loglevel error -i "$d/words.mp4" -i "$d/sound.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$d/reel.mp4" || return 1
   if ! o=$(run_py verify "$s" 2>&1); then echo "draw: $(echo "$o" | sed 's/^ *- //' | tr '\n' ' ')" > "$WORK/failed-$s.txt"; echo "  NOT RIGHT $s: $o" | tee -a "$LOG"; return 1; fi

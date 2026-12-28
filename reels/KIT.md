@@ -5,12 +5,12 @@ One reel is one folder, `~/reels-run/plans/<slug>/`:
 | File | What it is |
 |---|---|
 | `compute.py` | works out every number and shape, asserts each claim, writes `data.json` next to itself |
-| `plan.json` | the script, the shots, the sounds, the cover, the carousel (and the app window) |
+| `plan.json` | the script, the shots, the sounds, the cover (and the app window) |
 | `scene.ts` | how each shot looks: a camera and a `draw` function per shot |
 | `capture.json`, `content/` | app reels only: what is recorded in the demo app, and what the app "makes" there |
 
-**Read both examples before writing your first reel**: `reels/examples/r1-twisted-tower/` (a `line` reel) and
-`reels/examples/r2-falling-astronauts/` (an `app` reel). They pass every check. Learn how they are built, then make something that
+**Read the three examples before writing your first reel**: `reels/examples/r1-twisted-tower/` (a `line` reel),
+`reels/examples/r2-falling-astronauts/` (an `app` reel) and `reels/examples/r5-pendulum-wave/` (a `music` reel). They pass every check. Learn how they are built, then make something that
 looks nothing like them.
 
 Work in this order: find the one surprising thing about the topic, and what the viewer has to *see* to get it. Write the script. Check
@@ -82,21 +82,17 @@ useful the app is. When it flags a line, say the whole thing another way. A syno
   {"play": "ting", "on": "hook", "word": "straight"},
   {"play": "tick", "on": "build", "word": "from", "times": 20, "over": 1.3, "climb": 7}
  ],
- "cover": {"shot": "one", "at": 0.85, "alt": "A white tower made of thin sticks stands in a bay at sunset. One stick glows yellow."},
- "carousel": [
-  {"shot": "tower", "at": 0.6, "title": "Every stick in it is straight", "text": "The tower gets thinner in the middle, but nobody bent anything to build it.", "alt": "The whole tower at sunset, wide at both ends and thin in the middle."},
-  {"shot": "rings", "at": 0.8, "title": "What to remember", "recap": ["Straight sticks can make a curved tower", "Turning a ring makes the middle thinner", "The shape is called a hyperboloid"], "alt": "The model on the desk, with three lines to remember."}
- ]
+ "cover": {"shot": "one", "at": 0.85, "alt": "A white tower made of thin sticks stands in a bay at sunset. One stick glows yellow."}
 }
 ```
-(The comments are for you; the real file has none. It also needs 9 to 15 lines, 8 to 16 shots, 4 or more sounds and 4 to 7 slides.)
+(The comments are for you; the real file has none. It also needs 9 to 15 lines, 8 to 16 shots and 4 or more sounds.)
 
 - **`lines`**: one sentence each. Words in `*stars*` are key words: amber in the captions. One per line, the word that matters.
 - **`shots`**: 8 to 16, in the order they are said, in at least two places. The first starts with line 1. No shot stays for more than 18
   words (about 6 s), and most should be shorter: a line with two ideas in it gets two pictures. The payoff line has a shot of its own.
   The last line has none: the end card comes over the last picture. The cut lands on the beat just before the word, by itself.
 - **`sounds`**: at least 4, made by what is *in the picture* (see "Sounds").
-- `app`: only in app reels (see "App reels").
+- `app`: only in app reels (see "App reels"). A music reel leaves out more (see "Music reels").
 
 `plan.sh validate` checks all of it. When it says a line has a problem, change the line; when it says a shot stays too long, add a picture.
 
@@ -265,18 +261,34 @@ the `word` for something that moves in the picture (a throw, a swing). The music
 | `spring`, `creak`, `ratchet`, `engine`, `zap`, `ticktock`, `heart`, `shutter`, `typing` | what they say |
 | `splash`, `drop` | water |
 
-## The cover and the carousel
-**The cover** (`cover`) is one moment of one shot (`at` 0 to 1 through it, or on a `word`), with the hook on it. It is seen as a small tile in the profile's
+## The cover
+`cover` is one moment of one shot (`at` 0 to 1 through it, or on a `word`), with the hook on it. It is seen as a small tile in the profile's
 grid, so take the simplest, brightest, strangest picture: one thing, close up. `alt` says in one or two plain sentences what the picture shows.
 
-**The carousel** has 4 to 7 slides of your own; the cover comes before them and the sign-up card after them.
-- Each slide is a moment of a shot with a `title` (42 letters at most) and a `text` (one or two full sentences, 150 letters at most). It explains the same thing
-  as the reel to someone who never saw it: read alone, the slides have to make sense.
-- **The picture shows what the slide says.** A title about two rings needs both rings in the picture. Slides are cropped to the middle of the
-  frame (1080 x 1350), and the words cover the bottom third: pick a moment where what matters is in the upper two thirds.
-- The first of your slides (slide 2) should work as a second cover: Instagram shows it to people who scrolled past the first.
-- The last one is the recap people save: `"recap"` with exactly three lines of at most 60 letters, instead of `text`.
-- No two slides show the same moment. Numbers in them are in `data.json` too. Every slide has its own `alt`.
+## Music reels
+A `music` reel has no voice and no sound effects, only its track. People watch it because the picture is satisfying, and they read a few words on the
+way. So choose the picture first: one thing that moves, builds up or falls into a pattern, and **resolves** at the answer. Then write the lines
+around it.
+```json
+{
+ "slug": "r5-pendulum-wave", "kind": "music", "shape": null, "track": "Eclipse",
+ "vo": {"lines": [
+  {"id": "claim", "text": "Nobody is steering these *balls*."},
+  {"id": "waves", "text": "That is enough to make all these *patterns*.", "beats": 8}
+ ]}
+}
+```
+`topic`, `hook`, `payoff`, `terms`, `shots` and `cover` are as in every plan. There is no voice, no tone and no `sounds`.
+- **5 to 9 lines of 3 to 9 words**, the last one included ("To learn more, sign up today."). Full, simple sentences, one idea each: they have
+  to be read in two or three seconds while something moves. Line 1 is the claim and stands there from the first frame. The `payoff` line gives the answer in
+  the second half and shares a key word with line 1. No line names Memora: the mark and the end card do.
+- **The beat is the clock.** All tracks have 120 beats a minute, so a beat is 0.5 s and a bar 2 s. A word comes up every half beat, and a line stands for 4 to
+  6 beats, by its length. `"beats"` (an even number, 4 to 16) gives one more time when the picture needs it. The answer and the end card always open a bar,
+  and the music drops away for the bar before the answer and comes back with it. The whole reel is 15 to 28 s.
+- **5 to 14 shots**, cut on a line or a word like in every reel; `s.said` and `s.on` give the moment a word comes up. Use `s.beat` and `s.T` to let things land *on
+  the beat*: a ball that bounces, a light that goes on, a gear tooth. That is what makes these reels work.
+- The motion should run on through the cuts: work it out from `s.T` (seconds since the reel began), not from `s.t`.
+- The words stand at the top, down to about y 520. Keep the subject below that in every shot.
 
 ## App reels
 ```json

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-What the bot has made, so nothing repeats: today's four reels, and a plan or a caption against everything made before
+What the bot has made, so nothing repeats: today's reels, and a plan or a caption against everything made before
 (REELS-RUNBOOK.md stage 3, stage 5 through "plan.sh validate", and "After review").
 
 This never talks to the database itself. The routine runs the three SELECTs the runbook gives, saves each result (the plain JSON
@@ -14,9 +14,10 @@ rows, or the connector's whole output as it came) and passes the files in:
                   history.py check-caption <caption.txt> <assignment.json>
 
 Rules:
-  - Numbers 1 to 4, or, on a second run the same day, the next ones after everything that day already has ("images": the two images').
-  - Four reels a day: line, app, line, app (Armaan, 27 December 2026). An app reel shows the app at work on its topic; a line reel
-    says one "If you used Memora, you'd know".
+  - Numbers from 1, or, on a second run the same day, from the next one after everything that day already has; at most 9 a day.
+  - Four reels with a voice a day: line, app, line, app (Armaan, 27 December 2026). An app reel shows the app at work on its topic; a
+    line reel says one "If you used Memora, you'd know". Then two with only music (28 December 2026, instead of the images and
+    carousels), on the topics a line reel would take. Those have no story shape.
   - Topics: those marked "reel" in topics.json. Never one either bot posted in the last 90 days (the learning bot, retired in
     December 2026, counts), never one sent in the last 14 days, whatever the verdict; the same goes for a topic's "twins", which
     teach the same thing. Unused ones first, then the longest ago. An app reel prefers the school topics ("prefer": "app"), a line
@@ -31,7 +32,7 @@ Rules:
 """
 import argparse, datetime as dt, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from script_rules import FEATURES, KINDS, SHAPES
+from script_rules import FEATURES, SHAPES
 TRACKS = list(json.load(open(os.path.join(HERE, '..', 'sound', 'tracks', 'tracks.json'))))
 STEERING, FEEDBACK = os.path.join(HERE, '..', 'steering.json'), os.path.join(HERE, '..', 'feedback.md')
 SUBJECTS = ('Math', 'Physics', 'Chemistry')
@@ -136,17 +137,18 @@ def assign(a):
     features, shapes, tracks = line_up('feature', FEATURES, feature_of), line_up('shape', SHAPES, shape_of), line_up('track', TRACKS, lambda r: r.get('track'))
     newest = max(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), default={}); level = 'younger' if newest.get('topic_level') == 'upper' else 'upper'
 
-    # a number is used once a day, for reels, carousels and images alike: a second run counts on from what the day already has
+    # a number is used once a day: a second run counts on from what the day already has, and makes only what there are numbers for
     first = max([int(r.get('reel_no') or 0) for r in reels if day(r.get('run_date')) == today] + [sum(day_in_india(r.get('created_at')) == today for r in drafts)])
     out, problems, done, before = [], [], [], None
-    if first + a.n > LAST_NO: problems.append(f'{a.date} already has {first} posts, and a day has numbers for at most {LAST_NO}: no more reels today')
-    for i in range(1, a.n + 1):
-        kind = KINDS[i % 2]                              # 1 line, 2 app, 3 line, 4 app
+    room = max(0, LAST_NO - first); voiced = min(a.n, room); total = voiced + min(a.music, room - voiced)
+    if not room: problems.append(f'{a.date} already has {first} posts, and a day has numbers for at most {LAST_NO}: no more reels today')
+    for i in range(1, total + 1):
+        kind = 'music' if i > voiced else ('app', 'line')[i % 2]; want = 'line' if kind == 'music' else kind      # 1 line, 2 app, 3 line, 4 app, then music
         r = {'reel_no': first + i, 'kind': kind, 'feature': features[(i // 2 - 1) % len(features)] if kind == 'app' else None, 'slug_prefix': f'r{first + i}-', 'topic': None,
-             'shape': shapes[(i - 1) % len(shapes)], 'shape_alt': shapes[-1], 'track': tracks[(i - 1) % len(tracks)]}
+             'shape': None if kind == 'music' else shapes[(i - 1) % len(shapes)], 'shape_alt': None if kind == 'music' else shapes[-1], 'track': tracks[(i - 1) % len(tracks)]}
         def key(t):
             new, u = up_next(t), used(t); same = t['subject'] == before
-            return (not new, -new.toordinal() if new else 0, same, u.toordinal() if u else 0, t.get('prefer', kind) != kind, done.count(t['subject']), turn.index(t['subject']),
+            return (not new, -new.toordinal() if new else 0, same, u.toordinal() if u else 0, t.get('prefer', want) != want, done.count(t['subject']), turn.index(t['subject']),
                     t.get('level') not in (level, 'both'), t.get('visual') == '2d', place[t['slug']])
         t = min(pool, key=key, default=None)
         if t is None: problems.append(f'reel {first + i} ({kind}): no topic left in topics.json that was not used lately')
@@ -158,7 +160,7 @@ def assign(a):
 
     recent = sorted(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), reverse=True); feedback = feedback_lines()
     tilt = {d: t for d, w in where.items() if (t := {k: v for k, v in w.items() if v != 1})}
-    result = {'date': a.date, 'reels': out, 'images': [first + 1, first + 2], 'problems': problems,
+    result = {'date': a.date, 'reels': out, 'problems': problems,
               'feedback': feedback,                      # read before writing: measured on earlier reels
               'steering': tilt,                          # weights other than 1 behind today's picks
               'recent': [{'run_date': r.get('run_date'), 'topic': r.get('topic'), 'hook': r.get('hook'), 'shape': shape_of(r), 'status': r.get('status')} for r in recent[:RECENT]],      # take another angle than these
@@ -166,7 +168,7 @@ def assign(a):
               '_draft_captions': [{'caption': r.get('caption')} for r in drafts[:60]]}
     json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str); say = lambda s: print(s, file=sys.stderr)
     for r in out:
-        t = r['topic']; say(f'  reel {r["reel_no"]}: {r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"]}, {r["track"]}' + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
+        t = r['topic']; say(f'  reel {r["reel_no"]}: {r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"] or "no voice"}, {r["track"]}' + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
     if tilt: say('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items()))
     if feedback: say(f'  feedback.md: {len(feedback)} line(s) in "feedback": read them before you write')
     for p in problems: say('  PROBLEM: ' + p)
@@ -207,7 +209,7 @@ def check_caption(a):
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('assign'); [a.add_argument(f'--{x}') for x in ('reels', 'teaching', 'drafts')]; a.add_argument('--topics', required=True); a.add_argument('--date', required=True)
-    a.add_argument('--n', type=int, default=4); a.add_argument('--steering', default=STEERING)
+    a.add_argument('--n', type=int, default=4); a.add_argument('--music', type=int, default=2); a.add_argument('--steering', default=STEERING)
     c = sub.add_parser('check-plan'); c.add_argument('plan_dir'); c.add_argument('assignment')
     k = sub.add_parser('check-caption'); k.add_argument('caption_file'); k.add_argument('assignment')
     a = ap.parse_args(); return {'assign': assign, 'check-plan': check_plan, 'check-caption': check_caption}[a.cmd](a)

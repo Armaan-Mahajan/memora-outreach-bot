@@ -1,4 +1,4 @@
-"""history.py: four reels a day (line, app, line, app) from one topic list and one history, the learning bot's posts included."""
+"""history.py: four voiced reels a day (line, app, line, app) and two with music only, from one topic list and one history, the learning bot's posts included."""
 import datetime as dt, json, subprocess, sys
 from pathlib import Path
 import pytest
@@ -19,13 +19,13 @@ LIST = [T('orbits', twins=['cannon']), T('levers', level='younger'), T('slope', 
 USED = lambda topic, day, status='approved', **more: {'run_date': day, 'topic': topic, 'status': status, **more}
 
 
-def run(tmp, reels=(), teaching=(), drafts=(), topics=LIST, date=DAY, n=None, steering=None, code=0):
+def run(tmp, reels=(), teaching=(), drafts=(), topics=LIST, date=DAY, n=None, music=0, steering=None, code=0):
     f = {}
     for name, rows in (('reels', reels), ('teaching', teaching), ('drafts', drafts)): f[name] = tmp / f'{name}.json'; f[name].write_text(rows if isinstance(rows, str) else json.dumps(list(rows)))
     (tmp / 'topics.json').write_text(json.dumps({'topics': topics})); extra = []
     if steering: (tmp / 'steering.json').write_text(json.dumps({'weights': steering})); extra = ['--steering', str(tmp / 'steering.json')]
     p = subprocess.run([sys.executable, str(TOOL), 'assign', '--reels', str(f['reels']), '--teaching', str(f['teaching']), '--drafts', str(f['drafts']), '--topics', str(tmp / 'topics.json'), '--date', date,
-                        *(['--n', str(n)] if n else []), *extra], capture_output=True, text=True)
+                        *(['--n', str(n)] if n else []), *([] if music is None else ['--music', str(music)]), *extra], capture_output=True, text=True)
     assert p.returncode == code, p.stderr
     return json.loads(p.stdout)
 
@@ -43,15 +43,25 @@ def test_a_day_is_four_reels_the_two_kinds_in_turn(tmp_path):
 
 def test_a_second_run_on_one_day_numbers_its_posts_after_the_first(tmp_path):
     """a number is used once a day: the same one again would write over the earlier reel, and Instagram's list would refuse the post"""
-    numbers = lambda **k: (lambda a: ([r['reel_no'] for r in a['reels']], [r['slug_prefix'] for r in a['reels']], [r['kind'] for r in a['reels']], a['images']))(run(tmp_path, **k)); kinds = ['line', 'app', 'line', 'app']
+    numbers = lambda **k: (lambda a: ([r['reel_no'] for r in a['reels']], [r['slug_prefix'] for r in a['reels']], [r['kind'] for r in a['reels']]))(run(tmp_path, **k)); kinds = ['line', 'app', 'line', 'app']
     draft = lambda at: {'topic': None, 'caption': 'x', 'created_at': at}; midday = f'{DAY}T03:00:00+00:00'; early = f'{dt.date.fromisoformat(DAY) - dt.timedelta(1)} 19:00:00.5+00'; before = f'{dt.date.fromisoformat(DAY) - dt.timedelta(1)}T18:00:00+00:00'
-    assert numbers(reels=[USED('gone', '2027-01-01', reel_no=4)], drafts=[draft(before)] * 5) == ([1, 2, 3, 4], ['r1-', 'r2-', 'r3-', 'r4-'], kinds, [1, 2])
+    assert numbers(reels=[USED('gone', '2027-01-01', reel_no=4)], drafts=[draft(before)] * 5) == ([1, 2, 3, 4], ['r1-', 'r2-', 'r3-', 'r4-'], kinds)
     assert numbers(reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)])[0] == [3, 4, 5, 6]
-    assert numbers(reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)], drafts=[draft(midday)] * 4 + [draft(early)]) == ([6, 7, 8, 9], ['r6-', 'r7-', 'r8-', 'r9-'], kinds, [6, 7])       # 19:00 UTC is the next day in India
+    assert numbers(reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)], drafts=[draft(midday)] * 4 + [draft(early)]) == ([6, 7, 8, 9], ['r6-', 'r7-', 'r8-', 'r9-'], kinds)       # 19:00 UTC is the next day in India
 
 
-def test_a_third_run_on_one_day_says_there_are_no_numbers_left(tmp_path):
-    a = run(tmp_path, reels=[USED(f't{n}', DAY, 'sent', reel_no=n) for n in range(1, 9)], code=1); assert any('at most 9' in p for p in a['problems'])
+def test_a_day_also_has_two_reels_with_only_music(tmp_path):
+    """Armaan, 28 December 2026: instead of the images and the carousels"""
+    a = run(tmp_path, music=None); m = a['reels'][4:]; assert [r['kind'] for r in a['reels']] == ['line', 'app', 'line', 'app', 'music', 'music'] and [r['slug_prefix'] for r in m] == ['r5-', 'r6-'] and 'images' not in a
+    assert all(r['shape'] is None and r['shape_alt'] is None and r['feature'] is None and r['track'] in TRACKS and r['topic'] for r in m) and len(set(slugs(a))) == 6 and all(next(t for t in LIST if t['slug'] == r['topic']['slug'])['prefer'] == 'line' for r in m[:1])
+    code, out = check(tmp_path, a, plan_for(m[0])); assert code == 0, out
+    code, out = check(tmp_path, a, plan_for(m[0], shape='puzzle')); assert code == 1 and 'shape' in out
+
+
+def test_a_later_run_makes_what_the_day_has_numbers_for(tmp_path):
+    kinds = lambda k, **m: [r['kind'] for r in run(tmp_path, reels=[USED(f't{n}', DAY, 'sent', reel_no=n) for n in range(1, k + 1)], music=None, **m)['reels']]
+    assert kinds(3) == ['line', 'app', 'line', 'app', 'music', 'music'] and kinds(4) == ['line', 'app', 'line', 'app', 'music'] and kinds(6) == ['line', 'app', 'line'] and kinds(9, code=1) == []
+    a = run(tmp_path, reels=[USED(f't{n}', DAY, 'sent', reel_no=n) for n in range(1, 10)], code=1); assert any('at most 9' in p for p in a['problems'])
 
 
 def test_each_reel_has_its_own_shape_and_music(tmp_path):

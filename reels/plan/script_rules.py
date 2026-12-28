@@ -10,12 +10,13 @@ script_problems(plan, data) -> list of problems (empty = fine):
   - Memora comes up once: an app reel has one line about the app that stops at what it makes, a line reel says "If you used Memora, you'd know that ..."
   - the last line is always "To learn more, sign up today."
   - every number said is in data.json, where compute.py checked it: "ninety percent" = 90% = 0.9, "a third" = 1/3 = 0.333
+  - a music reel has no voice: 5 to 9 short lines that stand on the screen, 3 to 9 words each, a claim, an answer, no Memora line
   - the story shape's one sign: a puzzle asks its question early, a wrong guess says the guess in the first half
 """
 import re
 from voice_lint import sentences, untag
 
-KINDS = ('app', 'line')                         # a window with Memora at work, or the line "If you used Memora, ..."
+KINDS = ('app', 'line', 'music')                # a window with Memora at work, the line "If you used Memora, ...", or no voice at all
 FEATURES = ('course', 'quiz', 'flashcards')     # what the app makes in an app reel
 SHAPES = ['puzzle', 'build-up', 'wrong-guess', 'picture-first', 'backwards']
 LINES, WORDS, CLAIM, LONGEST, AVERAGE = (9, 15), (102, 116), 13, 20, (7, 14)     # Jack John says 3.2 words a second, with 0.3 s between two lines
@@ -23,6 +24,8 @@ MADE = {'course': r'(?<!of )\bcourses?\b', 'quiz': r'\bquiz(?:zes)?\b', 'flashca
 YOU = "If you used Memora, you'd know that"     # said and shown as it is; the same words in remotion/src/words/text.ts
 FACT = 4                                        # words after it, at least: a real piece of the answer
 END = 'To learn more, sign up today.'
+
+MUSIC_LINES, MUSIC_WORDS = (5, 9), (3, 9)       # a music reel's lines, the last one included · words in each
 
 STOP = set("""about above after again against also because been before being below between both came come could does doing
 down during each even every from further have having here into itself just like made make many more most much must never only
@@ -202,11 +205,17 @@ def script_problems(plan, data):
         if not (isinstance(k, str) and re.fullmatch(r'[a-z][a-z0-9_-]*', k)): p.append(f'vo.lines[{i}]: an "id" in lower case is required: shots, sounds and terms hang on it')
     if len(pos) < len(ids): p.append('two lines have the same id')
     if p or not T: return p or ['vo.lines: the script is missing']
-    if not LINES[0] <= len(T) <= LINES[1]: p.append(f'{len(T)} lines, {LINES[0]} to {LINES[1]} fit the time')
+    music = kind == 'music'; count = MUSIC_LINES if music else LINES
+    if not count[0] <= len(T) <= count[1]: p.append(f'{len(T)} lines, {count[0]} to {count[1]} fit the time')
     n = sum(len(t.split()) for t in T)
-    if n < WORDS[0]: p.append(f'{n} words, at least {WORDS[0]}: the reel would be too short')
-    if n > WORDS[1]: p.append(f'{n} words, at most {WORDS[1]}: the reel would be too long')
-    p += sentence_problems(list(zip(ids, T))[:-1])
+    if music:
+        for k, t in list(zip(ids, T))[:-1]:
+            c = len(t.split())
+            if not MUSIC_WORDS[0] <= c <= MUSIC_WORDS[1]: p.append(f'line "{k}": {c} words, {MUSIC_WORDS[0]} to {MUSIC_WORDS[1]} can be read while the picture moves')
+            if m := ECHO.search(t): p.append(f'line "{k}": "{m[1]}" is an echo: nobody talks like that, say it as one full sentence')
+    elif n < WORDS[0]: p.append(f'{n} words, at least {WORDS[0]}: the reel would be too short')
+    if not music and n > WORDS[1]: p.append(f'{n} words, at most {WORDS[1]}: the reel would be too long')
+    if not music: p += sentence_problems(list(zip(ids, T))[:-1])
     # the claim and its answer
     if '?' in T[0]: p.append('line 1 is a claim said over the first picture, never a question')
     if len(T[0].split()) > CLAIM: p.append(f'line 1 has {len(T[0].split())} words, {CLAIM} at most: it is read and heard in the first seconds')
@@ -244,7 +253,7 @@ def script_problems(plan, data):
             for i, x in enumerate(T):
                 if ids[i] != k and any(re.search(r, x.lower()) for r in (*MADE.values(), r'\blessons?\b')): p.append(f'line "{ids[i]}" is about what the app made: after "{k}" the voice goes back to the topic')
     for i, t in enumerate(T):
-        if 'memora' in t.lower() and ids[i] not in over and not (kind == 'line' and i in you): p.append(f'line "{ids[i]}" names Memora: only the {"line over the app window" if kind == "app" else "one line"} does')
+        if 'memora' in t.lower() and ids[i] not in over and not (kind == 'line' and i in you): p.append(f'line "{ids[i]}" names Memora: {"in a music reel only the end card does" if music else "only the line over the app window does" if kind == "app" else "only the one line does"}')
         if END.rstrip('.').lower() in t.lower() and i < len(T) - 1: p.append(f'line "{ids[i]}": "{END}" comes only at the end')
         p += never_problems(t, f'line "{ids[i]}"')
         if re.search(ADDRESS, t, re.I): p.append(f'line "{ids[i]}" reads out the address: it is on the screen the whole time, the voice never says it')
@@ -253,6 +262,7 @@ def script_problems(plan, data):
     for k, t in zip(ids, T): p += unknown_numbers(t, data, f'line "{k}"')
     # the story shape
     shape = plan.get('shape')
+    if music: return p + (['shape: a music reel has none (null)'] if shape else [])
     if shape not in SHAPES: p.append(f'shape must be one of {", ".join(SHAPES)} (today\'s assignment names it)')
     if shape == 'puzzle' and not any('?' in t for t in T[1:4]): p.append('shape puzzle: line 2, 3 or 4 asks the question the pictures then answer (it ends with "?")')
     if shape == 'wrong-guess' and not (plan.get('guess') in pos and 0 < pos[plan['guess']] < len(T) / 2): p.append('shape wrong-guess: plan.guess names the line in the first half that says what most people would guess')

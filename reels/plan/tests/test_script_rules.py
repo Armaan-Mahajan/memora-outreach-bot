@@ -16,6 +16,8 @@ LINES = {'claim': 'This skyscraper is built to move in the wind.',
          'end': END}
 DATA = {'top_sway_m': 1.0, 'ball_in_cars': 400}
 APP = {**LINES, 'you': 'Ask Memora about it, and it makes you a set of flashcards.'}
+MUSIC = {'claim': 'This tower is built to *sway*.', 'wind': 'The wind pushes its top a whole meter.', 'ball': 'So a giant steel ball hangs inside.',
+         'stay': 'The tower moves, but the ball stays behind.', 'answer': 'Its pull brings the whole tower back.', 'end': END}
 OLD = ['Every stick in this curvy tower is dead straight.', "They start upright, between two rings. So where's the waist from?", 'Twist the top ring. The middle pulls in. Nobody bent a stick.',
        'Look down from above. Each stick cuts across the circle.', "Its middle is the closest bit to the centre. That's the waist.", 'Lean a second set the other way. Same curve, same waist.']
 
@@ -23,6 +25,7 @@ OLD = ['Every stick in this curvy tower is dead straight.', "They start upright,
 def plan(lines=None, kind='line', **kw):
     lines = LINES if lines is None else lines
     p = {'kind': kind, 'shape': 'build-up', 'payoff': 'answer', 'terms': {}, 'vo': {'voice': 'Jack John', 'lines': [{'id': k, 'text': t} for k, t in lines.items()]}, **kw}
+    if kind == 'music': p['shape'] = None; del p['vo']['voice']
     if kind == 'app' and 'app' not in p: p['app'] = {'on': 'you'}
     return copy.deepcopy(p)
 
@@ -33,6 +36,7 @@ def said(problems, *words): return any(all(w in x for w in words) for x in probl
 def test_plain_scripts_pass():
     assert script_problems(plan(), DATA) == []
     assert script_problems(plan(APP, 'app'), DATA) == []
+    assert script_problems(plan(MUSIC, 'music'), DATA) == []
 
 
 def test_the_test_reels_old_script_fails_on_echo_and_clipped_sentences():
@@ -148,3 +152,15 @@ def test_the_voice_never_pushes_counts_people_or_reads_the_address(line, word):
 
 def test_millions_of_years_are_fine():
     assert not said(script_problems(plan({**LINES, 'weigh': 'It took thousands of years to build it.'}), DATA), 'people')
+
+
+# ── a reel without a voice: a few short lines on the screen (Armaan, 28 December 2026) ──
+@pytest.mark.parametrize('change, words', [({'ball': 'So a giant steel ball hangs inside the tower near its top.'}, ('"ball"', '12 words', '3 to 9')), ({'ball': 'A ball.'}, ('"ball"', '2 words')), ({'claim': 'Why does this tower sway?'}, ('line 1', 'question')),
+                                           ({'answer': 'Its pull brings it all back again.'}, ('payoff', 'line 1')), ({'ball': 'Memora shows a giant steel ball.'}, ('"ball"', 'Memora')), ({'ball': 'So nine giant steel balls hang inside.'}, ('"ball"', '9', 'data.json')),
+                                           ({'ball': 'A gyroscopic stabilizer hangs inside.'}, ('"ball"', 'long word')), ({'end': 'Follow for more.'}, ('last line', END)), ({'ball': 'Same ball, same tower.'}, ('"ball"', 'echo'))])
+def test_the_text_of_a_music_reel(change, words): assert said(script_problems(plan({**MUSIC, **change}, 'music'), DATA), *words), script_problems(plan({**MUSIC, **change}, 'music'), DATA)
+
+
+def test_a_music_reel_is_short_and_has_no_shape():
+    p = script_problems(plan({**{k: MUSIC[k] for k in ('claim', 'answer')}, 'end': END}, 'music'), DATA); assert said(p, '3 lines', '5 to 9')
+    assert said(script_problems({**plan(MUSIC, 'music'), 'shape': 'puzzle'}, DATA), 'shape', 'music')

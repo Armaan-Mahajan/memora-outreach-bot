@@ -3,4 +3,5 @@ export * from './types.ts';
 export * from './math.ts';
 export * from './cam.ts';
 export * from './props.ts';
+export * from './people.ts';
 export { COLORS, color, skin } from './look.ts';

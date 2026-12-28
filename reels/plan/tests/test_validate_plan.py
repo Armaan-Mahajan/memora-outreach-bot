@@ -3,20 +3,20 @@ import copy, json, os, subprocess, sys
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..'), HERE]
 from validate_plan import plan_problems, PLACES, main
-from test_script_rules import LINES, APP, DATA, said
+from test_script_rules import LINES, APP, MUSIC, DATA, said
 CFG = json.load(open(os.path.join(HERE, '..', '..', 'config.json')))
 SLUG = 'r1-sway-ball'
 CAPTURE = {'name': SLUG, 'start_url': '/flashcards', 'steps': [{'do': 'type', 'text': 'tuned mass dampers'}, {'do': 'click', 'target': {'css': 'button'}, 'as': 'generate'}, {'do': 'wait', 'for': {'text': 'Ready'}, 'mark': 'results_open'}, {'do': 'pause', 'ms': 900}]}
 
 
 def full(kind='line', **kw):
-    lines = LINES if kind == 'line' else APP; ids = list(lines)
+    lines = {'line': LINES, 'app': APP, 'music': MUSIC}[kind]; ids = list(lines)
     p = {'slug': SLUG, 'kind': kind, 'shape': 'build-up', 'track': 'Orbit', 'topic': {'slug': 'tuned-damper', 'topic': 'Tuned mass dampers', 'subject': 'Physics', 'level': 'upper'}, 'hook': 'Built to *sway*', 'payoff': 'answer', 'terms': {},
          'vo': {'voice': 'Jack John', 'tone': 'curious', 'lines': [{'id': k, 'text': t} for k, t in lines.items()]},
          'shots': [{'id': f's{i}', 'on': k, 'place': 'city' if i % 2 else 'hall'} for i, k in enumerate(ids[:-1])],
          'sounds': [{'play': 'gust', 'on': 'claim', 'word': 'wind'}, {'play': 'creak', 'shot': 's1', 'after': .3}, {'play': 'thud', 'on': 'ball'}, {'play': 'swish', 'on': 'pull', 'word': 'swings'}],
-         'cover': {'shot': 's0', 'at': .6, 'alt': 'A tall glass tower at dusk, leaning a little to one side in the wind.'}, 'carousel': [{'shot': k, 'at': .5, 'title': t, 'text': 'The top of the tower moves a little when a strong wind pushes against it.', 'alt': f'The tower with the steel ball inside it: {t}.'} for k, t in (('s1', 'The top of it'), ('s2', 'A heavy steel ball'), ('s5', 'The way back'))]
-         + [{'shot': 's8', 'at': .8, 'title': 'What to remember', 'recap': ['A tall tower moves in the wind', 'A heavy ball inside it stays behind', 'Its pull brings the tower back'], 'alt': 'The tower at night with the ball lit up inside it, and three lines to remember.'}]}
+         'cover': {'shot': 's0', 'at': .6, 'alt': 'A tall glass tower at dusk, leaning a little to one side in the wind.'}}
+    if kind == 'music': p['shape'] = None; p['vo'] = {'lines': p['vo']['lines']}; del p['sounds']
     if kind == 'app': p['app'] = {'feature': 'flashcards', 'on': 'you', 'from': 'click:generate-0.4', 'to': 'results_open+2'}
     p.update(kw); return copy.deepcopy(p)
 
@@ -31,7 +31,7 @@ def folder(tmp, p, data=DATA, capture=CAPTURE):
 def check(tmp, p, **k): return plan_problems(p, str(folder(tmp, p, **k)), CFG)
 
 
-@pytest.mark.parametrize('kind', ['line', 'app'])
+@pytest.mark.parametrize('kind', ['line', 'app', 'music'])
 def test_good_plans_pass(tmp_path, kind, capsys):
     assert check(tmp_path, full(kind)) == []; main([str(tmp_path / SLUG), os.path.join(HERE, '..', '..', 'config.json')]); assert 'plan ok' in capsys.readouterr().out
 
@@ -107,20 +107,20 @@ def test_the_command(tmp_path):
     assert r.returncode == 1 and 'PLAN INVALID' in r.stdout and 'Thunder' in r.stdout
 
 
-def slides(i=None, **change):
-    c = full()['carousel']
-    if i is None: return {'carousel': change['carousel']}
-    c[i] = {k: v for k, v in {**c[i], **change}.items() if v is not None}; return {'carousel': c}
+def test_the_cover_says_what_it_shows(tmp_path): assert said(check(tmp_path, full(cover={'shot': 's0', 'at': .6})), 'cover', 'alt')
 
 
-LONG = 'A sentence about the tower that goes on. ' * 4
-@pytest.mark.parametrize('change,words', [({'carousel': full()['carousel'][1:]}, ['3 slides', '4 to 7']), ({'carousel': full()['carousel'][:1] * 5 + full()['carousel']}, ['9 slides', '4 to 7']), ({'carousel': None}, ['carousel', '4 to 7']), (slides(0, shot='s99'), ['slide 1', 's99']), (slides(1, at=3), ['slide 2', '0 to 1']),
-                                          (slides(1, at=None, word='banana'), ['slide 2', 'banana']), (slides(0, title='x' * 43), ['slide 1', '43', '42']), (slides(0, title=None), ['slide 1', 'title']), (slides(2, text=LONG), ['slide 3', '150']), (slides(2, text=None), ['slide 3', 'text']), (slides(2, text='Moves a lot'), ['slide 3', 'sentence']),
-                                          (slides(0, alt=None), ['slide 1', 'alt']), (slides(0, alt='A tower'), ['slide 1', 'alt']), ({'cover': {'shot': 's0', 'at': .6}}, ['cover', 'alt']), (slides(3, recap=None, text='A tall tower moves in the wind.'), ['last slide', 'recap']), (slides(3, recap=['One thing', 'Two']), ['recap', '3 short lines']),
-                                          (slides(3, recap=['A' * 70, 'b', 'c']), ['recap', '60']), (slides(0, recap=['a', 'b', 'c'], text=None), ['slide 1', 'recap']), (slides(0, text='It weighs as much as nine hundred cars.'), ['slide 1', '900', 'data.json']), (slides(0, text='Hurry, because this tower moves in the wind.'), ['slide 1', 'pressure']),
-                                          (slides(0, text="It's not just a tower, it moves in the wind."), ['slide 1', 'contrast']), (slides(0, tilte='x'), ['slide 1', 'tilte'])])
-def test_the_carousel(tmp_path, change, words): assert said(check(tmp_path, full(**change)), *words), check(tmp_path, full(**change))
+def test_there_is_no_carousel_any_more(tmp_path):
+    """Armaan, 28 December 2026: everything goes into reels"""
+    assert said(check(tmp_path, full(carousel=[{'shot': 's0', 'title': 'x'}])), 'carousel', 'reels only')
 
 
-def test_two_slides_do_not_show_the_same_moment(tmp_path):
-    assert said(check(tmp_path, full(**slides(1, shot='s1'))), 'slides 1 and 2', 'same picture'); assert said(check(tmp_path, full(**slides(1, shot='s0', at=.6))), 'cover', 'slide 2', 'same picture')
+def test_a_music_reel_has_no_voice_and_no_sounds(tmp_path):
+    p = full('music'); p['vo'] |= {'voice': 'Jack John', 'tone': 'curious'}; assert said(check(tmp_path, p), 'vo.voice', 'music'); assert said(check(tmp_path, full('music', sounds=[{'play': 'thud', 'on': 'ball'}])), 'sounds', 'music')
+    p = full('music'); p['shots'] = p['shots'][:3]; assert said(check(tmp_path, p), '3 shots', '5 to 14')
+
+
+@pytest.mark.parametrize('beats, right', [(4, True), (8, True), (5, False), (2, False), (40, False), ('8', False)])
+def test_a_line_of_a_music_reel_can_stay_longer(tmp_path, beats, right):
+    p = full('music'); p['vo']['lines'][1]['beats'] = beats; q = check(tmp_path, p); assert (q == []) if right else said(q, '"wind"', 'beats')
+    p = full(); p['vo']['lines'][1]['beats'] = 8; assert said(check(tmp_path, p), 'beats', 'music')

@@ -2,10 +2,10 @@
 """run.py COMMAND WORK …: what plan.sh does with the files of a run.
   print WORK SLUG       everything the finished reel is made from, in one short print: the same print, nothing to make again
   sheet WORK SLUG       check/<slug>/sheet-1.jpg … and lines.txt: what to look at before the drawing starts
-  verify WORK SLUG      is the finished reel what Instagram and YouTube take? size, length, sound, cover, slides
+  verify WORK SLUG      is the finished reel what Instagram and YouTube take? size, length, sound, cover
   deliver WORK DATE     out/deliver/, a sheet of each finished reel in out/, and out/summary.json
   status WORK           where every phase and every reel stands"""
-import hashlib, json, os, re, shutil, subprocess, sys, time, zipfile
+import hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 REELS = Path(__file__).resolve().parents[1]; RM = REELS / 'remotion'; sys.path.insert(0, str(REELS / 'plan'))
 from tone import tone_of
@@ -61,15 +61,12 @@ def verify(work, slug):
     if not -16 <= loud <= -13: p.append(f'it is {loud:.1f} LUFS loud, about -14 is right')
     if peak > -.5: p.append(f'the sound clips (peak {peak:.1f} dB)')
     if 'black_start' in e: p.append('the picture is black for a second or more')
-    for g, size in [(d / 'cover.jpg', (1080, 1920)), *((g, (1080, 1350)) for g in sorted((d / 'carousel').glob('*.jpg')))]:
-        if not g.exists(): p.append(f'{g.name} is missing'); continue
-        if Image.open(g).size != size or g.stat().st_size >= 8 * MB: p.append(f'{g.name} is {Image.open(g).size} and {g.stat().st_size / MB:.1f} MB, not {size} under 8 MB')
-    n = len(list((d / 'carousel').glob('*.jpg'))); want = len(R['slides']) + 2 if R['slides'] else 0
-    if n != want: p.append(f'the carousel has {n} slides, not {want}')
+    g = d / 'cover.jpg'; size = (1080, 1920)
+    if not g.exists(): p.append('cover.jpg is missing')
+    elif Image.open(g).size != size or g.stat().st_size >= 8 * MB: p.append(f'cover.jpg is {Image.open(g).size} and {g.stat().st_size / MB:.1f} MB, not {size} under 8 MB')
     return p
 
 
-CLOSER = 'The Memora logo with the words To learn more, sign up today, and the address the-memora.com.'
 plain = lambda t: re.sub(r'\s+', ' ', re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', t.replace('*', ''))).strip()      # what was said, without its marks
 
 
@@ -78,7 +75,7 @@ def timeline(p, R):
     r2 = lambda x: round(x, 2); parts = [{'id': s['id'], 'place': s['place'], 'from': r2(s['at']), 'to': r2(s['end'])} for s in R['shots']]
     if R.get('app'): parts.append({'id': 'app window', 'from': r2(R['app']['at']), 'to': r2(R['app']['end'])})
     parts.append({'id': 'end card', 'from': r2(R['end_card']), 'to': r2(R['dur'])})
-    return {'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p['shape'], 'track': p['track'], 'tone': tone_of(p['vo']), 'seconds': round(R['dur'], 1),
+    return {'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p.get('shape'), 'track': p['track'], 'tone': tone_of(p['vo']) if p['vo'].get('voice') else None, 'seconds': round(R['dur'], 1),
             'lines': [{'id': l['id'], 'at': r2(l['at']), 'dur': r2(l['dur']), 'text': plain(l['text'])} for l in R['lines']], 'scenes': parts}
 
 
@@ -90,14 +87,11 @@ def deliver(work, date):
         if text(d / 'made.txt') != print_of(slug): dropped[slug] = why or 'not drawn'; print(f'  DROPPED {slug}: {dropped[slug]}'); continue
         bad = verify(work, slug)
         if bad: dropped[slug] = '; '.join(bad); print(f'  DROPPED {slug}: {dropped[slug]}'); continue
-        R = read(RM / 'src/reels' / slug / 'resolved.json'); n = number(slug, i); name = f'{date}-reel {n}'; files = {'reel': f'{name}.mp4', 'cover': f'{name}-cover.jpg'}; shutil.copy(d / 'reel.mp4', to / files['reel']); shutil.copy(d / 'cover.jpg', to / files['cover']); slides = sorted((d / 'carousel').glob('*.jpg'))
-        if slides:
-            files |= {'carousel': f'{name}-carousel.zip', 'carousel_sheet': f'{name}-carousel.jpg'}; grid(slides, min(5, len(slides)), 324, 405, to / files['carousel_sheet'])
-            with zipfile.ZipFile(to / files['carousel'], 'w', zipfile.ZIP_STORED) as z: [z.write(s, s.name) for s in slides]
+        R = read(RM / 'src/reels' / slug / 'resolved.json'); n = number(slug, i); name = f'{date}-reel {n}'; files = {'reel': f'{name}.mp4', 'cover': f'{name}-cover.jpg'}; shutil.copy(d / 'reel.mp4', to / files['reel']); shutil.copy(d / 'cover.jpg', to / files['cover']);
         frames = out / 'frames'; frames.mkdir(); subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-i', str(d / 'reel.mp4'), '-vf', f'fps=12/{R["dur"]:.3f},scale=270:-2', '-frames:v', '12', str(frames / '%02d.jpg')]); grid(sorted(frames.glob('*.jpg')), 6, 270, 480, out / f'{slug}-sheet.jpg'); shutil.rmtree(frames)
-        rows.append({'n': n, 'reel': slug, 'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p['shape'], 'track': p['track'], 'topic': p['topic'], 'hook': p['hook'].replace('*', ''), 'voice': p['vo']['voice'], 'tone': p['vo'].get('tone'), 'seconds': round(R['dur'], 1), 'words': sum(len(l['words']) for l in R['lines']), 'shots': len(R['shots']), 'files': files, 'ok': True,
-                     'script': ' '.join(plain(l['text']) for l in p['vo']['lines']), 'alt_text': [x['alt'] for x in (p['cover'], *p['carousel'])] + [CLOSER] if slides else [], 'timeline': timeline(p, R)})
-        print(f'  {files["reel"]}  {R["dur"]:.1f} s, {(to / files["reel"]).stat().st_size / MB:.0f} MB  ({slug}{", with a carousel of " + str(len(slides)) if slides else ""})')
+        rows.append({'n': n, 'reel': slug, 'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p.get('shape'), 'track': p['track'], 'topic': p['topic'], 'hook': p['hook'].replace('*', ''), 'voice': p['vo'].get('voice'), 'tone': p['vo'].get('tone'), 'seconds': round(R['dur'], 1), 'words': sum(len(l['words']) for l in R['lines']), 'shots': len(R['shots']), 'files': files, 'ok': True,
+                     'script': ' '.join(plain(l['text']) for l in p['vo']['lines']), 'timeline': timeline(p, R)})
+        print(f'  {files["reel"]}  {R["dur"]:.1f} s, {(to / files["reel"]).stat().st_size / MB:.0f} MB  ({slug})')
     retries = text(work / 'retries.txt').splitlines(); (out / 'summary.json').write_text(json.dumps({'date': date, 'hardware': text(work / 'hardware.txt'), 'retries': retries, 'reels': sorted(rows, key=lambda r: r['n']), 'dropped': dropped}, indent=1, ensure_ascii=False)); return rows
 
 

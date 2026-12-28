@@ -106,11 +106,10 @@ def test_runbook_posts_to_instagram_after_the_verdict():
     doc = open(RUNBOOK, encoding='utf-8').read()
     assert doc.index('reel_sql.py verdict') < doc.index('### Post to Instagram') < doc.index('## Hard limits')
     s = section(doc, 'Post to Instagram')
-    assert s.index('get_publishable_keys') < s.index('$G reserve-draft-sql') and all(x in s for x in ('$G status-sql S', '$G delete S', '$G publish-sql S', '$G fail-sql S', '$G leftovers-sql'))
-    reels, carousels = part('#### 3. The reels', '**Last:**'), part('#### 2. The carousels', '#### 3. The reels')
-    for p, order in ((reels, ['$G reserve-sql --bot outreach', '$G put S', '$G start-sql S', 'wait', 'delete', 'publish']), (carousels, ['$G reserve-sql --bot outreach --kind carousel', '$G put-photos S', '$G start-photos-sql S', 'wait', 'delete', 'publish'])):
-        pos = [p.index(x) for x in order]; assert pos == sorted(pos), dict(zip(order, pos))
-    assert '-cover.jpg' in reels and '$H/ig-<n>.txt' in reels and '$H/ig-<n>-carousel.txt' in carousels
+    assert s.index('get_publishable_keys') < s.index('$G reserve-sql') and all(x in s for x in ('$G status-sql S', '$G delete S', '$G publish-sql S', '$G fail-sql S', '$G leftovers-sql'))
+    reels = part('**The steps for each reel**', '**Last:**'); order = ['$G reserve-sql --bot outreach', '$G put S', '$G start-sql S', 'wait', 'delete', 'publish']
+    pos = [reels.index(x) for x in order]; assert pos == sorted(pos), dict(zip(order, pos))
+    assert '-cover.jpg' in reels and '$H/ig-<n>.txt' in reels
     assert 'Posted to Instagram' in s and 'Instagram failed' in s and 'check the profile' in s
     assert 'comments_off' in s and 'comments still on' in s.lower()
     assert re.search(r'delete S[^\n]*\*\*always\*\*', s, re.I)
@@ -119,10 +118,10 @@ def test_runbook_posts_to_instagram_after_the_verdict():
 def test_runbook_hard_limits_allow_instagram_posting():
     s = section(open(RUNBOOK, encoding='utf-8').read(), 'Hard limits')
     assert 'ig_post.py' in s and 'get_publishable_keys' in s
-    assert re.search(r'approved single images, carousels and reels on Instagram', s)
+    assert re.search(r'approved reels on Instagram', s)
 
 
-# ── One run: reels and image posts (docs/superpowers/specs/2026-12-21-outreach-one-run-design.md) ──────────────────
+# ── One run ──────────────────
 IMAGES = os.path.join(ROOT, 'RUNBOOK.md')
 
 
@@ -130,34 +129,13 @@ def runbook():
     return open(RUNBOOK, encoding='utf-8').read()
 
 
-def test_reels_runbook_makes_the_image_posts():
-    doc = runbook()
-    assert doc.index('### 5. Make the reels') < doc.index('### 6. The single images') < doc.index('### 8. Deliver') < doc.index('## After review')
-    s = doc[doc.index('### 6. The single images'):doc.index('### 7. Finish')]
-    for must in ('RUNBOOK.md', 'two single images', '~/work/post-<n>/draft_id.txt', 'Sonnet', 'voice_lint.py caption', 'Stages 0 to 8'):
-        assert must in s, must
-    d = doc[doc.index('### 8. Deliver'):doc.index('## After review')]
-    assert '~/previews/preview/' in d and re.search(r'one call per single image', d, re.I) and re.search(r'one call per reel', d, re.I)
-    assert 'github_preview_token' not in doc
-    assert 'memora-outreach-render-previews' in section(doc, '1. Find the code')
+def test_the_runs_stages_come_in_order():
+    doc = runbook(); pos = [doc.index(x) for x in ('### 5. Make the reels', '### 6. Finish', '### 7. Deliver', '## After review')]; assert pos == sorted(pos)
+    assert re.search(r'one call per reel', doc[pos[2]:pos[3]], re.I) and 'github_preview_token' not in doc and re.search(r'"reels [^"\n]*"', doc), 'an example reply'
 
 
-def test_after_review_records_the_image_verdict():
-    s = section(runbook(), 'After review')
-    assert 'publish.py verdict-sql' in s and '~/work/images-verdict.json' in s
-    assert re.search(r'"reels? [^"\n]*; images? [^"\n]*"', runbook()), 'example reply names reels and images'
-    assert re.search(r'one row per draft', s, re.I)
-
-
-def test_post_to_instagram_order_and_limit():
-    s = section(runbook(), 'Post to Instagram')
-    pos = [s.index(x) for x in ('reserve-draft-sql', 'start-draft-sql', '$G reserve-sql --bot outreach --kind carousel', '$G put-photos', '$G reserve-sql --bot outreach --date', '$G start-sql', '$G leftovers-sql')]
-    assert pos == sorted(pos), pos
-    assert 'single images, then carousels, then reels' in s
-    assert re.search(r"Dropped: over today's\s+limit of 12", s) and '`dropped`' in s
-    draft = part('#### 1. The single images', '#### 2. The carousels')
-    assert '$G put' not in draft and '$G delete' not in draft
-    assert 'draft_id.txt' in draft
+def test_a_post_over_the_limit_is_dropped_and_said():
+    s = section(runbook(), 'Post to Instagram'); assert re.search(r"Dropped: over today's\s+limit of 12", s) and '`dropped`' in s
 
 
 def test_image_runbook_has_no_dashboard():
@@ -165,18 +143,14 @@ def test_image_runbook_has_no_dashboard():
     assert 'npm run dev' not in doc and 'Pending** tab' not in doc and 'localhost:3000' not in doc
     assert 'github_preview_token' not in doc
     intro = doc[:doc.index('\n## ')]
-    assert 'reels/REELS-RUNBOOK.md' in intro and re.search(r'not a routine of its own', intro)
+    assert 'reels/REELS-RUNBOOK.md' in intro and 'Not used by the daily run' in intro
     assert 'voice_lint.py caption' in section(doc, 'Stage 2 — Write the content (you, Claude)')
     assert 'draft_id.txt' in section(doc, 'Stage 8 — Verify, then queue the draft')
     assert '### Stage 9' not in doc
 
 
-def test_runbook_hard_limits_allow_the_image_posts():
-    s = section(runbook(), 'Hard limits')
-    for must in ('publish.py', 'Sonnet', 'verdict-sql', 'root `RUNBOOK.md`'):
-        assert must in s, must
-    assert re.search(r"draft's status changes only[^\n]*verdict-sql", s)
-    assert 'read-only to you' not in s
+def test_runbook_hard_limits_name_the_only_sql():
+    s = section(runbook(), 'Hard limits'); assert all(x in s for x in ('reel_sql.py', 'yt_upload.py', 'ig_post.py', 'Sonnet')) and 'publish.py' not in s and 'read-only to you' not in s
 
 
 def assert_safe_after_errors(s, times=1):

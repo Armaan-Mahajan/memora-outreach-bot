@@ -89,6 +89,8 @@ test('groups: size, then turns, then place; groups inside groups', () => {
   assert.deepEqual(V0, [0, 0, 0]);
 });
 
+test('one turn needs no list round it, as the guide writes it', () => { assert.deepEqual(frame({ turn: ['y', 30] }), frame({ turn: [['y', 30]] })); assert.notDeepEqual(frame({ turn: ['y', 30] }), frame({})); });
+
 test('rand and noise give the same number every time', () => {
   assert.equal(rand(7), rand(7)); assert.notEqual(rand(7), rand(8)); assert.notEqual(rand(7, 1), rand(7, 2));
   const xs = Array.from({ length: 2000 }, (_, i) => rand(i)); const mean = xs.reduce((a, b) => a + b) / xs.length;
@@ -199,4 +201,13 @@ test('a dry run says how much of a shot is where nothing covers it: between the 
 test('the drawing keeps off the ports the app is recorded on: Remotion would take the first free one from 3000', async () => {
   const { PORT } = await import('./scene.mjs'); assert.ok(PORT > 3100 && PORT < 10000, `${PORT}`);
   for (const f of ['draw.mjs', 'words.mjs']) { const s = fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(s, /\bbase = \{[^;]*\bport: PORT\b/, f); for (const call of ['selectComposition', 'renderFrames', 'renderMedia', 'renderStill']) for (const m of s.matchAll(new RegExp(`${call}\\(\\{([^;]*?)\\}\\)`, 'g'))) assert.match(m[1], /\.\.\.base/, `${f}: ${call}`); }
+});
+
+test('people: every face, gesture and person of the cast can be drawn, and each looks different', async () => {
+  const { load, dry } = await import('./scene.mjs'); const { R, kit } = await load(new URL('./smoke/', import.meta.url).pathname);
+  const P = await import('../src/scene/people.ts'), id = R.shots[0].id, cam = orbit({ look: [0, 3, 0], size: 7, az: 60, el: 3 });
+  const print = (who, doing) => dry(kit, { [id]: { cam, draw: (g, s) => P.human(g, s.T, {}, who, doing) } }, R, id, 15).print;
+  const faces = Object.keys(P.MOODS).map(mood => print(P.CAST.inventor, { mood })), arms = Object.keys(P.GESTURES).map(x => print(P.CAST.inventor, { arms: x })), cast = Object.values(P.CAST).map(w => print(w, {}));
+  for (const [what, a] of [['moods', faces], ['gestures', arms], ['cast', cast]]) assert.equal(new Set(a).size, a.length, `two ${what} look the same`);
+  assert.notEqual(print(P.CAST.inventor, { talk: 1 }), print(P.CAST.inventor, { talk: 0 }), 'the mouth moves when somebody talks');
 });

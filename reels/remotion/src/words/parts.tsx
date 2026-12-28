@@ -2,7 +2,7 @@
 import React from 'react';
 import { AbsoluteFill, Img, staticFile } from 'remotion';
 import type { Mark as SceneMark } from '../scene/flat.ts';
-import type { Line, Resolved } from '../scene/types.ts';
+import type { Line, Resolved, Word } from '../scene/types.ts';
 import { back, clamp, lerp, out3, prog, smooth } from '../scene/math.ts';
 import { type Chunk, YOU, rows } from './text.ts';
 
@@ -26,6 +26,16 @@ export const Hook: React.FC<{ line: Line; until: number; t: number }> = ({ line,
 export const Caption: React.FC<{ c: Chunk; t: number; top?: number }> = ({ c, t, top = 268 }) => { const k = out3(prog(t, c.s, c.s + .13)), text = c.words.map(w => w.w).join(' '), long = width(text, '800 78px Geist', -2), size = long <= 950 ? 78 : 74;
   return <div style={{ position: 'absolute', left: 56, right: 56, top, textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: size, letterSpacing: -2, lineHeight: 1.07, textWrap: 'balance', textShadow: SHADOW, transform: `translateY(${(1 - k) * 16}px) scale(${.96 + .04 * k})` } as React.CSSProperties}>
     {c.words.map((w, i) => <span key={i} style={{ color: t >= w.s - .04 ? w.key ? AMBER : '#fff' : 'rgba(255,255,255,.55)' }}>{w.w}{i < c.words.length - 1 ? ' ' : ''}</span>)}</div>; };
+
+/** a line of a reel without a voice: the whole line in the title's letters, its words landing on the half beats. The room for the words still to come is kept. */
+export const Say: React.FC<{ words: Word[]; t: number; pop?: number }> = ({ words, t, pop = t }) => { const size = 112, font = `600 ${size}px Newsreader`, track = -.022 * size, r = rows(words.map(w => width(w.w, font, track)), size * .22, 984), s = size * r.k;
+  return <div style={{ position: 'absolute', left: 0, right: 0, top: 190, fontFamily: SERIF, fontWeight: 600, fontSize: s, lineHeight: 1, letterSpacing: track * r.k, whiteSpace: 'nowrap', textAlign: 'center', textShadow: SHADOW }}>
+    {r.rows.map((row, n) => <div key={n}>{row.map((i, j) => { const w = words[i], k = back(prog(t, w.s - .02, w.s + .16)), hit = Math.max(0, 1 - Math.abs(pop - w.s - .06) / .16); return <span key={i} style={{ display: 'inline-block', marginLeft: j ? s * .22 : 0, opacity: prog(t, w.s - .02, w.s + .05), color: w.key ? AMBER : '#fff', transform: `translateY(${(1 - k) * 26}px) scale(${.8 + .2 * k + .06 * hit})` }}>{w.w}</span>; })}</div>)}</div>; };
+
+/** a story's captions: two or three big words under the picture, white with a black edge, landing on the word */
+export const Shout: React.FC<{ c: Chunk; t: number; y?: number }> = ({ c, t, y = 1345 }) => { const k = back(prog(t, c.s, c.s + .15)), text = c.words.map(w => w.w).join(' '), size = Math.min(112, 112 * 940 / width(text, '850 112px Geist', -3) * (c.words.length > 2 && text.length > 16 ? 1.9 : 1));
+  return <div style={{ position: 'absolute', left: 50, right: 50, top: y, textAlign: 'center', fontFamily: SANS, fontWeight: 850, fontSize: size, letterSpacing: -3 * size / 112, lineHeight: 1.0, textWrap: 'balance', color: '#fff', WebkitTextStroke: `${size * .15}px #0b0b14`, paintOrder: 'stroke fill', textShadow: '0 7px 0 rgba(8,8,18,.55)', transform: `translateY(-50%) scale(${.84 + .16 * k})` } as React.CSSProperties}>
+    {c.words.map((w, i) => <span key={i} style={{ color: w.key ? '#ffd23d' : '#fff' }}>{w.w.replace(/^"/, '“').replace(/"$/, '”')}{i < c.words.length - 1 ? ' ' : ''}</span>)}</div>; };
 
 /** the small line of a "line" reel, with the logo: If you used Memora, you'd know that … and under it the fact, as captions */
 export const YouKnow: React.FC<{ line: Line; until: number; t: number }> = ({ line, until, t }) => { const a = line.words[0].s - .12, k = back(prog(t, a, a + .3)), o = Math.min(1, prog(t, a, a + .14)) * (1 - smooth(prog(t, until - .12, until))); if (o <= 0) return null; const W = YOU.split(' ');

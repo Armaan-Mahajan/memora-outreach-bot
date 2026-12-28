@@ -5,7 +5,7 @@
 //                                         <out>/facts.json (how much of each shot is in view, how long a frame of it takes)
 //   draw.mjs <reel> <out> shots [ids]     <out>/seg/<shot>-<print>.mp4: a clip per shot at 720 x 1280. One whose picture has not changed is kept.
 //   draw.mjs <reel> <out> join            <out>/graded.mp4: the clips one after the other, graded, 1080 x 1920 (after shots)
-//   draw.mjs <reel> <out> slides          <out>/slides/0000.jpg …: the cover's picture and each carousel slide's, 1080 x 1920, graded
+//   draw.mjs <reel> <out> cover           <out>/cover/0000.jpg: the cover's picture, 1080 x 1920, graded
 //   draw.mjs <reel> <out> stills <px> <t> …   <out>/stills/<n>.jpg: whole frames that many pixels wide, graded
 // <reel> is a slug (src/reels/<slug>) or a folder with scene.ts and resolved.json.
 import { renderFrames, selectComposition } from '@remotion/renderer';
@@ -13,7 +13,7 @@ import { execFileSync, spawn } from 'child_process'; import fs from 'fs'; import
 import { PORT, ROOT, dry, load, serve } from './scene.mjs';
 
 const [reel, outArg, mode, ...rest] = process.argv.slice(2);
-if (!reel || !outArg || !['look', 'shots', 'join', 'slides', 'stills'].includes(mode)) { console.error('usage: node tools/draw.mjs <reel> <out> look | shots [ids] | join | slides | stills <px> <seconds> …'); process.exit(2); }
+if (!reel || !outArg || !['look', 'shots', 'join', 'cover', 'stills'].includes(mode)) { console.error('usage: node tools/draw.mjs <reel> <out> look | shots [ids] | join | cover | stills <px> <seconds> …'); process.exit(2); }
 const t0 = Date.now(), out = path.resolve(outArg), { dir, scene, R, kit } = await load(reel), F = s => Math.ceil(s * 30 - 1e-6), CORES = Math.max(1, Math.min(4, os.cpus().length));
 const browserExecutable = process.env.CHROME_SHELL || null, base = { port: PORT, chromiumOptions: { gl: 'swangle' }, logLevel: 'error', browserExecutable, timeoutInMilliseconds: 240000 };
 const quiet = /GPU stall|GL Driver|GroupMarker|Automatic fallback|preload/, timing = /frame (\d+) at [\d.]+: (\d+) ms/;
@@ -37,7 +37,7 @@ if (mode === 'look') { const facts = Object.fromEntries(shots.map(s => { const d
   for (const s of shots) { const mine = ts.map((t, i) => i).filter(i => ts[i] >= s.at && ts[i] < s.end), ms = mine.map(i => took[i]).sort((x, y) => x - y); facts[s.id].ms = ms[Math.floor((ms.length - 1) / 4)] ?? 0;
     [...new Set([.12, .5, .9].map(k => mine[Math.round(k * (mine.length - 1))]))].filter(i => i !== undefined).forEach((i, k) => { const name = `${String(s.i + 1).padStart(2, '0')}-${s.id}-${k + 1}.jpg`; fs.copyFileSync(path.join(strip, `${String(i).padStart(4, '0')}.jpg`), path.join(pick, name)); times[name] = ts[i]; }); }
   fs.writeFileSync(path.join(pick, 'times.json'), JSON.stringify(times)); fs.writeFileSync(path.join(out, 'facts.json'), JSON.stringify(facts, null, 1));
-} else if (mode === 'slides') await stills([R.cover, ...R.slides].map(x => x.t), 1080, path.join(out, 'slides'), { samples: 4 });
+} else if (mode === 'cover') await stills([R.cover.t], 1080, path.join(out, 'cover'), { samples: 4 });
 else if (mode === 'stills') await stills(rest.slice(1).map(Number), +rest[0], path.join(out, 'stills'));
 else if (mode === 'join') { const list = path.join(out, 'seg', 'list.txt'), to = path.join(out, 'graded.mp4'), whole = F(R.dur); if (!fs.existsSync(list)) throw new Error('not every shot is drawn: run "shots" without names first');
   // colours are written and marked as BT.709: unmarked, the browser that lays the words on reads them a little off

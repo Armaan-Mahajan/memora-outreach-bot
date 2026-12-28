@@ -1,13 +1,11 @@
 # Image posts
 
-How Memora's single images are made, checked and queued as drafts. This is **not a routine of its own**: its stages run inside
-the daily run, which follows `reels/REELS-RUNBOOK.md` and sends here at its stage 6. A run makes **2 single images** with these
-stages, posts 1 and 2, each about Memora doing something. Armaan approves them in the run's chat; the daily run records his
-verdict and posts the approved ones to Instagram. The stages below end at Stage 8, with the draft queued as `pending`. Read this
-file in full before the first image; nothing in the reels stages applies here, and nothing here applies to the reels.
+**Not used by the daily run since 28 December 2026.** Armaan dropped single images and carousels: everything goes into reels
+(`reels/REELS-RUNBOOK.md`). This guide, `pipeline/` and `post-templates/` stay for an image he asks for himself. Follow them only then.
 
-The daily carousels are made from the reels, not here. What this file says about slideshows is for a slideshow Armaan asks for
-himself; a daily run makes none, so skip those parts.
+How a single image is made, checked and queued as a draft. The stages below end at Stage 8, with the draft queued as `pending`. When
+the stages speak of the daily run and its posts 1 and 2, that is how it was until then. What this file says about slideshows is for
+a slideshow Armaan asks for; for a single image, skip those parts.
 
 ## Where you are
 

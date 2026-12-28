@@ -1,0 +1,32 @@
+{
+ "slug": "r5-pendulum-wave",
+ "kind": "music",
+ "shape": null,
+ "track": "Eclipse",
+ "topic": {"slug": "pendulum-wave", "topic": "Balls on strings of different lengths make patterns, then line up again", "subject": "Physics", "level": "high school"},
+ "hook": "Nobody is steering these *balls*",
+ "payoff": "again",
+ "terms": {},
+ "vo": {"lines": [
+  {"id": "claim", "text": "Nobody is steering these *balls*."},
+  {"id": "go", "text": "They were all let go at the same *moment*."},
+  {"id": "string", "text": "The only difference is the length of the *string*."},
+  {"id": "slow", "text": "A longer string swings a little *slower*."},
+  {"id": "drift", "text": "So they drift apart and make *patterns*.", "beats": 8},
+  {"id": "watch", "text": "Now watch what happens *next*.", "beats": 6},
+  {"id": "again", "text": "After sixteen seconds, the balls line up *again*."},
+  {"id": "end", "text": "To learn more, sign up today."}
+ ]},
+ "shots": [
+  {"id": "wave", "on": "claim", "place": "hall"},
+  {"id": "release", "on": "go", "place": "hall"},
+  {"id": "lengths", "on": "string", "place": "hall"},
+  {"id": "pair", "on": "slow", "place": "hall"},
+  {"id": "above", "on": "drift", "place": "studio"},
+  {"id": "snake", "on": "drift", "word": "make", "place": "studio"},
+  {"id": "low", "on": "watch", "place": "studio"},
+  {"id": "one", "on": "again", "place": "hall"},
+  {"id": "row", "on": "again", "word": "again", "place": "hall"}
+ ],
+ "cover": {"shot": "wave", "at": 0.6, "alt": "Twelve colorful balls hang on strings from a wooden bar in an old hangar. Together they make a curve like a snake."}
+}

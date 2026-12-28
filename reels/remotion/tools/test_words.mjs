@@ -10,6 +10,11 @@ test('captions of a reel: not the hook, not the end card, one at a time, and onl
   assert.ok(isYou(R.lines[2]) && !isYou(R.lines[1])); assert.deepEqual([...new Set(C.map(c => c.line))], ['b', 'you']); assert.equal(C.filter(c => c.line === 'you').flatMap(c => c.words.map(w => w.w)).join(' '), 'this shape is a hyperboloid.'); assert.ok(YOU.endsWith("you'd know that"));
   for (let i = 1; i < C.length; i++) assert.ok(C[i - 1].e <= C[i].s + 1e-9);
 });
+test('a reel without a voice shows each line whole until the next one; a story has short captions from the first line on', () => {
+  const lines = [['a', 'This tower is built to sway.', 0], ['b', 'The wind pushes its top a whole meter.', 3], ['c', 'So a giant steel ball hangs inside.', 6], ['end', 'To learn more, sign up today.', 9]].map(([id, t, s]) => ({ id, at: s, dur: 3, text: t, words: say(t, s) }));
+  assert.deepEqual(captions({ kind: 'music', lines }).map(c => [c.line, c.words.length, c.s, c.e]), [['b', 8, 3, 6], ['c', 7, 6, 9]]);
+  const S = captions({ kind: 'line', shape: 'story', lines }); assert.equal(S[0].line, 'a'); assert.ok(S.every(c => c.words.length <= 3) && !S.some(c => c.line === 'end'));
+});
 test('rows: even rows, as few as fit, letters at most a little smaller to save a row', () => {
   assert.deepEqual(rows([500, 540, 500, 540], 40, 1000), { rows: [[0, 1], [2, 3]], k: 1000 / 1080 });
   assert.deepEqual(rows([200, 200], 20, 1000), { rows: [[0, 1]], k: 1 }); assert.deepEqual(rows([300, 300, 300, 300], 20, 1000).rows, [[0, 1], [2, 3]]);

@@ -44,14 +44,5 @@
   {"play": "sparkle", "shot": "inside"},
   {"play": "wind", "shot": "plant", "gain": -8}
  ],
- "cover": {"shot": "one", "at": 0.85, "alt": "A white tower made of thin sticks stands in a bay at sunset. One stick glows yellow from the top to the bottom."},
- "carousel": [
-  {"shot": "tower", "at": 0.6, "title": "Every stick in it is straight", "text": "The tower gets thinner in the middle like an hourglass, but nobody bent anything to build it.", "alt": "The whole tower at sunset, wide at the top and the bottom and thin in the middle."},
-  {"shot": "upright", "at": 0.8, "title": "It starts with straight sticks", "text": "Twenty wooden sticks stand straight up between two rings.", "alt": "Twenty wooden sticks stand straight up between two brass rings on a desk. One stick is red."},
-  {"shot": "twist", "at": 0.9, "title": "Now turn the top ring", "text": "The sticks lean over and the middle gets thinner, but none of them bends.", "alt": "The same model with its top ring turned. The sticks lean, and a yellow ring marks the thin middle."},
-  {"shot": "waist", "word": "closer", "title": "Why the middle gets thinner", "text": "Each stick cuts across the circle, so its middle is closer to the center than its ends are.", "alt": "The model from above. A line goes from the center of the circle to the middle of the red stick."},
-  {"shot": "lit", "word": "hyperboloid", "title": "This shape is a hyperboloid", "text": "That is the name for this curved shape, which you can build from straight lines alone.", "alt": "The tower at night with all its straight sticks lit up yellow."},
-  {"shot": "plant", "at": 0.7, "title": "Power plants use it too", "text": "Many cooling towers have this shape, because straight beams are cheaper than curved ones.", "alt": "Three grey cooling towers in a field. Yellow lines show the straight beams of one of them."},
-  {"shot": "inside", "at": 0.8, "title": "What to remember", "recap": ["Straight sticks can make a curved tower", "Turning the top ring makes the middle thinner", "The shape is called a hyperboloid"], "alt": "Looking up through the tower from inside, with three lines to remember."}
- ]
+ "cover": {"shot": "one", "at": 0.85, "alt": "A white tower made of thin sticks stands in a bay at sunset. One stick glows yellow from the top to the bottom."}
 }

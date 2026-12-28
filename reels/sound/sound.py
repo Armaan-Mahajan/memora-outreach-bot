@@ -144,10 +144,25 @@ def speech(R, vdir):
     return v, talk
 
 
+def alone(R):
+    """a reel without a voice: its track, which goes under water for the bar before the answer, and nothing else"""
+    n = S(R['dur']); m, _ = music(R['track'], R['end_card'], R['dur']); m = under(m, R, 4); x = m * np.interp(np.arange(n) / SR, [0, R['dur'] - .35, R['dur']], [1, 1, 0])[:, None]
+    for _ in range(3): x = limit(x * db(LOUD - loudness(x)), PEAK)
+    return {'mix': x, 'music': m, 'clear': {}}
+
+
+def under(m, R, beats=2):
+    """the music goes under water for the beats before the answer, then opens up with it"""
+    n = len(m); beat = R['beat']; pay = R.get('payoff')
+    if not pay or pay <= 4 * beat: return m
+    e = ramp(n, [(0, 0), (pay - beats * beat - .1, 0), (pay - beats * beat, 1), (pay - .03, 1), (pay, 0), (n, 0)]); return m * (1 - e) + low(m, 480, 3) * e * .85
+
+
 def mix(R, vdir):
+    if R.get('kind') == 'music': return alone(R)
     n = S(R['dur']); v, talk = speech(R, vdir); k = S(.11); w = np.hanning(k); duck = np.convolve(talk, w / w.sum(), 'same')[:n, None]; m, _ = music(R['track'], R['end_card'], R['dur']); body = m[S(4):S(R['end_card'] - 2)]; m = m * db(MUSIC) / np.sqrt((body ** 2).mean())
-    beat = R['beat']; pay = R.get('payoff')
-    if pay and pay > 4 * beat: e = ramp(n, [(0, 0), (pay - 2 * beat - .1, 0), (pay - 2 * beat, 1), (pay - .03, 1), (pay, 0), (n, 0)]); m = m * (1 - e) + low(m, 480, 3) * e * .85     # the music goes under water for two beats, then the answer
+    m = under(m, R)
+    if R.get('hush'): a, b = R['hush']; m = m * ramp(n, [(0, 1), (max(0, a - .06), 1), (a, 0), (b - .02, 0), (b, 1), (n, 1)])      # silence before the joke
     mids = lambda f: 1 - .3 * np.exp(-(np.log2(np.maximum(f, 1) / 1500) / 1.1) ** 2); m = eq(m, mids)          # one level from the first frame to the last, also while the voice pauses, with room for the voice in the middle of the music
     fx = effects({**R, 'sounds': automatic(R) + R.get('sounds', [])}); fx = fx * db(-4.5 * duck); out = np.interp(np.arange(n) / SR, [0, R['dur'] - .35, R['dur']], [1, 1, 0])[:, None]
     band = lambda x: eq(x.mean(1, keepdims=True), lambda f: ((f > 300) & (f < 3400)).astype(float)); vb, mb = band(v), band(m); at = lambda x, l: 20 * np.log10(np.sqrt((x[S(l['at']):S(l['at'] + l['dur'])] ** 2).mean()) + 1e-9)
@@ -163,7 +178,7 @@ def mix(R, vdir):
 def main(a):
     R = json.loads(Path(a[0]).read_text()); e = wrong(R)
     if e: sys.exit('\n'.join('sound: ' + x for x in e))
-    m = mix(R, a[1]); save(a[2], m['mix']); print(f"sound: {R['dur']:.2f} s, {R['track']}, {loudness(m['mix']):.1f} LUFS, peak {true_peak(m['mix']):.1f} dB; voice over the rest: least {min(m['clear'].values()):.0f} dB")
+    m = mix(R, a[1]); save(a[2], m['mix']); print(f"sound: {R['dur']:.2f} s, {R['track']}, {loudness(m['mix']):.1f} LUFS, peak {true_peak(m['mix']):.1f} dB" + (f"; voice over the rest: least {min(m['clear'].values()):.0f} dB" if m['clear'] else ', music only'))
 
 
 if __name__ == '__main__': main(sys.argv[1:])

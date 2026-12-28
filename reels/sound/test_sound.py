@@ -84,6 +84,17 @@ def test_the_music_keeps_its_level_when_the_voice_pauses(reel):
     assert len(g) > 14 and max(g) - min(g) < .8, [round(v, 1) for v in g]
 
 
+def test_the_music_stops_for_a_joke(reel):
+    d, R = reel; m = S.mix({**R, 'hush': [15, 17]}, d / 'vo')['music'].mean(1); rms = lambda a, b: np.sqrt((m[int(a * SR):int(b * SR)] ** 2).mean()); assert rms(15.05, 16.9) < .001 * rms(12, 14.8) and rms(17.05, 18.5) > .5 * rms(12, 14.8)
+
+
+def test_a_reel_without_a_voice_is_the_music_alone(reel, tmp_path):
+    """Armaan, 28 December 2026: "voiceless reels daily with just the backing music" """
+    _, R = reel; Q = {**{k: v for k, v in R.items() if k not in ('sounds', 'lines')}, 'kind': 'music', 'sounds': [], 'lines': [{'id': 'a', 'at': 0, 'dur': 3}]}; (tmp_path / 'r.json').write_text(json.dumps(Q))
+    p = subprocess.run([sys.executable, str(HERE / 'sound.py'), str(tmp_path / 'r.json'), str(tmp_path / 'none'), str(tmp_path / 'x.wav')], capture_output=True, text=True); assert p.returncode == 0, p.stderr; x = S.load(tmp_path / 'x.wav')
+    assert abs(len(x) / SR - R['dur']) < .001 and abs(S.loudness(x) + 14.4) < .6 and S.true_peak(x) <= -1.5; y = S.music(R['track'], R['end_card'], R['dur'])[0]; a, b = int(4 * SR), int(20 * SR); same = np.corrcoef(x[a:b].mean(1), y[a:b].mean(1))[0, 1]; assert same > .97, same
+
+
 def test_air_moves_only_into_another_place(reel):
     _, R = reel; A = S.automatic({**R, 'sounds': []}); air = [s['at'] for s in A if s['play'] in ('whoosh', 'swish', 'gust', 'rise')]; S0 = R['shots']; new = [b['at'] for a, b in zip(S0, S0[1:]) if a['place'] != b['place']]
     assert air == new and R['payoff'] in new and [s['at'] for s in A if s['play'] == 'boom'] == [.012, R['payoff']]
