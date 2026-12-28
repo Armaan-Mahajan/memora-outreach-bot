@@ -1,5 +1,5 @@
 """history.py: four reels a day (line, app, line, app) from one topic list and one history, the learning bot's posts included."""
-import json, subprocess, sys
+import datetime as dt, json, subprocess, sys
 from pathlib import Path
 import pytest
 HERE = Path(__file__).parent; TOOL = HERE.parent / 'history.py'; REPO = HERE.parents[2]
@@ -39,6 +39,19 @@ def test_a_day_is_four_reels_the_two_kinds_in_turn(tmp_path):
     assert [r['kind'] for r in a] == ['line', 'app', 'line', 'app'] and [r['reel_no'] for r in a] == [1, 2, 3, 4] and [r['slug_prefix'] for r in a] == ['r1-', 'r2-', 'r3-', 'r4-']
     assert [r['feature'] for r in a if r['kind'] == 'line'] == [None, None]
     features = [r['feature'] for r in a if r['kind'] == 'app']; assert len(set(features)) == 2 and set(features) <= set(FEATURES)
+
+
+def test_a_second_run_on_one_day_numbers_its_posts_after_the_first(tmp_path):
+    """a number is used once a day: the same one again would write over the earlier reel, and Instagram's list would refuse the post"""
+    numbers = lambda **k: (lambda a: ([r['reel_no'] for r in a['reels']], [r['slug_prefix'] for r in a['reels']], [r['kind'] for r in a['reels']], a['images']))(run(tmp_path, **k)); kinds = ['line', 'app', 'line', 'app']
+    draft = lambda at: {'topic': None, 'caption': 'x', 'created_at': at}; midday = f'{DAY}T03:00:00+00:00'; early = f'{dt.date.fromisoformat(DAY) - dt.timedelta(1)} 19:00:00.5+00'; before = f'{dt.date.fromisoformat(DAY) - dt.timedelta(1)}T18:00:00+00:00'
+    assert numbers(reels=[USED('gone', '2027-01-01', reel_no=4)], drafts=[draft(before)] * 5) == ([1, 2, 3, 4], ['r1-', 'r2-', 'r3-', 'r4-'], kinds, [1, 2])
+    assert numbers(reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)])[0] == [3, 4, 5, 6]
+    assert numbers(reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)], drafts=[draft(midday)] * 4 + [draft(early)]) == ([6, 7, 8, 9], ['r6-', 'r7-', 'r8-', 'r9-'], kinds, [6, 7])       # 19:00 UTC is the next day in India
+
+
+def test_a_third_run_on_one_day_says_there_are_no_numbers_left(tmp_path):
+    a = run(tmp_path, reels=[USED(f't{n}', DAY, 'sent', reel_no=n) for n in range(1, 9)], code=1); assert any('at most 9' in p for p in a['problems'])
 
 
 def test_each_reel_has_its_own_shape_and_music(tmp_path):

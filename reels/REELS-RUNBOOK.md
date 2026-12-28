@@ -20,8 +20,8 @@ wrong.
 | Reels | **4 reels** | stages 3 to 7 below, 35 to 40 s each |
 | Carousels | **4 carousels** | one from each reel: its own pictures as slides, made by the same plan |
 
-A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India, n from 1 to 4) with `-cover.jpg` (the cover on Instagram and the
-thumbnail on YouTube), `-carousel.zip` (the slides, ready to post) and `-carousel.jpg` (all slides on one sheet, to look at).
+A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India; n is 1 to 4, or on a second run the same day what the
+assignment says) with `-cover.jpg` (the cover on Instagram and the thumbnail on YouTube), `-carousel.zip` (the slides, ready to post) and `-carousel.jpg` (all slides on one sheet, to look at).
 
 Everything goes to Armaan in this session's chat. **Nothing is posted anywhere before his verdict.** Later in the same session he
 says what is approved; then you write the texts, record the verdict, upload the approved reels to YouTube as private Shorts, and
@@ -194,7 +194,8 @@ A shot that was drawn and hasn't changed is kept, so a repair only costs its own
 Once the last reel is being drawn, make the two single images with the root `RUNBOOK.md` (read it in full first): its Stages 0 to 8, posts 1
 and 2, one after the other. Run its commands from `~/ob` and keep its files under `~/work`, as it says. Its rules hold there: a fresh
 **Sonnet** subagent per post for the fact-check and another for the upload check, and `voice_lint.py caption` on the caption before the
-draft is queued (the draft's caption is exactly what Instagram gets, and it can't be changed later). One failing post doesn't stop the other. Each
+draft is queued (the draft's caption is exactly what Instagram gets, and it can't be changed later). Their numbers are the assignment's
+`images`: 1 and 2, or higher on a second run the same day. Use those for `~/work/post-<n>` and everywhere else a number is asked for. One failing post doesn't stop the other. Each
 ends with its draft queued as `pending` and its id in `~/work/post-<n>/draft_id.txt`; the verdict and the posting find the draft by that
 file, so never write anything else to it.
 
@@ -406,7 +407,7 @@ folder. Every command that ends in `-sql` prints one statement: run it with `exe
 
 #### 1. The single images
 The database takes the caption and the picture from the approved draft, so there is nothing to upload or delete. `<draft>` is the uuid in
-`~/work/post-<n>/draft_id.txt`.
+`~/work/post-<n>/draft_id.txt`, `<n>` its number from the assignment's `images`.
 1. `$G reserve-draft-sql --draft <draft> --date $D --post <n>` gives `S`.
 2. `$G start-draft-sql S`, wait, publish.
 

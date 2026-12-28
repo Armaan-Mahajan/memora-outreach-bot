@@ -14,6 +14,7 @@ rows, or the connector's whole output as it came) and passes the files in:
                   history.py check-caption <caption.txt> <assignment.json>
 
 Rules:
+  - Numbers 1 to 4, or, on a second run the same day, the next ones after everything that day already has ("images": the two images').
   - Four reels a day: line, app, line, app (Armaan, 27 December 2026). An app reel shows the app at work on its topic; a line reel
     says one "If you used Memora, you'd know".
   - Topics: those marked "reel" in topics.json. Never one either bot posted in the last 90 days (the learning bot, retired in
@@ -48,6 +49,13 @@ def day(s):
     except ValueError: return None
 
 
+def day_in_india(s):
+    """the date in India of a moment the database gives in UTC"""
+    m = re.match(r'(\d{4}-\d\d-\d\d)[T ](\d\d):(\d\d)', str(s))
+    return (dt.datetime.fromisoformat(f'{m[1]}T{m[2]}:{m[3]}') + dt.timedelta(hours=5, minutes=30)).date() if m else day(s)
+
+
+LAST_NO = 9                                              # outreach_reels takes 1 to 9
 norm = lambda t: re.sub(r'\s+', ' ', re.sub(r'[^\w\s]', ' ', (t or '').replace('*', '').lower())).strip()
 words = lambda t: {w for w in norm(t).split() if w not in STOP and len(w) > 1}
 
@@ -128,17 +136,20 @@ def assign(a):
     features, shapes, tracks = line_up('feature', FEATURES, feature_of), line_up('shape', SHAPES, shape_of), line_up('track', TRACKS, lambda r: r.get('track'))
     newest = max(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), default={}); level = 'younger' if newest.get('topic_level') == 'upper' else 'upper'
 
+    # a number is used once a day, for reels, carousels and images alike: a second run counts on from what the day already has
+    first = max([int(r.get('reel_no') or 0) for r in reels if day(r.get('run_date')) == today] + [sum(day_in_india(r.get('created_at')) == today for r in drafts)])
     out, problems, done, before = [], [], [], None
+    if first + a.n > LAST_NO: problems.append(f'{a.date} already has {first} posts, and a day has numbers for at most {LAST_NO}: no more reels today')
     for i in range(1, a.n + 1):
         kind = KINDS[i % 2]                              # 1 line, 2 app, 3 line, 4 app
-        r = {'reel_no': i, 'kind': kind, 'feature': features[(i // 2 - 1) % len(features)] if kind == 'app' else None, 'slug_prefix': f'r{i}-', 'topic': None,
+        r = {'reel_no': first + i, 'kind': kind, 'feature': features[(i // 2 - 1) % len(features)] if kind == 'app' else None, 'slug_prefix': f'r{first + i}-', 'topic': None,
              'shape': shapes[(i - 1) % len(shapes)], 'shape_alt': shapes[-1], 'track': tracks[(i - 1) % len(tracks)]}
         def key(t):
             new, u = up_next(t), used(t); same = t['subject'] == before
             return (not new, -new.toordinal() if new else 0, same, u.toordinal() if u else 0, t.get('prefer', kind) != kind, done.count(t['subject']), turn.index(t['subject']),
                     t.get('level') not in (level, 'both'), t.get('visual') == '2d', place[t['slug']])
         t = min(pool, key=key, default=None)
-        if t is None: problems.append(f'reel {i} ({kind}): no topic left in topics.json that was not used lately')
+        if t is None: problems.append(f'reel {first + i} ({kind}): no topic left in topics.json that was not used lately')
         else:
             new = up_next(t); r['topic'] = {x: t[x] for x in ('slug', 'subject', 'topic', 'level', 'claim', 'notes', 'seen') if t.get(x)} | ({'research': new.isoformat()} if new else {})
             pool = [x for x in pool if not twins(x) & twins(t)]; before = t['subject']; done.append(before)
@@ -147,7 +158,7 @@ def assign(a):
 
     recent = sorted(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), reverse=True); feedback = feedback_lines()
     tilt = {d: t for d, w in where.items() if (t := {k: v for k, v in w.items() if v != 1})}
-    result = {'date': a.date, 'reels': out, 'problems': problems,
+    result = {'date': a.date, 'reels': out, 'images': [first + 1, first + 2], 'problems': problems,
               'feedback': feedback,                      # read before writing: measured on earlier reels
               'steering': tilt,                          # weights other than 1 behind today's picks
               'recent': [{'run_date': r.get('run_date'), 'topic': r.get('topic'), 'hook': r.get('hook'), 'shape': shape_of(r), 'status': r.get('status')} for r in recent[:RECENT]],      # take another angle than these

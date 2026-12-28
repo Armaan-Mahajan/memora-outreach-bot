@@ -109,3 +109,7 @@ def test_the_assignment_is_shown_whole():
     """what the runbook prints of assignment.json holds all it then tells the bot to read, on a day with a long history"""
     line = next(l for l in RUNBOOK.splitlines() if 'history.py assign' in l and 'exit $?' in l); show = line.split('echo "exit $?";')[1].strip(); assert 'head' not in show and 'assignment.json' in show
 
+
+def test_a_second_run_on_one_day_takes_its_numbers_from_the_assignment():
+    six = RUNBOOK[RUNBOOK.index('### 6. '):RUNBOOK.index('### 7. ')]; assert '`images`' in six and 'second run' in six and '`images`' in RUNBOOK[RUNBOOK.index('#### 1. The single images'):RUNBOOK.index('#### 2. The carousels')]
+    assert 'n from 1 to 4' not in RUNBOOK
