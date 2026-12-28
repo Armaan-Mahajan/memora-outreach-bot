@@ -12,6 +12,8 @@ PLACES = re.findall(r"^  ([a-z]+): \{ about:", open(os.path.join(REELS, 'remotio
 TITLE = 42                      # letters of the cover's title: three or four words a second look can take in
 SHOTS, STAY, SOUNDS = (8, 16), 18, 4     # pictures in a reel · words one of them may stay for (about 6 s) · sounds the pictures make
 SLIDES, SLIDE_TEXT, RECAP = (4, 7), 150, (3, 60)     # planned slides, the cover and the last one come on top · letters under a slide's title · lines of the recap, letters in each
+AIR = {'whoosh', 'swish', 'gust', 'wind', 'rise', 'swell'}       # moving air, and what leads up to something
+FOOTAGE = {'course': ('outline_done', 'outline_scrolled'), 'quiz': ('results_open',), 'flashcards': ('results_open',)}      # the window shows it from the click on Generate to here: all of it is built
 SLIDE_KEYS = {'shot', 'at', 'word', 'title', 'text', 'recap', 'alt'}
 SOUND_KEYS = {'play', 'on', 'shot', 'word', 'n', 'after', 'gain', 'pitch', 'note', 'pan', 'times', 'over', 'climb'}
 ANCHOR = re.compile(r'(click:[a-z0-9_]+|[a-z0-9_]+)(?:#\d+)?(?:[+-]\d+(?:\.\d+)?)?')
@@ -48,19 +50,22 @@ def shot_problems(p, ids, T, data=None):
     if len({s.get('place') for s in S}) < 2: out.append('a reel is set in at least two different places')
     pay = p.get('payoff')
     if pay in W and start[pay] not in at: out.append(f'the answer (line "{pay}") needs a picture of its own: a shot that starts with that line')
-    a = p.get('app') if p.get('kind') == 'app' and isinstance(p.get('app'), dict) else {}; under = [k for k in (a.get('on'), *(a.get('lines') or [])) if k in W]
+    a = p.get('app') if p.get('kind') == 'app' and isinstance(p.get('app'), dict) else {}; under = [k for k in (a.get('on'),) if k in W]
     lo, hi = (start[under[0]], start[under[-1]] + len(W[under[-1]])) if under else (0, 0); end = start[ids[-1]]
     for s, x, y in zip(S, at, at[1:] + [end]):
         if None in (x, y): continue
         long = (y - x) - max(0, min(y, hi) - max(x, lo))         # the window over it is something to look at too
         if long > STAY: out.append(f'shot "{s.get("id")}" stays for {long} words (about {long / 2.8:.0f} s), {STAY} at most: cut to another picture on the way')
+    stays = {x: S[i - 1].get('id') for i, x in enumerate(at) if i and x is not None and S[i].get('place') == S[i - 1].get('place')}; cuts = {n: x for n, x in zip(names, at)}
     for i, s in enumerate(p.get('sounds') or [], 1):
         who = f'sound {i} ({s.get("play")})'
         if s.get('play') not in SFX: out.append(f'{who}: there is no such sound. Sounds: {", ".join(SFX)}')
         if set(s) - SOUND_KEYS: out.append(f'{who}: unknown {", ".join(sorted(set(s) - SOUND_KEYS))} (there is {", ".join(sorted(SOUND_KEYS))})')
         if ('on' in s) == ('shot' in s): out.append(f'{who}: hang it on a line ("on", and "word" if you like) or on the start of a "shot"')
-        elif 'on' in s: place(s, who)
-        elif s['shot'] not in names: out.append(f'{who}: there is no shot "{s["shot"]}". Shots: {", ".join(map(str, names))}')
+        elif 'shot' in s and s['shot'] not in names: out.append(f'{who}: there is no shot "{s["shot"]}". Shots: {", ".join(map(str, names))}')
+        else:
+            x = cuts[s['shot']] if 'shot' in s else place(s, who); between = 'shot' in s or x == start.get(s['on'])
+            if s.get('play') in AIR and between and (x in stays or (x and x not in cuts.values())): out.append(f'{who}: it comes between two lines while the picture stays in the same place. Air moves only into another place, or on the word for something that moves in the picture')
     if len(p.get('sounds') or []) < SOUNDS: out.append(f'{len(p.get("sounds") or [])} sounds, at least {SOUNDS}: what moves in the pictures makes a sound (cuts, the answer and the end card have theirs already)')
     spans = {s.get('id'): (x, y) for s, x, y in zip(S, at, at[1:] + [end])}; words = [w for k in ids for w in W[k]]; cover = p.get('cover'); out += picture_problems(cover, 'cover', spans, words)
     if isinstance(cover, dict): out += [f'cover: alt {x}' for x in alt_problems([cover.get('alt') or ''])]
@@ -106,16 +111,16 @@ def picture_problems(x, who, spans, words):
 
 
 def app_problems(p, d, ids):
-    """the window with Memora at work: what the app makes, the lines over it, and which piece of the recording it shows"""
+    """the window with Memora at work: what the app makes, the one line over it, and which piece of the recording it shows"""
     a = p.get('app')
     if p.get('kind') != 'app': return ['app: a line reel has no app window'] if a else []
     if not isinstance(a, dict): return ['app: {"feature", "on", "from", "to"} is missing: what the window shows, and during which line']
-    out = []; on = a.get('on'); more = a.get('lines') or []
+    out = []; on = a.get('on')
     if a.get('feature') not in FEATURES: out.append(f'app.feature must be one of {", ".join(FEATURES)}')
     if on not in ids: out.append(f'app.on: there is no line "{on}". Lines: {", ".join(ids)}')
     elif on == ids[0]: out.append('app: line 1 is the claim: the window comes later')
-    elif more != ids[ids.index(on) + 1:ids.index(on) + 1 + len(more)]: out.append(f'app.lines: the lines right after "{on}", in order, that are said while the window is still open')
-    elif p.get('payoff') in (on, *more): out.append(f'app: the answer (line "{p["payoff"]}") is said over its own picture, so not over the window')
+    elif p.get('payoff') == on: out.append(f'app: the answer (line "{p["payoff"]}") is said over its own picture, so not over the window')
+    if 'lines' in a: out.append('app.lines: the window stays for one line ("on"), and that line is all the voice says about the app')
     if a.get('feature') in FEATURES:
         f = {'course': 'course.json', 'quiz': 'quiz.json', 'flashcards': 'flashcards.json'}[a['feature']]
         if not os.path.exists(os.path.join(d, 'content', f)): out.append(f'content/{f} is missing: what the app makes in the recording, on this topic')
@@ -124,7 +129,8 @@ def app_problems(p, d, ids):
     known = ['rec_start', 'rec_end', *(f'click:{s["as"]}' for s in steps if s.get('do') == 'click' and s.get('as')), *(s['mark'] for s in steps if s.get('mark'))]
     for k in ('from', 'to'):
         m = ANCHOR.fullmatch(str(a.get(k, '')).strip())
-        if not m: out.append(f'app.{k}: cannot read "{a.get(k)}": a moment of the recording, like click:generate-0.4 or deck_open+2')
+        if not m: out.append(f'app.{k}: cannot read "{a.get(k)}": a moment of the recording, like click:generate-0.4 or results_open+2')
+        elif a.get('feature') in FOOTAGE and m[1] not in (allowed := ('click:generate',) if k == 'from' else FOOTAGE[a['feature']]): out.append(f'app.{k}: the window shows the whole build, from click:generate to {" or ".join(FOOTAGE[a["feature"]])}: {k} hangs on {" or ".join(allowed)}, not on "{m[1]}"')
         elif m[1] not in known: out.append(f'app.{k}: "{m[1]}" is not in capture.json. It has {", ".join(dict.fromkeys(known))}')
     return out
 

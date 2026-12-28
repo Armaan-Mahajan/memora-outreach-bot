@@ -41,8 +41,8 @@ last = lambda l: l['words'][-1]['e']
 def test_everything_sits_on_the_beat(tmp_path):
     R, out = go(tmp_path); half = R['beat'] / 2; L = R['lines']; assert abs(first(L[0]) - .15) < .02 and abs(R['beat'] - 60 / 110) < 1e-4
     for a, b in zip(L, L[1:]): assert first(b) - last(a) >= .1
-    for l in L[1:-1]: assert abs(first(l) / half - round(first(l) / half)) * half < .02, l['id']
-    bar = 4 * R['beat']; assert abs(R['end_card'] / bar - round(R['end_card'] / bar)) * bar < .002 and .1 < first(L[-1]) - R['end_card'] < .3
+    l = next(l for l in L if l['id'] == 'name'); assert abs(first(l) / half - round(first(l) / half)) * half < .02, 'the answer comes with its hit'
+    beat = R['beat']; assert abs(R['end_card'] / beat - round(R['end_card'] / beat)) * beat < .002 and .1 < first(L[-1]) - R['end_card'] < .3
     assert abs(R['dur'] - last(L[-1]) - 1.1) < .02 and 35 <= R['dur'] <= 40
     assert sorted(x.name for x in (out / 'src/reels/made-up-tower').glob('*.*')) == ['data.json', 'resolved.json', 'scene.ts', 'tower.ts']   # what a scene may import, nothing else
     assert all((out / 'src/reels/made-up-tower/vo' / l['file']).exists() for l in L)
@@ -55,15 +55,27 @@ def test_a_pause_inside_a_line_is_heard_and_not_shown(tmp_path):
 
 def test_cuts_come_with_the_words_never_after_them(tmp_path):
     ids = list(TEXT); shots = [{'id': f's_{k}', 'on': k, 'place': 'city'} for k in ids[:-1]]; shots.insert(4, {'id': 'ball', 'on': 'inside', 'word': 'steel', 'place': 'hall'})
-    R, _ = go(tmp_path, shots=shots); half = R['beat'] / 2; S = R['shots']; assert S[0]['at'] == 0 and S[-1]['end'] == R['dur'] and [s['id'] for s in S] == [s['id'] for s in shots] and all(a['end'] == b['at'] for a, b in zip(S, S[1:]))
+    R, _ = go(tmp_path, shots=shots); half = R['beat'] / 4; S = R['shots']; assert S[0]['at'] == 0 and S[-1]['end'] == R['dur'] and [s['id'] for s in S] == [s['id'] for s in shots] and all(a['end'] == b['at'] for a, b in zip(S, S[1:]))
     for s, q in zip(S[1:], shots[1:]):
         l = next(l for l in R['lines'] if l['id'] == q['on']); w = next(w for w in l['words'] if w['w'].startswith(q.get('word', ''))); assert abs(s['at'] / half - round(s['at'] / half)) * half < .002 and -.034 <= w['s'] - s['at'] < half, s['id']
     assert R['payoff'] == next(s['at'] for s in S if s['id'] == 's_name') and S[1]['place'] == 'city'
 
 
-def test_extra_time_is_spread_over_the_pauses(tmp_path):
-    for i, sp in enumerate((2.35, 2.45, 2.55, 2.65)):
-        (tmp_path / str(i)).mkdir(); R, _ = go(tmp_path / str(i), speed=sp); L = R['lines']; g = [first(b) - last(a) for a, b in zip(L, L[1:-1])]; assert max(g) < .95 and max(g) - min(g) < .6, g
+@pytest.mark.parametrize('track', ['Orbit', 'Eclipse', 'Monolith', 'Rockets', 'Daybreak'])
+def test_the_voice_goes_on_after_a_short_breath(tmp_path, track):
+    for i, sp in enumerate((2.3, 2.4, 2.5, 2.6)):
+        (tmp_path / str(i)).mkdir(); R, _ = go(tmp_path / str(i), speed=sp, track=track); L = R['lines']; g = [first(b) - last(a) for a, b in zip(L, L[1:-1])]; k = [l['id'] for l in L].index('name') - 1; rest = g[:k] + g[k + 1:]
+        assert .23 < min(rest) and max(rest) < .37 and max(rest) - min(rest) < .02, g      # even, whatever the beat
+        assert g[k] < .57 and first(L[-1]) - last(L[-2]) < .75
+
+
+def test_a_long_silence_inside_a_line_is_shortened(tmp_path):
+    p, v = make(tmp_path); f = v / 'line-3.wav'; w = wave.open(str(f)); x = np.frombuffer(w.readframes(w.getnframes()), '<i2').copy(); d = len(TEXT['why'].split()) / 2.5; cut = int((.15 + d / 2) * 44100); n = int(.6 * 44100)
+    with wave.open(str(f), 'wb') as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(44100); o.writeframes(np.concatenate([x[:cut], np.zeros(n, '<i2'), x[cut:]]).tobytes())
+    j = json.loads((v / 'line-3.json').read_text()); a = j['alignment']
+    for k in ('character_start_times_seconds', 'character_end_times_seconds'): a[k] = [t + .6 if t >= .15 + d / 2 else t for t in a[k]]
+    (v / 'line-3.json').write_text(json.dumps(j)); R = RR.resolve(p, v, None, tmp_path / 'root'); l = R['lines'][2]; assert abs((last(l) - first(l)) * R['tempo'] - d - .35) < .06, last(l) - first(l)
+    y = RR.sound(tmp_path / 'root/src/reels/made-up-tower/vo' / l['file']); e = np.abs(y[:len(y) // 480 * 480].reshape(-1, 480)).max(1) > 300; on = np.flatnonzero(e); assert abs(on[0] * .01 + l['at'] - first(l)) < .03 and abs((on[-1] + 1) * .01 + l['at'] - last(l)) < .03 and .25 < (np.diff(on).max() - 1) * .01 * R['tempo'] < .4
 
 
 def test_a_take_that_runs_long_or_short(tmp_path):
@@ -97,22 +109,25 @@ def capture(tmp, length=22):
     (c / 'events.json').write_text(json.dumps({'events': [{'type': 'rec_start', 't': 5}, {'type': 'click', 'target': 'generate', 't': 9}, {'type': 'outline_open', 't': 12}, {'type': 'rec_end', 't': 5 + length}]})); return c
 
 
-def test_the_app_window(tmp_path):
-    text = {**TEXT, 'you': 'Memora turns a question like this into a course, and it asks you again until you remember it.'}
-    R, out = go(tmp_path, cap=capture(tmp_path), kind='app', text=text, app={'on': 'you', 'from': 'click:generate-0.5', 'to': 'outline_open+4'}); a = R['app']; l = next(l for l in R['lines'] if l['id'] == 'you')
-    assert abs(a['at'] - next(s['at'] for s in R['shots'] if s['id'] == 's_you')) < .01 and 5 <= a['end'] - a['at'] <= 8 and a['end'] <= R['end_card'] and a['end'] >= last(l)
-    assert abs(a['from'] - 3.5) < .01 and abs(a['rate'] - min(2, max(1, (a['to'] - a['from']) / (a['end'] - a['at'])))) < .02 and (out / 'public' / a['clip']).exists()
+ASK = {'claim': TEXT['claim'], 'how': TEXT['how'], 'you': 'If you ask Memora why, it builds you a whole course.', **{k: t for k, t in TEXT.items() if k not in ('claim', 'how', 'you')}}
 
 
-@pytest.mark.parametrize('app,words', [({'on': 'you', 'from': 'click:generate', 'to': 'rec_end'}, 'faster'), ({'on': 'you', 'from': 'click:nothing', 'to': 'rec_end'}, 'click:generate'), ({'on': 'you', 'from': 'outline_open', 'to': 'outline_open+1'}, 'longer')])
+@pytest.mark.parametrize('to,long', [('outline_open+1', 4.5), ('outline_open+9', 12.5)])
+def test_the_app_window_shows_the_whole_build_during_its_one_line(tmp_path, to, long):
+    R, out = go(tmp_path, cap=capture(tmp_path), kind='app', text=ASK, app={'on': 'you', 'from': 'click:generate-0.5', 'to': to}); a = R['app']; L = R['lines']; i = next(i for i, l in enumerate(L) if l['id'] == 'you')
+    assert abs(a['at'] - next(s['at'] for s in R['shots'] if s['id'] == 's_you')) < .01 and last(L[i]) - .1 <= a['end'] <= first(L[i + 1]) + .04, 'it is there for the line and gone with it'
+    assert abs(a['from'] - 3.5) < .01 and abs(a['to'] - a['from'] - long) < .01 and (out / 'public' / a['clip']).exists()
+    done = a['at'] + long / a['rate']; assert .6 < a['end'] - done < 1.1, 'played faster, so that the finished outline still stands for a moment'
+
+
+@pytest.mark.parametrize('app,words', [({'on': 'you', 'from': 'click:generate', 'to': 'rec_end'}, 'faster'), ({'on': 'you', 'from': 'click:nothing', 'to': 'rec_end'}, 'click:generate'), ({'on': 'you', 'from': 'outline_open', 'to': 'outline_open+0.5'}, 'longer')])
 def test_app_windows_that_cannot_work(tmp_path, app, words):
-    text = {**TEXT, 'you': 'Memora turns a question like this into a course, and it asks you again until you remember it.'}
-    with pytest.raises(SystemExit) as e: go(tmp_path, cap=capture(tmp_path, 40), kind='app', text=text, app=app)
+    with pytest.raises(SystemExit) as e: go(tmp_path, cap=capture(tmp_path, 60), kind='app', text=ASK, app=app)
     assert words in str(e.value), str(e.value)
 
 
 def test_the_onset_is_heard_not_guessed(tmp_path):
-    """the timings of a take can be 60 ms off; the beat follows the sound"""
+    """the timings of a take can be 60 ms off; the pauses and cuts follow the sound"""
     p, v = make(tmp_path); f = v / 'line-3.json'; j = json.loads(f.read_text())
     for k in ('character_start_times_seconds', 'character_end_times_seconds'): j['alignment'][k] = [x + .06 for x in j['alignment'][k]]
-    f.write_text(json.dumps(j)); R = RR.resolve(p, v, None, tmp_path / 'root'); half = R['beat'] / 2; at = R['lines'][2]['at'] + .15; assert abs(at / half - round(at / half)) * half < .015
+    f.write_text(json.dumps(j)); R = RR.resolve(p, v, None, tmp_path / 'root'); l = R['lines'][2]; assert abs(l['at'] + .15 / R['tempo'] - first(l)) < .015

@@ -7,10 +7,10 @@ from script_rules import YOU, END, script_problems, spoken_numbers, numbers_in, 
 LINES = {'claim': 'This skyscraper is built to move in the wind.',
          'top': 'On a stormy day, the top can swing a whole meter.',
          'stiff': 'If it were completely stiff, the wind would slowly crack it.',
-         'ball': 'So engineers hang a giant steel ball near the top.',
+         'ball': 'So engineers hang a giant steel ball inside, very close to the top.',
          'weigh': 'It weighs as much as four hundred cars.',
          'wind': 'When the wind pushes the building left, the ball stays behind.',
-         'pull': 'Then the ball swings over and pulls the building back.',
+         'pull': 'Then the ball swings over and pulls the whole building back again.',
          'you': f'{YOU} the ball is called a *damper*.',
          'answer': 'So the skyscraper still moves, but it never moves too far.',
          'end': END}
@@ -52,8 +52,8 @@ def test_repeating_a_word_in_a_full_sentence_is_fine(t):
 
 def test_length():
     ids = list(LINES); few = {k: LINES[k] for k in ids if k not in ('top', 'stiff')}; assert said(script_problems(plan(few), DATA), 'lines', '8')
-    assert said(script_problems(plan({k: t for k, t in LINES.items() if k != 'wind'}), DATA), 'words') is (sum(len(t.split()) for k, t in LINES.items() if k != 'wind') < 96)
-    long = {**LINES, 'top': 'On a stormy day the very top of it can swing by a whole meter, and people up there feel it move.', 'pull': 'Then the ball swings over to the other side and pulls the whole building back.'}; assert said(script_problems(plan(long), DATA), 'at most 110')
+    assert said(script_problems(plan({k: t for k, t in LINES.items() if k != 'wind'}), DATA), 'words') is (sum(len(t.split()) for k, t in LINES.items() if k != 'wind') < 102)
+    long = {**LINES, 'top': 'On a stormy day the very top of it can swing by a whole meter, and people up there feel it move.', 'pull': 'Then the ball swings over to the other side and pulls the whole building back.'}; assert said(script_problems(plan(long), DATA), 'at most 116')
 
 
 def test_sentences():
@@ -94,7 +94,20 @@ def test_memora_comes_up_once():
     assert said(script_problems(plan({**LINES, 'you': 'The heavy ball up there is called a damper.'}), DATA), YOU)
     assert said(script_problems(plan({**APP, 'you': 'Now look at how the flashcards about it are made.'}, 'app'), DATA), 'Memora', 'app')
     assert said(script_problems(plan(LINES, 'app'), DATA), YOU, 'line') and said(script_problems(plan(kind='advert'), DATA), 'kind')
-    assert script_problems(plan({**{k: t for k, t in APP.items() if k not in ('stiff', 'answer', 'end')}, 'read': 'Then you flip a card and check what you remember.', 'answer': APP['answer'], 'end': END}, 'app', app={'on': 'you', 'lines': ['read']}), DATA) == []
+
+
+@pytest.mark.parametrize('line,words', [('If you ask Memora why, it builds you a whole course.', None), ('Ask Memora, and it makes you a quiz about it.', None), ('Ask Memora about this, and it makes you some flashcards.', None),
+                                        ('Ask Memora, and it makes you a quiz that asks you about it again.', 'ends with'), ('If you ask Memora why, it explains the whole thing.', 'what it makes'), ('Ask Memora for a course. It explains every part.', 'one sentence'),
+                                        ('If you ever want to ask Memora about how this works, then it builds you a whole course.', '14')])
+def test_the_app_line_stops_at_what_gets_built(line, words):
+    p = script_problems(plan({**APP, 'you': line}, 'app'), DATA); assert said(p, '"you"', words) if words else p == [], p
+
+
+def test_the_voice_leaves_the_app_after_its_one_line():
+    for t in ('Each lesson explains one small part of the tower.', 'The course explains each part of it in small steps.', 'Then you flip a flashcard and check what you remember.', 'The quiz asks you how heavy the ball has to be.'):
+        assert said(script_problems(plan({**APP, 'answer': APP['answer'], 'pull': t}, 'app'), DATA), '"pull"', 'back to the topic'), t
+    assert not said(script_problems(plan({**APP, 'pull': 'Then the ball of course swings over and pulls the building back.'}, 'app'), DATA), 'back to the topic')
+    assert not said(script_problems(plan({**LINES, 'pull': 'A ball thrown like this changes its course on the way back.'}), DATA), 'back to the topic')
 
 
 def test_the_phrase_is_the_one_on_screen():

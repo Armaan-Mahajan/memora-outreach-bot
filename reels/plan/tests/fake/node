@@ -22,7 +22,7 @@ if tool == 'runner.mjs':
     assert json.load(open(Path((W / 'served.txt').read_text()) / 'demo-content/flashcards.json'))['packs'][0]['key'] == 'dampers', 'the content of this reel is not in the app that is running'
     for _ in range(40 if bad(c['name'], 'slow') else 0): time.sleep(.1); urllib.request.urlopen('http://127.0.0.1:3000').read()       # refused when the servers are gone
     (out / 'capture.json').write_text(json.dumps({'frames': 270, 'clip_s': 9, 'screenshots': 200, 'reused': 70, 'slowest_screenshot_ms': 90, 'real_s': 40}))
-    (out / 'events.json').write_text(json.dumps({'events': [{'type': 'rec_start', 't': 0}, {'type': 'click', 'target': 'generate', 't': 2}, {'type': 'deck_open', 't': 6}, {'type': 'rec_end', 't': 9}]}))
+    (out / 'events.json').write_text(json.dumps({'events': [{'type': 'rec_start', 't': 0}, {'type': 'click', 'target': 'generate', 't': 2}, {'type': 'results_open', 't': 6}, {'type': 'rec_end', 't': 9}]}))
 if tool == 'tts.mjs':
     sys.path.insert(0, os.environ['REAL'] + '/remotion/tools'); from test_resolve_reel import take
     s = json.load(open(a[1])); out = Path(os.environ['TTS_OUT']); out.mkdir(parents=True, exist_ok=True)

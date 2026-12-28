@@ -52,6 +52,9 @@ export const cardH = (s: number, w: number, hMax = H_MAX) => { const sw = w / PA
 
 type Shot = { t: number; cx: number; cy: number; s: number; hCap?: number };
 
+/** the events as they are seen when the recording plays `rate` times faster, up to `to` seconds into it: the camera and the pointer keep a calm pace however fast the app runs, and don't leave for what comes after */
+export const played = (events: Ev[], t0: number, rate: number, to: number): Ev[] => events.filter(e => e.t - t0 <= to + 1e-6 && e.type !== 'rec_end').map(e => ({ ...e, t: t0 + (e.t - t0) / rate, ...(e.times ? { times: e.times.map(x => t0 + (x - t0) / rate) } : {}) }));
+
 export function direct(events: Ev[], regions: Regions, card: { w: number; hMax?: number }, fps: number, t0: number, dur: number, beats: Beat[] = []) {
   const HM = card.hMax ?? H_MAX; const S_WIDE = card.w / PAGE.w; const H = (s: number) => cardH(s, card.w, HM);
   const ev = events.map(e => ({ ...e, t: e.t - t0, times: e.times?.map(x => x - t0) }));

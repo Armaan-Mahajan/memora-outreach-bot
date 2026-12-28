@@ -13,7 +13,7 @@
   {"id": "start", "text": "At first, all the sticks stand straight *up*."},
   {"id": "twist", "text": "Turn the top ring, and the middle gets *thinner*."},
   {"id": "lean", "text": "The sticks never *bend*, they just lean over."},
-  {"id": "above", "text": "You can see why from *above*."},
+  {"id": "above", "text": "You can see why when you look at it from *above*."},
   {"id": "cut", "text": "Each stick cuts across the circle, so its middle is *closer* to the center."},
   {"id": "name", "text": "If you used Memora, you'd know that this curved shape is called a *hyperboloid*."},
   {"id": "real", "text": "Power plants build their towers like this, because straight beams are *cheaper*."},
@@ -40,7 +40,6 @@
   {"play": "clank", "on": "build", "word": "sticks", "after": 0.2},
   {"play": "creak", "on": "twist", "word": "turn"},
   {"play": "clank", "on": "lean", "word": "never", "gain": -6},
-  {"play": "gust", "shot": "over", "gain": -4},
   {"play": "bell", "on": "cut", "word": "closer"},
   {"play": "sparkle", "shot": "inside"},
   {"play": "wind", "shot": "plant", "gain": -8}

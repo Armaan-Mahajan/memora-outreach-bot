@@ -1,5 +1,5 @@
 // node --test tools/test_words.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import { YOU, captions, cut, isYou, marked, rows } from '../src/words/text.ts';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { PAGE, direct, played } from '../src/words/director.ts'; import { YOU, captions, cut, isYou, marked, rows } from '../src/words/text.ts';
 const say = (text, s = 0) => text.split(' ').map((w, i) => ({ w, s: s + i * .35, e: s + i * .35 + .3 })), join = c => c.map(x => x.map(w => w.w).join(' '));
 test('captions: at most four words, broken at punctuation, never ending on "the", no word alone', () => {
   assert.deepEqual(join(cut(say('When the wind pushes the tower left, the ball stays behind.'))), ['When the wind pushes', 'the tower left,', 'the ball stays behind.']);
@@ -20,4 +20,11 @@ test('the marked words of a title light up, the marks are never shown', () => {
   assert.deepEqual(marked('Built to *sway*'), { words: ['Built', 'to', 'sway'], hot: [false, false, true] });
   assert.deepEqual(marked('A *tuned damper*, at work.'), { words: ['A', 'tuned', 'damper,', 'at', 'work.'], hot: [false, true, true, false, false] });
   assert.deepEqual(marked('No marks here'), { words: ['No', 'marks', 'here'], hot: [false, false, false] });
+});
+
+test('the app window: however fast the recording plays, the camera keeps its pace and stays with what was built', () => {
+  const box = { x: 900, y: 500, w: 60, h: 40 }, ev = [{ type: 'rec_start', t: 5 }, { type: 'keys', t: 6, times: [6, 7] }, { type: 'click', target: 'generate', t: 9, box }, { type: 'outline_open', t: 10 }, { type: 'outline_done', t: 17 }, { type: 'click', target: 'proceed', t: 19, box }, { type: 'rec_end', t: 25 }];
+  const e = played(ev, 5, 4, 12); assert.deepEqual(e.map(x => [x.type, x.t]), [['rec_start', 5], ['keys', 5.25], ['click', 6], ['outline_open', 6.25], ['outline_done', 8]]); assert.deepEqual(e[1].times, [5.25, 5.5]); assert.equal(ev[2].t, 9);
+  const pace = D => Math.max(...D.cam.slice(1).map((c, i) => Math.abs(Math.log(c.s / D.cam[i].s)))), D = r => direct(played(ev, 5, r, 12), { dialog: { x: 170, y: 32, w: 980, h: 796 } }, { w: 960, hMax: 850 }, 30, 5, 12 / r + 3);
+  assert.ok(pace(D(6)) < 1.3 * pace(D(1)), `${pace(D(6))} ${pace(D(1))}`); const end = D(6).cam.at(-20), wide = 960 / PAGE.w; assert.ok(end.s >= wide && Math.abs(end.cx - 660) < 60);
 });

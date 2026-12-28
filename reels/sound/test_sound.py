@@ -48,7 +48,7 @@ def reel(tmp_path_factory):
     d = tmp_path_factory.mktemp('reel'); (d / 'vo').mkdir(); T = TRACKS['Rockets']; end = 34.0; at = [0.15, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34.15]; lines = []
     for i, a in enumerate(at):
         L = 1.75 if i == 9 else 2.9; S.save(d / f'vo/line-{i + 1}.wav', np.stack([voice(L, i)] * 2, 1) * (.4 if i % 2 else 1)); lines.append({'id': f'l{i + 1}', 'at': a, 'dur': L, 'file': f'line-{i + 1}.wav'})
-    R = {'track': 'Rockets', 'bpm': T['bpm'], 'beat': 60 / T['bpm'], 'dur': 37.0, 'end_card': end, 'payoff': 24.5, 'lines': lines, 'shots': [{'id': f's{i}', 'at': a, 'end': b} for i, (a, b) in enumerate(zip([0, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28], [3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34]))],
+    R = {'track': 'Rockets', 'bpm': T['bpm'], 'beat': 60 / T['bpm'], 'dur': 37.0, 'end_card': end, 'payoff': 24.5, 'lines': lines, 'shots': [{'id': f's{i}', 'place': 'desk' if i in (3, 4, 7) else 'lab', 'at': a, 'end': b} for i, (a, b) in enumerate(zip([0, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28], [3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34]))],
          'sounds': [{'play': 'tick', 'at': 8.0, 'times': 12, 'over': 1.2, 'climb': 12}, {'play': 'clank', 'at': 15.2, 'gain': -2}, {'play': 'bell', 'at': 22, 'note': 2}, {'play': 'rise', 'at': 24.5}]}
     (d / 'resolved.json').write_text(json.dumps(R)); return d, R
 
@@ -60,6 +60,18 @@ def test_mix_is_loud_enough_clean_and_the_voice_is_on_top(reel):
     assert all(v >= 9 for v in m['clear'].values()), m['clear']
     lv = [20 * np.log10(np.sqrt((m['voice'][int(l['at'] * SR):int((l['at'] + l['dur']) * SR)] ** 2).mean())) for l in R['lines']]
     assert max(lv) - min(lv) < 2.5, 'every line is said equally loud'
+
+
+def test_the_music_keeps_its_level_when_the_voice_pauses(reel):
+    d, R = reel; m = S.mix(R, d / 'vo')['music'].mean(1); x = S.music(R['track'], R['end_card'], R['dur'])[0].mean(1); db = lambda y, a, b: 10 * np.log10((y[int(a * SR):int(b * SR)] ** 2).mean()); L = R['lines']; dip = (R['payoff'] - 2.2 * R['beat'], R['payoff'] + .1)
+    spans = [(l['at'] + .2, l['at'] + l['dur'] - .2) for l in L] + [(a['at'] + a['dur'], b['at']) for a, b in zip(L, L[1:])] + [(R['dur'] - 1, R['dur'] - .4)]; g = [db(m, a, b) - db(x, a, b) for a, b in spans if b < dip[0] or a > dip[1]]
+    assert len(g) > 14 and max(g) - min(g) < .8, [round(v, 1) for v in g]
+
+
+def test_air_moves_only_into_another_place(reel):
+    _, R = reel; A = S.automatic({**R, 'sounds': []}); air = [s['at'] for s in A if s['play'] in ('whoosh', 'swish', 'gust', 'rise')]; S0 = R['shots']; new = [b['at'] for a, b in zip(S0, S0[1:]) if a['place'] != b['place']]
+    assert air == new and R['payoff'] in new and [s['at'] for s in A if s['play'] == 'boom'] == [.012, R['payoff']]
+    same = {**R, 'sounds': [], 'shots': [{**s, 'place': 'lab'} for s in S0]}; assert [(s['play'], s['at']) for s in S.automatic(same)] == [('boom', .012), ('crash', .012), ('boom', R['payoff']), ('crash', R['payoff'])]
 
 
 def test_command_writes_the_file_and_says_what_is_wrong(reel):

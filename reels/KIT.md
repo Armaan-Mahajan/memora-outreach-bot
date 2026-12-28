@@ -22,13 +22,15 @@ You are explaining something interesting out loud to a friend who is 15. They he
 - **Full, simple sentences.** 20 words at most, 7 to 14 on average. One idea in each. Nothing clipped, no fragments, no echoes.
 - **Everyday words.** A word of four or more syllables, or eleven or more letters, goes in `plan.terms` with the line that explains it,
   the line it comes up in or the one right after. Two in a reel is a lot. If the word isn't the point, use a simpler one.
-- **9 to 15 lines, 96 to 110 words** in total, last line included. Aim for about 102: Jack John says 3.2 words a second.
+- **9 to 15 lines, 102 to 116 words** in total, last line included. Aim for about 108: Jack John says 3.2 words a second and pauses only
+  briefly between lines.
 - **Line 1 is the claim**: what is surprising, said straight out, 13 words at most, no question. The first picture already shows it.
 - **Say what you see.** Each line is about the picture that is on while it's said.
 - **One line is the answer** (`payoff`). It shares a key word with line 1, so the end closes what the start opened. Put it in the
   second half. The music and the picture give it a hit of its own.
 - **Memora comes up once.** In a `line` reel, one line says exactly "If you used Memora, you'd know that …" and finishes with at least
-  four words of real answer (it can be the payoff line). In an `app` reel, the line over the window says what the app is doing.
+  four words of real answer (it can be the payoff line). In an `app` reel, one line over the window says what the app makes, stops
+  there, and the next line is back on the topic.
 - **The last line is always** "To learn more, sign up today."
 - Every number said is in `data.json` ("ninety percent" = 90 or 0.9, "a third" = 0.333).
 - American spelling. `[pause]` or `[short pause]` may stand inside a line; no other tags, no dashes, no colons.
@@ -247,9 +249,12 @@ The whole look depends on this list. Go through it for every shot.
 its name; "moves little" is a warning worth acting on.
 
 ## Sounds
-Sounds make the pictures real. Give them to what you see hitting, turning, lighting up. The cuts, the first frame, the answer and the
-end card have theirs already. `on` + `word` (or `shot`) says when, `after` adds seconds, `gain` changes the level in dB (-8 for something in the
+Sounds make the pictures real. Give them to what you see hitting, turning, lighting up. The first frame, the answer, and
+every cut to another place have theirs already. `on` + `word` (or `shot`) says when, `after` adds seconds, `gain` changes the level in dB (-8 for something in the
 background), `times`, `over` (seconds) and `climb` (semitones) make a row of them, `note` 0 to 6 picks the pitch of the tuned ones (`bell`, `sparkle`, `rise`, `swell`).
+
+**A cut that stays in the same place is silent.** `whoosh`, `swish`, `gust`, `wind`, `rise` and `swell` are refused there. Use them at a cut to another place, or on
+the `word` for something that moves in the picture (a throw, a swing). The music stays at one level all the way through.
 
 | Sound | |
 |---|---|
@@ -275,14 +280,16 @@ grid, so take the simplest, brightest, strangest picture: one thing, close up. `
 
 ## App reels
 ```json
-"app": {"feature": "course", "on": "ask", "lines": ["steps"], "from": "rec_start+0.5", "to": "results_open+4"}
+"app": {"feature": "course", "on": "ask", "from": "click:generate-0.4", "to": "outline_scrolled"}
 ```
-The window shows a piece of the recording, for 5 to 8 seconds, over the shot that is on while the line `on` (and the `lines` right after it) is
-said. Never over the first line or the payoff. `feature` (`course`, `quiz` or `flashcards`) is the assigned one.
-- **`from` and `to`** are places in the recording: `rec_start`, `rec_end`, `click:<name>`, or a `mark`, plus or minus seconds (`click:generate-0.4`). A longer piece is
-  played up to twice as fast. Take the part where something visibly happens: the prompt being typed and the course building itself,
-  a card flipping, a question being answered.
-- **The line says what the window shows**: "If you ask Memora why, it builds you a whole course." Never how useful it is.
+**One line, then back to the topic.** The window opens with the line `on` and closes when it is over, 3 to 5 seconds later. That line is all the voice says about
+Memora: "If you ask Memora why, it builds you a whole course." It is one sentence of at most 14 words, it ends with the thing that gets made, and no other line
+talks about the course, the quiz or the cards. Never over the first line or the payoff. `feature` (`course`, `quiz` or `flashcards`) is the assigned one.
+- **The window shows the whole build in that time**: from the click on Generate until everything is there. The recording is fast-forwarded by itself to fit the line,
+  and the finished thing stands still for the last 0.8 s. `from` hangs on `click:generate`. `to` hangs on `outline_scrolled` (or `outline_done`) for a course,
+  the moment the last part of the outline is on the screen, and on `results_open` for a quiz or flashcards (`results_open+2` with a short scroll down the list).
+  Seconds can be added or taken away (`click:generate-0.4`).
+- Never how useful it is, only what it makes.
 - The camera follows the clicks by itself. `"view": {"still": true}` keeps the whole page still instead (for recordings that move on their own).
 - The picture behind the window keeps moving, quietly: a slow, calm shot, no labels.
 
@@ -299,7 +306,7 @@ open dialog if there is one, else the main scroll area; `to` goes exactly to tha
 any step can carry `"mark": "name"` (plus `"box": <target>` to record where an element is). The start URL per feature is checked
 (`/agent`, `/quizzes`, `/flashcards`). `APP-MAP.md` lists the pages and targets that work; the four scripts in `reels/capture/reels/` and the example's
 `capture.json` are step sequences that ran: change their prompt and marks rather than writing one from nothing.
-Recording takes 10 to 13 times as long as the clip, so stop it a second after the last thing you show. The mouse glides to each target;
+Recording takes 10 to 13 times as long as the clip, so stop it a second after the last thing you show: the finished outline or list, never the lessons, the viewer or a card. The mouse glides to each target;
 a target that isn't there stops it after 20 s.
 
 **Look at the recording** when it is done. `~/reels-run/recordings/<slug>/` has `clip.mp4` and `events.json` (every mark and click with its time). Put a picture of every

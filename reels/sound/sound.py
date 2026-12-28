@@ -121,13 +121,14 @@ def effects(R):
 
 
 def automatic(R):
-    """what every reel gets: a hit on the first frame, air moving into each cut, a rise into the answer and a hit on it, the end card's rise. A shot whose cut already has a sound of its own gets none."""
+    """what every reel gets: a hit on the first frame and on the answer, and air moving into every cut that goes to another place (a rise if that is the answer). A cut that stays in its place is silent, and so is one that already has a sound of its own."""
     own = [s['at'] for s in R.get('sounds', [])]; free = lambda t, r=.2: all(abs(t - o) > r for o in own); out = [{'play': 'boom', 'at': .012}, {'play': 'crash', 'at': .012}]; k = 0; pay = R.get('payoff')
-    for s in R['shots'][1:]:
+    for was, s in zip(R['shots'], R['shots'][1:]):
+        moves = s.get('place') != was.get('place')
         if s['at'] >= R['end_card'] - .05: continue
-        if pay and abs(s['at'] - pay) < .02: out += [{'play': 'rise', 'at': pay}, {'play': 'boom', 'at': pay}, {'play': 'crash', 'at': pay, 'gain': -3}]; continue
-        if free(s['at']): out.append({'play': ('whoosh', 'swish', 'whoosh', 'gust')[k % 4], 'at': s['at'], 'pan': .35 * (-1) ** k, 'pitch': (0, 2, -3, 0, 3)[k % 5]}); k += 1
-    return [{**s, 'auto': True} for s in out + [{'play': 'rise', 'at': R['end_card'], 'gain': -3}]]
+        if pay and abs(s['at'] - pay) < .02: out += [{'play': 'rise', 'at': pay}] * moves + [{'play': 'boom', 'at': pay}, {'play': 'crash', 'at': pay, 'gain': -3}]; continue
+        if moves and free(s['at']): out.append({'play': ('whoosh', 'swish', 'whoosh', 'gust')[k % 4], 'at': s['at'], 'pan': .35 * (-1) ** k, 'pitch': (0, 2, -3, 0, 3)[k % 5]}); k += 1
+    return [{**s, 'auto': True} for s in out]
 
 
 # ---------------------------------------------------------------- the mix
@@ -146,15 +147,16 @@ def mix(R, vdir):
     n = S(R['dur']); v, talk = speech(R, vdir); k = S(.11); w = np.hanning(k); duck = np.convolve(talk, w / w.sum(), 'same')[:n, None]; m, _ = music(R['track'], R['end_card'], R['dur']); body = m[S(4):S(R['end_card'] - 2)]; m = m * db(-19) / np.sqrt((body ** 2).mean())
     beat = R['beat']; pay = R.get('payoff')
     if pay and pay > 4 * beat: e = ramp(n, [(0, 0), (pay - 2 * beat - .1, 0), (pay - 2 * beat, 1), (pay - .03, 1), (pay, 0), (n, 0)]); m = m * (1 - e) + low(m, 480, 3) * e * .85     # the music goes under water for two beats, then the answer
-    mids = lambda f: 1 - .3 * np.exp(-(np.log2(np.maximum(f, 1) / 1500) / 1.1) ** 2); m = m * (1 - duck) + eq(m, mids) * duck                                        # room for the voice in the middle of the music
-    fx = effects({**R, 'sounds': automatic(R) + R.get('sounds', [])}); bed = m * db(-8 * duck) + fx * db(-4.5 * duck); out = np.interp(np.arange(n) / SR, [0, R['dur'] - .35, R['dur']], [1, 1, 0])[:, None]
-    band = lambda x: eq(x.mean(1, keepdims=True), lambda f: ((f > 300) & (f < 3400)).astype(float)); vb, bb = band(v), band(bed); at = lambda x, l: 20 * np.log10(np.sqrt((x[S(l['at']):S(l['at'] + l['dur'])] ** 2).mean()) + 1e-9); clear = {}
-    for l in R['lines']:      # a line that would drown gets a quieter bed, as far as it needs
-        d = at(vb, l) - at(bb, l); need = max(0, 10 - d); clear[l['id']] = round(d + need, 1)
-        if need: a, b = l['at'], l['at'] + l['dur']; g = db(-need * ramp(n, [(0, 0), (a - .15, 0), (a - .03, 1), (b, 1), (b + .15, 0), (n, 0)]) if a > .15 else -need * ramp(n, [(0, 1), (b, 1), (b + .15, 0), (n, 0)])); bed = bed * g
-    x = (bed + v) * out
+    mids = lambda f: 1 - .3 * np.exp(-(np.log2(np.maximum(f, 1) / 1500) / 1.1) ** 2); m = eq(m, mids) * db(-8)          # one level from the first frame to the last, also while the voice pauses, with room for the voice in the middle of the music
+    fx = effects({**R, 'sounds': automatic(R) + R.get('sounds', [])}); fx = fx * db(-4.5 * duck); out = np.interp(np.arange(n) / SR, [0, R['dur'] - .35, R['dur']], [1, 1, 0])[:, None]
+    band = lambda x: eq(x.mean(1, keepdims=True), lambda f: ((f > 300) & (f < 3400)).astype(float)); vb, mb = band(v), band(m); at = lambda x, l: 20 * np.log10(np.sqrt((x[S(l['at']):S(l['at'] + l['dur'])] ** 2).mean()) + 1e-9)
+    m = m * db(-max(0, *(10.5 - at(vb, l) + at(mb, l) for l in R['lines']))); bb = band(m + fx)      # the music is quiet enough for the line that needs it most, all the way through
+    for l in R['lines']:      # and effects that would drown a line are turned down for it
+        d = at(vb, l) - at(bb, l); need = max(0, 10 - d) * 2
+        if need: a, b = l['at'], l['at'] + l['dur']; g = db(-need * ramp(n, [(0, 0), (a - .15, 0), (a - .03, 1), (b, 1), (b + .15, 0), (n, 0)]) if a > .15 else -need * ramp(n, [(0, 1), (b, 1), (b + .15, 0), (n, 0)])); fx = fx * g
+    bed = m + fx; bb = band(bed); clear = {l['id']: round(at(vb, l) - at(bb, l), 1) for l in R['lines']}; x = (bed + v) * out
     for _ in range(3): x = limit(x * db(LOUD - loudness(x)), PEAK)
-    return {'mix': x, 'voice': v, 'bed': bed, 'clear': clear}
+    return {'mix': x, 'voice': v, 'music': m, 'bed': bed, 'clear': clear}
 
 
 def main(a):

@@ -1,13 +1,13 @@
 """script_rules.py: what a reel's script must hold (KIT.md "The script").
 
 script_problems(plan, data) -> list of problems (empty = fine):
-  - 9 to 15 lines, 96 to 110 words: that is 35 to 40 seconds in this voice, with the pauses
+  - 9 to 15 lines, 102 to 116 words: that is 35 to 40 seconds in this voice, with short pauses
   - full sentences a person would say: 20 words at most, 7 to 14 on average, one under 4 words at most, never two of four words
     or fewer in a row, and no echoes ("Same curve, same waist.", "No glue, no nails.")
   - everyday words: a word of four or more syllables or eleven or more letters is listed in plan.terms with the line that
     explains it, the line it comes up in or the one right after
   - line 1 is the claim (13 words at most, no question); the payoff line gives the answer and shares a key word with it
-  - Memora comes up once: an app reel says what the app is doing, a line reel says "If you used Memora, you'd know that ..."
+  - Memora comes up once: an app reel has one line about the app that stops at what it makes, a line reel says "If you used Memora, you'd know that ..."
   - the last line is always "To learn more, sign up today."
   - every number said is in data.json, where compute.py checked it: "ninety percent" = 90% = 0.9, "a third" = 1/3 = 0.333
   - the story shape's one sign: a puzzle asks its question early, a wrong guess says the guess in the first half
@@ -18,7 +18,8 @@ from voice_lint import sentences, untag
 KINDS = ('app', 'line')                         # a window with Memora at work, or the line "If you used Memora, ..."
 FEATURES = ('course', 'quiz', 'flashcards')     # what the app makes in an app reel
 SHAPES = ['puzzle', 'build-up', 'wrong-guess', 'picture-first', 'backwards']
-LINES, WORDS, CLAIM, LONGEST, AVERAGE = (9, 15), (96, 110), 13, 20, (7, 14)     # Jack John says 3.2 words a second: 98 of them made a reel of 35.5 s
+LINES, WORDS, CLAIM, LONGEST, AVERAGE = (9, 15), (102, 116), 13, 20, (7, 14)     # Jack John says 3.2 words a second, with 0.3 s between two lines
+MADE = {'course': r'(?<!of )\bcourses?\b', 'quiz': r'\bquiz(?:zes)?\b', 'flashcards': r'\bflash ?cards?\b'}; TOLD, AFTER = 14, 3     # how a line names what the app makes · words the app's line may have, and may still have after that
 YOU = "If you used Memora, you'd know that"     # said and shown as it is; the same words in remotion/src/words/text.ts
 FACT = 4                                        # words after it, at least: a real piece of the answer
 END = 'To learn more, sign up today.'
@@ -225,15 +226,23 @@ def script_problems(plan, data):
         elif k not in pos: p.append(f'terms: "{w}" is explained in "{k}", which is not a line. Lines: {", ".join(ids)}')
         elif pos[k] not in (at, at + 1): p.append(f'terms: "{w}" comes up in line "{ids[at]}", so explain it there or right after, not in "{k}"')
     # Memora, once
-    app = plan.get('app') or {}; over = {app.get('on'), *(app.get('lines') or [])} if kind == 'app' else set(); starts = lambda t: t.replace('’', "'").startswith(YOU + ' '); you = [i for i, t in enumerate(T) if starts(t)]
+    app = plan.get('app') or {}; over = {app.get('on')} if kind == 'app' else set(); starts = lambda t: t.replace('’', "'").startswith(YOU + ' '); you = [i for i, t in enumerate(T) if starts(t)]
     if kind not in KINDS: p.append(f'kind must be one of {", ".join(KINDS)}')
     if kind == 'line':
         if len(you) != 1: p.append(f'a line reel has one line that starts exactly "{YOU} ..." (now {len(you)})')
         elif len(T[you[0]][len(YOU):].split()) < FACT: p.append(f'line "{ids[you[0]]}": say at least {FACT} words after "{YOU}": a real piece of the answer')
         if you and you[0] == 0: p.append('line 1 is the claim: the Memora line comes later')
     if kind == 'app':
-        if you: p.append(f'line "{ids[you[0]]}": "{YOU} ..." belongs to the line reels; here a line says what the app is doing')
-        if not any('Memora' in T[pos[k]] for k in over if k in pos): p.append('no line over the app window names Memora: say what it is doing ("Ask Memora, and it makes you a quiz about it.")')
+        if you: p.append(f'line "{ids[you[0]]}": "{YOU} ..." belongs to the line reels; here a line says what the app makes')
+        if app.get('on') in pos:
+            k = app['on']; t = T[pos[k]]; who = f'line "{k}" (over the app window)'; made = [m for r in ([MADE[app['feature']]] if app.get('feature') in MADE else MADE.values()) for m in re.finditer(r, t.lower())]
+            if 'Memora' not in t: p.append(f'{who} has to name Memora: say what it makes ("If you ask Memora why, it builds you a whole course.")')
+            if len(re.findall(r'[.!?](?=\s|$)', t)) > 1: p.append(f'{who} is one sentence, and the voice says nothing more about the app')
+            if len(t.split()) > TOLD: p.append(f'{who} has {len(t.split())} words, {TOLD} at most')
+            if not made: p.append(f'{who} has to say what it makes: {"a course, a quiz or flashcards" if app.get("feature") not in MADE else app["feature"]}')
+            elif len(t[made[-1].end():].split()) > AFTER: p.append(f'{who} ends with what gets made: "{t[made[-1].start():]}" goes on after it')
+            for i, x in enumerate(T):
+                if ids[i] != k and any(re.search(r, x.lower()) for r in (*MADE.values(), r'\blessons?\b')): p.append(f'line "{ids[i]}" is about what the app made: after "{k}" the voice goes back to the topic')
     for i, t in enumerate(T):
         if 'memora' in t.lower() and ids[i] not in over and not (kind == 'line' and i in you): p.append(f'line "{ids[i]}" names Memora: only the {"line over the app window" if kind == "app" else "one line"} does')
         if END.rstrip('.').lower() in t.lower() and i < len(T) - 1: p.append(f'line "{ids[i]}": "{END}" comes only at the end')

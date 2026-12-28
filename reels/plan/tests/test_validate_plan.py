@@ -6,7 +6,7 @@ from validate_plan import plan_problems, PLACES, main
 from test_script_rules import LINES, APP, DATA, said
 CFG = json.load(open(os.path.join(HERE, '..', '..', 'config.json')))
 SLUG = 'r1-sway-ball'
-CAPTURE = {'name': SLUG, 'start_url': '/flashcards', 'steps': [{'do': 'type', 'text': 'tuned mass dampers'}, {'do': 'click', 'target': {'css': 'button'}, 'as': 'generate'}, {'do': 'wait', 'for': {'text': 'Ready'}, 'mark': 'deck_open'}, {'do': 'pause', 'ms': 900}]}
+CAPTURE = {'name': SLUG, 'start_url': '/flashcards', 'steps': [{'do': 'type', 'text': 'tuned mass dampers'}, {'do': 'click', 'target': {'css': 'button'}, 'as': 'generate'}, {'do': 'wait', 'for': {'text': 'Ready'}, 'mark': 'results_open'}, {'do': 'pause', 'ms': 900}]}
 
 
 def full(kind='line', **kw):
@@ -17,7 +17,7 @@ def full(kind='line', **kw):
          'sounds': [{'play': 'gust', 'on': 'claim', 'word': 'wind'}, {'play': 'creak', 'shot': 's1', 'after': .3}, {'play': 'thud', 'on': 'ball'}, {'play': 'swish', 'on': 'pull', 'word': 'swings'}],
          'cover': {'shot': 's0', 'at': .6, 'alt': 'A tall glass tower at dusk, leaning a little to one side in the wind.'}, 'carousel': [{'shot': k, 'at': .5, 'title': t, 'text': 'The top of the tower moves a little when a strong wind pushes against it.', 'alt': f'The tower with the steel ball inside it: {t}.'} for k, t in (('s1', 'The top of it'), ('s2', 'A heavy steel ball'), ('s5', 'The way back'))]
          + [{'shot': 's8', 'at': .8, 'title': 'What to remember', 'recap': ['A tall tower moves in the wind', 'A heavy ball inside it stays behind', 'Its pull brings the tower back'], 'alt': 'The tower at night with the ball lit up inside it, and three lines to remember.'}]}
-    if kind == 'app': p['app'] = {'feature': 'flashcards', 'on': 'you', 'from': 'click:generate-0.4', 'to': 'deck_open+2'}
+    if kind == 'app': p['app'] = {'feature': 'flashcards', 'on': 'you', 'from': 'click:generate-0.4', 'to': 'results_open+2'}
     p.update(kw); return copy.deepcopy(p)
 
 
@@ -74,10 +74,15 @@ def test_a_picture_does_not_stay_too_long(tmp_path):
 def test_sounds_hang_on_the_script(tmp_path, sound, words): p = full(); p['sounds'][2] = sound; assert said(check(tmp_path, p), 'sound 3', *words)
 
 
+@pytest.mark.parametrize('sound,ok', [({'play': 'whoosh', 'shot': 's3'}, False), ({'play': 'gust', 'on': 'ball'}, False), ({'play': 'swish', 'on': 'ball', 'word': 'so'}, False), ({'play': 'swish', 'on': 'ball', 'word': 'hang'}, True), ({'play': 'whoosh', 'shot': 's2'}, True), ({'play': 'wind', 'shot': 's0'}, True), ({'play': 'thud', 'shot': 's3'}, True)])
+def test_air_moves_only_when_the_place_changes(tmp_path, sound, ok):
+    p = full(); p['shots'][3]['place'] = p['shots'][2]['place']; p['sounds'][2] = sound; r = check(tmp_path, p); assert (r == []) if ok else said(r, 'sound 3', 'same place'), r
+
+
 def test_pictures_make_sounds(tmp_path): assert said(check(tmp_path, full(sounds=[])), 'sounds', '4')
 
 
-@pytest.mark.parametrize('app,words', [({'on': 'nope'}, ['app.on', 'nope']), ({'on': 'claim'}, ['app', 'line 1']), ({'feature': 'agent'}, ['app.feature', 'course']), ({'from': 'click:nothing'}, ['app.from', 'click:nothing', 'click:generate']), ({'to': 'about here'}, ['app.to', 'about here']), ({'lines': ['pull']}, ['app.lines', 'right after']), ({'lines': ['answer']}, ['answer', 'its own picture'])])
+@pytest.mark.parametrize('app,words', [({'on': 'nope'}, ['app.on', 'nope']), ({'on': 'claim'}, ['app', 'line 1']), ({'feature': 'agent'}, ['app.feature', 'course']), ({'from': 'click:nothing'}, ['app.from', 'click:nothing', 'click:generate']), ({'to': 'about here'}, ['app.to', 'about here']), ({'lines': ['answer']}, ['app.lines', 'one line']), ({'on': 'answer'}, ['answer', 'its own picture']), ({'from': 'rec_start+1'}, ['app.from', 'click:generate']), ({'to': 'click:generate+3'}, ['app.to', 'results_open'])])
 def test_the_app_window(tmp_path, app, words): p = full('app'); p['app'].update(app); assert said(check(tmp_path, p), *words)
 
 

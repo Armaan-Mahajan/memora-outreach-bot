@@ -33,16 +33,17 @@ Each day has two kinds, two of each. `history.py assign` says which reel is whic
 
 | Kind | What makes it one |
 |---|---|
-| `app` | For 5 to 8 seconds a window shows Memora at work on the reel's own topic, over the moving picture. The voice says what the app is doing while it does it. |
+| `app` | During one line a window shows Memora making something on the reel's own topic, over the moving picture: fast-forwarded from the click on Generate to the finished course outline, quiz or cards. The line says what it makes ("If you ask Memora why, it builds you a whole course."), the voice stops there, and the next line is back on the topic. |
 | `line` | Somewhere in the script the voice says "If you used Memora, you'd know that…" and finishes the sentence with a real piece of the answer. The words stand on the screen while it is said. No app window. |
 
 What every reel has:
 - **A picture for every sentence.** 8 to 16 shots in at least two different places, each a 3D scene that shows what is being said
   at that moment, fills the screen, and moves from its first frame to its last. No empty backgrounds, no still pictures.
-- **A script like a friend explaining something out loud**: full, simple sentences and everyday words. 9 to 15 lines, 96 to 110
+- **A script like a friend explaining something out loud**: full, simple sentences and everyday words. 9 to 15 lines, 102 to 116
   words. KIT.md, "The script", has the rules; the checks enforce them.
 - **Jack John's voice** (ElevenLabs, male, American), one take for the whole reel. No other voice.
-- **One of the five Memora tracks**, named in the assignment. Cuts, the answer and the end card land on its beat by themselves.
+- **One of the five Memora tracks**, named in the assignment. Cuts, the answer and the end card land on its beat by themselves. It keeps
+  one level all the way through, pauses between lines are short, and only a cut to another place gets a swoosh.
 - **"Made with Memora"** and the-memora.com at the bottom, all the way through. It is added for you.
 - **The same ending**: the last line is always "To learn more, sign up today." over the end card.
 
@@ -167,7 +168,8 @@ Take them in the assignment's order. While one is drawn, write the next.
    - Does its subject **fill the screen**, clearly lit, and is something happening in it?
    - Is anything important **behind the words** (the title at the top of the first line, the captions near y 300, the mark at the
      bottom), cut off, or in front of the thing it should show? Do labels touch or cover each other?
-   - The app window: is it the right page, loaded, readable, and doing what the voice says? Never a login page, an error or a spinner.
+   - The app window: is it the right page, loaded, readable, and doing what the voice says? Does it end on the
+     finished outline or list? Never a login page, an error or a spinner.
 
    Any no: fix `scene.ts` (or the plan) and check again. This is the step that decides whether the reel is good. If a shot
    still doesn't work after four tries, replace it with a simpler idea: one thing, close up, well lit.

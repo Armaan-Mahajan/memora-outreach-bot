@@ -13,13 +13,13 @@
   {"id": "guess", "text": "Most people would guess that gravity *stops* up there."},
   {"id": "still", "text": "But at the space station, it is still about *ninety* percent as strong as on the ground."},
   {"id": "ask", "text": "If you ask *Memora* why, it builds you a whole course."},
-  {"id": "steps", "text": "It explains each part in small *steps*."},
-  {"id": "ball", "text": "Imagine you throw a ball from a very tall *mountain*."},
+  {"id": "ball", "text": "Imagine you throw a ball from the top of a very tall *mountain*."},
+  {"id": "faster", "text": "The faster you throw it, the *further* away it lands."},
   {"id": "round", "text": "If you throw it fast enough, it falls all the way *around* the Earth."},
-  {"id": "pay", "text": "Astronauts float because they are *falling* around the Earth like that ball."},
+  {"id": "pay", "text": "Astronauts float because they are *falling* around the Earth, just like that ball."},
   {"id": "end", "text": "To learn more, sign up today."}
  ]},
- "app": {"feature": "course", "on": "ask", "lines": ["steps"], "from": "rec_start+0.5", "to": "results_open+4"},
+ "app": {"feature": "course", "on": "ask", "from": "click:generate-0.4", "to": "outline_scrolled"},
  "shots": [
   {"id": "drift", "on": "hook", "place": "space"},
   {"id": "visor", "on": "hook", "word": "not", "place": "space"},
@@ -27,8 +27,8 @@
   {"id": "pull", "on": "still", "place": "space"},
   {"id": "behind", "on": "ask", "place": "space"},
   {"id": "peak", "on": "ball", "place": "desert"},
-  {"id": "further", "on": "round", "place": "space"},
-  {"id": "loop", "on": "round", "word": "falls", "place": "space"},
+  {"id": "further", "on": "faster", "place": "space"},
+  {"id": "loop", "on": "round", "place": "space"},
   {"id": "same", "on": "pay", "place": "space"},
   {"id": "both", "on": "pay", "word": "around", "place": "space"}
  ],
@@ -36,13 +36,11 @@
   {"play": "gust", "shot": "drift", "gain": -8},
   {"play": "thud", "on": "guess", "word": "stops"},
   {"play": "bell", "on": "still", "word": "ninety"},
-  {"play": "typing", "on": "ask", "after": 0.3, "gain": -4},
-  {"play": "click", "on": "ask", "word": "builds"},
+  {"play": "click", "on": "ask", "after": 0.4},
   {"play": "swish", "on": "ball", "word": "throw"},
-  {"play": "pop", "on": "round", "after": 0.1},
-  {"play": "pop", "on": "round", "word": "fast", "note": 4},
-  {"play": "sparkle", "shot": "loop"},
-  {"play": "gust", "shot": "both"}
+  {"play": "pop", "on": "faster", "word": "throw"},
+  {"play": "pop", "on": "faster", "word": "lands", "note": 4},
+  {"play": "sparkle", "on": "round", "word": "around"}
  ],
  "cover": {"shot": "visor", "at": 0.5, "alt": "An astronaut in a white suit with a golden visor floats high above the Earth."},
  "carousel": [

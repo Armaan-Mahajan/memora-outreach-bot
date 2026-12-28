@@ -2,7 +2,7 @@
 // The app part of a reel: the real app, recorded, in a browser window over the softened picture, with the automatic camera (director.ts).
 import React, { useMemo } from 'react';
 import { Freeze, OffthreadVideo, interpolate, staticFile } from 'remotion';
-import { type Beat, type Ev, PAGE, type Regions, direct } from './director.ts';
+import { type Beat, type Ev, PAGE, type Regions, direct, played } from './director.ts';
 import { io, out3, prog } from '../scene/math.ts';
 
 /** resolved.json's app part. at/end: when the window is there; from/to: the piece of the recording; rate: how much faster it plays; view: the camera's own rules (plan.json) */
@@ -14,10 +14,11 @@ const Arrow: React.FC<{ size: number }> = ({ size }) => <svg width={size * .72} 
 export const open = (a: App | undefined, t: number) => a ? out3(prog(t, a.at, a.at + .34)) * (1 - io(prog(t, a.end - .24, a.end))) : 0;
 
 const Inside: React.FC<{ a: App; t: number }> = ({ a, t }) => {
-  const t0 = a.events.find(e => e.type === 'rec_start')!.t, still = a.view?.still, D = useMemo(() => direct(still ? a.events.filter(e => /^rec_/.test(e.type)) : a.events, { ...AGENT, ...a.view?.regions }, { w: W, hMax: TALL }, FPS, t0, a.length, a.view?.beats ?? []), [a]);
-  const clip = Math.min(a.to, a.length - .08, a.from + Math.max(0, t - a.at) * a.rate), i = Math.max(0, Math.min(D.cam.length - 1, Math.round(clip * FPS))), cam = D.cam[i], cur = D.cursor[i], h = cam.h, top = MID - h / 2 + BAR / 2, X = (1080 - W) / 2, tx = W / 2 - cam.cx * cam.s, ty = h / 2 - cam.cy * cam.s;
-  const rip = D.ripples.find(r => clip >= r.t && clip < r.t + .45), q = rip ? (clip - rip.t) / .45 : 0, rr = 10 + 38 * (1 - Math.pow(1 - q, 3)), spd = a.events.filter(e => e.type === 'speed'), end = a.events[a.events.length - 1].t;
-  const chip = Math.max(0, ...spd.flatMap((e, n) => (e.F ?? 1) > 1 ? [[e.t - t0, Math.max(e.t + .3, spd[n + 1]?.t ?? end) - t0]] : []).map(([p, r]) => interpolate(clip, [p - .15, p + .15, r - .1, r + .2], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })));
+  const t0 = a.events.find(e => e.type === 'rec_start')!.t, still = a.view?.still, D = useMemo(() => direct(still ? a.events.filter(e => e.type === 'rec_start') : played(a.events, t0, a.rate, a.to), { ...AGENT, ...a.view?.regions }, { w: W, hMax: TALL }, FPS, t0, a.from / a.rate + (a.end - a.at) + 3, a.view?.beats ?? []), [a]);
+  const clip = Math.min(a.to, a.length - .08, a.from + Math.max(0, t - a.at) * a.rate), now = a.from / a.rate + Math.max(0, t - a.at), i = Math.max(0, Math.min(D.cam.length - 1, Math.round(now * FPS))), cam = D.cam[i], cur = D.cursor[i], h = cam.h, top = MID - h / 2 + BAR / 2, X = (1080 - W) / 2, tx = W / 2 - cam.cx * cam.s, ty = h / 2 - cam.cy * cam.s;
+  const rip = D.ripples.find(r => now >= r.t && now < r.t + .45), q = rip ? (now - rip.t) / .45 : 0, rr = 10 + 38 * (1 - Math.pow(1 - q, 3)), spd = a.events.filter(e => e.type === 'speed'), end = a.events[a.events.length - 1].t;
+  const quick = a.rate > 1.2 ? interpolate(t, [a.at + .2, a.at + .4, a.at + (a.to - a.from) / a.rate - .1, a.at + (a.to - a.from) / a.rate + .2], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 0;
+  const chip = Math.max(quick, ...spd.flatMap((e, n) => (e.F ?? 1) > 1 ? [[e.t - t0, Math.max(e.t + .3, spd[n + 1]?.t ?? end) - t0]] : []).map(([p, r]) => interpolate(clip, [p - .15, p + .15, r - .1, r + .2], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })));
   return <>
     <div style={{ position: 'absolute', left: X, top: top - BAR, width: W, height: h + BAR, borderRadius: RAD, boxShadow: '0 30px 90px rgba(0,0,0,.6), 0 6px 20px rgba(0,0,0,.45)' }} />
     <div style={{ position: 'absolute', left: X, top: top - BAR, width: W, height: BAR + 1, borderRadius: `${RAD}px ${RAD}px 0 0`, background: '#1c1c22', boxShadow: `0 0 0 1.5px ${LINE}`, display: 'flex', alignItems: 'center', padding: '0 24px', gap: 11, boxSizing: 'border-box' }}>
