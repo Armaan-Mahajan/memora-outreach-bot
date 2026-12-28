@@ -48,8 +48,11 @@ the next (so a later Short can link to the one published just before it). Then g
    - the list's `related_video_id`, if it has one (a series part links to the part before it);
    - otherwise the channel's newest public Short at this moment: `select public.youtube_latest_public_short('<this id>');`.
    Know its title before you start (from that result, or from `youtube_video_state` for the related id), pick exactly that
-   video in Studio, save, and read back that the related video shown has that title. If there is no candidate, or you can't
-   tell which video Studio is offering, leave this Short private, mark it `stuck` ("related video: …"), and stop the run.
+   video in Studio, save, and read back that the related video shown has that title. If you can't tell which video Studio is
+   offering, leave this Short private, mark it `stuck` ("related video: …"), and stop the run.
+   If that function returns null, this is the first Short on the channel: check that Studio's content list shows no other public
+   Short, leave the related video empty, and go on. In step 6 its note is `$n$no related video: first Short on the channel$n$`.
+   If Studio does show one, stop the run.
 5. **It's public.** Set the visibility to Public and save. Read back: Studio's content list shows it Public, and
    `youtube_video_state` says `privacy` is `public`.
 6. **Mark it:** `select public.youtube_queue_mark('<id>', 'public', $n$<related video title>$n$);`
@@ -73,6 +76,8 @@ printed.
 Do nothing more, mark nothing further, and report, when:
 - a Google **sign-in** or verification page appears: "Sign in to Studio in this app's browser, then run /publish-shorts
   again." Never sign in, type a password or pick an account yourself.
+- Studio is on **another channel**: it can't open a waiting Short, or its content list doesn't have it. "Switch Studio in this
+  app's browser to the Memora channel the bot uploads to, then run /publish-shorts again." Never switch the channel yourself.
 - a page you **can't make sense of**, or Studio asks something this file doesn't cover: say what you saw.
 - a step would change a video that is **not on the waiting list**, or more than one video at once.
 - the related video can't be identified with certainty (step 4).

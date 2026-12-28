@@ -36,6 +36,19 @@ def test_publish_skill_has_no_click_paths():
     assert not re.search(r'(querySelector|xpath|css selector|#[a-z-]+-button|\.ytcp-)', s, re.I)
 
 
+def test_first_short_on_a_channel_goes_out_without_a_related_video():
+    """YouTube moved to a new channel on 29 December 2026: its first Short has no other to link to, and must not be held back for it."""
+    s = re.sub(r'\s+', ' ', section(text(), 'For each Short'))
+    assert re.search(r'returns null[^.]*first Short on the channel', s) and "Studio's content list shows no other public Short" in s
+    assert "'no related video: first Short on the channel'" in s or '$n$no related video: first Short on the channel$n$' in s
+    assert 'you can\'t tell which video Studio is offering' in s and 'If there is no candidate' not in s
+
+
+def test_studio_on_another_channel_stops_the_run():
+    s = re.sub(r'\s+', ' ', section(text(), 'Stop rules'))
+    assert 'on **another channel**' in s and 'Switch Studio in this app\'s browser to the Memora channel the bot uploads to' in s
+
+
 # ── Instagram (docs/superpowers/specs/2026-12-21-instagram-autopost-design.md) ─────────────────────────────────────
 RUNBOOK = os.path.join(ROOT, 'reels', 'REELS-RUNBOOK.md')
 
