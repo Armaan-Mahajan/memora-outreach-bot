@@ -11,8 +11,8 @@ script_problems(plan, data) -> list of problems (empty = fine):
   - the last line is always "To learn more, sign up today."
   - every number said is in data.json, where compute.py checked it: "ninety percent" = 90% = 0.9, "a third" = 1/3 = 0.333
   - a music reel has no voice: 5 to 9 short lines that stand on the screen, 3 to 9 words each, a claim, an answer, no Memora line
-  - a story with people (shape "story") is longer: 15 to 20 lines, 180 to 216 words. Somebody speaks in "quotes" twice at least, the
-    first time in the first five lines, and after the answer comes one more line, the punchline
+  - a story with people (shape "story") has 8 to 12 lines, 100 to 115 words. Somebody speaks in "quotes" twice at least, the
+    first time in the first three lines, and after the answer comes one more line, the punchline
   - the story shape's one sign: a puzzle asks its question early, a wrong guess says the guess in the first half
 """
 import re
@@ -28,8 +28,9 @@ YOU = "If you used Memora, you'd know that"     # said and shown as it is; the s
 FACT = 4                                        # words after it, at least: a real piece of the answer
 END = 'To learn more, sign up today.'
 
-STORY_LINES, STORY_WORDS, STORY_CLAIM, STORY_AVERAGE = (15, 20), (180, 216), 20, (6, 14)      # told faster: about 3.5 words a second
-SPEAKS, SOON = 2, 5                             # lines in which somebody speaks, at least · the first of them is among this many
+STORY_LINES, STORY_WORDS, STORY_CLAIM, STORY_AVERAGE = (8, 12), (100, 115), 20, (6, 14)      # told faster: about 3.5 words a second
+CHARS = 610                                     # the voice is paid by the character: with three reels a day, no script may cost more than this
+SPEAKS, SOON = 2, 3                             # lines in which somebody speaks, at least · the first of them is among this many
 SPEECH = re.compile(r'["“][^"”]+["”]')
 MUSIC_LINES, MUSIC_WORDS = (5, 9), (3, 9)       # a music reel's lines, the last one included · words in each
 
@@ -221,6 +222,7 @@ def script_problems(plan, data):
             if m := ECHO.search(t): p.append(f'line "{k}": "{m[1]}" is an echo: nobody talks like that, say it as one full sentence')
     elif n < size[0]: p.append(f'{n} words, at least {size[0]}: the reel would be too short')
     if not music and n > size[1]: p.append(f'{n} words, at most {size[1]}: the reel would be too long')
+    if not music and (paid := len(' '.join(T))) > CHARS: p.append(f'{paid} characters, {CHARS} at most: the voice is paid by the character, so take shorter words or fewer of them')
     told = list(zip(ids, T))[:-1]
     if story:                                    # people shout in short sentences; whoever tells the story doesn't
         spoken = [(k, t) for k, t in told if SPEECH.search(t)]; told = [x for x in told if x not in spoken]

@@ -8,9 +8,9 @@ This repository is public so that Claude can read it from scheduled cloud runs. 
 
 ## reels (`reels/`)
 
-A reel explains one surprising thing: why a tower of straight sticks looks curved, why astronauts float, why the ugliest golf ball flies furthest. Every sentence has a picture of its own, a 3D scene built in code for that sentence, and nothing on screen comes from a video generator. The whole run is unattended, so it's built to fail loudly instead of guessing.
+A reel explains one surprising thing: why a tower of straight sticks looks curved, why astronauts float, why the ugliest golf ball flies furthest. With a voice it lasts 32 to 42 seconds. Every sentence has a picture of its own, a 3D scene built in code for that sentence, and nothing on screen comes from a video generator. The whole run is unattended, so it's built to fail loudly instead of guessing.
 
-Two reels a day are stories of about a minute: somebody everyone laughs at turns out to be right, and the reason is the topic. The people are made up; the science and the history are checked. They mention the app in one line: "If you used Memora, you'd know that a smooth ball drags a huge pocket of messy air behind it." One reel of 35 to 40 seconds shows the app: for a few seconds a window with a real recording of Memora building a course, a quiz or flashcards on that very topic. The two music reels are shorter, 15 to 28 seconds: a few lines on the screen, on the beat, over one thing that is satisfying to watch.
+Two reels a day are stories with people: somebody everyone laughs at turns out to be right, and the reason is the topic. The people are made up; the science and the history are checked. They mention the app in one line: "If you used Memora, you'd know that a smooth ball drags a huge pocket of messy air behind it." One reel shows the app: for a few seconds a window with a real recording of Memora building a course, a quiz or flashcards on that very topic. The two music reels are shorter, 15 to 28 seconds: a few lines on the screen, on the beat, over one thing that is satisfying to watch.
 
 ### how a reel gets made
 

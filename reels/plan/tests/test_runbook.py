@@ -40,7 +40,7 @@ def test_the_phases_and_files_the_runbook_names_exist():
 
 def test_what_a_day_makes():
     c = json.loads((REELS / 'config.json').read_text()); assert '**2 people reels**' in RUNBOOK and '**1 app reel**' in RUNBOOK and '**2 music reels**' in RUNBOOK and (c['daily_people_reels'], c['daily_reels'], c['daily_music_reels']) == (2, 1, 2)
-    assert '50 to 72 s' in RUNBOOK and '50 to 72 s' in KIT and 'four reels' not in RUNBOOK and '4 reels' not in RUNBOOK and 'n is 1 to 5' in RUNBOOK
+    assert '32 to 42 s' in RUNBOOK and '32 to 42 s' in KIT and '50 to 72' not in RUNBOOK + KIT and 'characters' in KIT and 'four reels' not in RUNBOOK and '4 reels' not in RUNBOOK and 'n is 1 to 5' in RUNBOOK
     assert '35 to 40 s' in RUNBOOK and '15 to 28 s' in RUNBOOK and '15 to 28 s' in KIT and 'Jack John' in RUNBOOK and 'Jack John' in KIT
 
 
@@ -122,7 +122,7 @@ def test_the_guide_to_music_reels_says_what_the_checks_and_the_clock_do():
 def test_the_guide_to_people_says_what_the_checks_and_the_characters_know():
     import script_rules as SR, validate_plan as VP
     m = names('Story reels with people'); flat_m = ' '.join(m.split())
-    for x in ('**{} to {} lines, {} to {} words**'.format(*SR.STORY_LINES, *SR.STORY_WORDS), '**{} to {} shots**'.format(*VP.STORY_SHOTS), f'more than {VP.STORY_STAY} words', f'at least {VP.STORY_SOUNDS} sounds', f'{SR.STORY_CLAIM} words at most', f'first {("", "", "two", "three", "four", "five")[SR.SOON]} lines', '`excited`', '"hush"'): assert x in flat_m, x
+    for x in ('**{} to {} lines, {} to {} words**'.format(*SR.STORY_LINES, *SR.STORY_WORDS), '**{} to {} shots**'.format(*VP.STORY_SHOTS), f'more than {VP.STORY_STAY} words', f'at least {VP.STORY_SOUNDS} sounds', f'{SR.STORY_CLAIM} words at most', f'{SR.CHARS} characters', f'first {("", "", "two", "three", "four", "five")[SR.SOON]} lines', '`excited`', '"hush"'): assert x in flat_m, x
     src = (REELS / 'remotion/src/scene/people.ts').read_text(); part = lambda a, b: re.search(re.escape(a) + r'(.*?)' + b, src, re.S)[1]
     moods = set(re.findall(r"(\w+): face\(", part('export const MOODS', r'as const'))); gestures = {a or b for a, b in re.findall(r"(?:'([a-z ]+)'|\b([a-z]+)): reach\(", part('export const GESTURES', r'as const'))}; cast = set(re.findall(r'^  (\w+): \{ skin', part('export const CAST', r'as const'), re.M))
     looks = set(re.findall(r"'(\w+)'", part('export type Hair', ';') + part('export type Hat ', ';') + part("over?:", ';'))); doing = set(re.findall(r'(\w+)\?:', part('export type Doing', r'\};')))

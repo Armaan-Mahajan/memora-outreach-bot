@@ -16,7 +16,7 @@ wrong.
 ## What a run makes
 | What | How many | Made from |
 |---|---|---|
-| Reels with people | **2 people reels** | stages 3 to 7 below, 50 to 72 s each: a small story with a fight in it, and Jack John's voice |
+| Reels with people | **2 people reels** | stages 3 to 7 below, 32 to 42 s each: a small story with a fight in it, and Jack John's voice |
 | A reel with the app | **1 app reel** | the same stages, 35 to 40 s, with the voice |
 | Reels without a voice | **2 music reels** | the same stages without the voice, 15 to 28 s each: a few lines on the screen and one track |
 
@@ -80,8 +80,9 @@ Armaan's verdict. Today's reels come from that history, not from guesswork:
   `sleep 60` and try again, then `sleep 180` and try once more. Any other error (permission, a refusal, a paused project) stops the run.
 - **Inside `plan.sh`**: installs, the app, recordings, the voice and the drawing try again by themselves, a fixed number of times.
   Bad credentials are never tried again.
-- **The voice costs credits.** `plan.sh voice` keeps the take it has as long as the script is the same. Two takes for one reel are
-  the most, a third only if ElevenLabs returned nothing. If it says the credits are used up, voice nothing more: finish the reels that have a
+- **The voice costs credits.** `plan.sh voice` keeps the take it has as long as the script is the same. One take per reel is the rule, and
+  the month's credits are planned for that. A second one only if nobody could use the first (a wrong or swallowed word, a voice that breaks), and only
+  for one reel a day; a little flat is good enough. A script may have 610 characters at most, so finish it before you voice it. If it says the credits are used up, voice nothing more: finish the reels that have a
   voice and the music reels, and put it at the top of the report.
 
 ## Stages
@@ -184,7 +185,7 @@ Take them in the assignment's order. While one is drawn, write the next.
    ```bash
    cd ~ && (setsid nohup bash ~/ob/reels/plan.sh draw > ~/reels-draw.log 2>&1 < /dev/null &)
    ```
-   It draws every reel that has passed its check, one after the other (15 to 25 minutes each, a story with people up to 40). Run it after every reel: if it's
+   It draws every reel that has passed its check, one after the other (15 to 25 minutes each). Run it after every reel: if it's
    still going, it takes the new one in by itself.
 
 | What is wrong | Change, then |

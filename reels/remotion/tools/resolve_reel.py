@@ -15,7 +15,7 @@ The rules, in beats of the track:
   every half beat. The answer and the end card come at the start of a bar; 15 to 28 s.
 - The app window is there for one line. Its piece of the recording is played as fast as it takes to be over 0.8 s before the
   window goes, so what got built still stands for a moment.
-- 35 to 40 s, a story 50 to 72. A take that runs a little over or under is played up to 8 % faster or 5 % slower; beyond that this stops and says
+- 35 to 40 s, a story 32 to 42. A take that runs a little over or under is played up to 8 % faster or 5 % slower; beyond that this stops and says
   how many words to cut or add.
 Places in a recording are named like click:generate-0.4, outline_open+2 or click:sidebar#2 (see anchor)."""
 import json, math, re, shutil, subprocess, sys, wave
@@ -24,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent; TRACKS = json.loads((HERE.parent.parent / 'sound/tracks/tracks.json').read_text())
 SR = 48000; FIRST, CARD, TAIL, FRAME = .15, .2, 1.1, 1 / 30; BREATH = [.24 + .01 * i for i in range(13)]      # the pause between two lines (s): one of these
 SHORT, LONG = 35., 40.      # reel length (s)
-LENGTHS = {'story': (50., 72.)}; QUICK = {'story': [.10 + .01 * i for i in range(17)]}      # a story is longer, and leaves less time between two lines
+LENGTHS = {'story': (32., 42.)}; QUICK = {'story': [.10 + .01 * i for i in range(17)]}      # a story leaves less time between two lines
 SILENT = (15., 28.); READ, AFTER = .5, 1.4      # a reel without a voice (s) · beats a word takes to come, and beats a line still stands after its last one
 QUIET, KEEP, PAUSE = .22, .65, .35           # a silence inside a line longer than this is cut to this share of it, and to this at most (s)
 WINDOW = (2.5, 6.); FASTEST = 10.; HOLD = .8  # the app window (s), how much faster it may play, how long the finished thing stands

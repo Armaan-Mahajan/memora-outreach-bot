@@ -158,8 +158,8 @@ def test_a_line_can_be_given_more_beats_and_the_length_has_an_end(tmp_path):
     with pytest.raises(SystemExit, match='15'): quiet(tmp_path, text={k: SILENT[k] for k in ('claim', 'answer', 'end')})
 
 
-# ── a story with people: longer, quicker, and the music can stop for a joke ──
-def test_a_story_is_longer_and_leaves_less_time_between_lines(tmp_path):
-    text = {**{f'{k}{i}': t for i in (1, 2) for k, t in list(TEXT.items())[:-2]}, 'you': TEXT['you'], 'end': TEXT['end']}
-    R, _ = go(tmp_path, text=text, shape='story', payoff='name2', shots=[{'id': f's_{k}', 'on': k, 'place': 'city'} for k in list(text)[:-1]], cover={'shot': 's_claim1', 'at': .5}, hush={'from': {'on': 'weigh1', 'word': 'cars', 'after': .4}, 'to': {'on': 'wind1'}})
-    L = R['lines']; assert R['shape'] == 'story' and 50 <= R['dur'] <= 72 and first(L[1]) - last(L[0]) < .29; by = {l['id']: l for l in L}; assert abs(R['hush'][0] - by['weigh1']['words'][-1]['s'] - .4) < .01 and abs(R['hush'][1] - first(by['wind1'])) < .01
+# ── a story with people: quicker, and the music can stop for a joke ──
+def test_a_story_leaves_less_time_between_lines(tmp_path):
+    text = {**{f'{k}1': t for k, t in list(TEXT.items())[:-2]}, 'claim2': TEXT['claim'], 'you': TEXT['you'], 'end': TEXT['end']}
+    R, _ = go(tmp_path, text=text, shape='story', payoff='name1', shots=[{'id': f's_{k}', 'on': k, 'place': 'city'} for k in list(text)[:-1]], cover={'shot': 's_claim1', 'at': .5}, hush={'from': {'on': 'weigh1', 'word': 'cars', 'after': .4}, 'to': {'on': 'wind1'}})
+    L = R['lines']; assert R['shape'] == 'story' and 32 <= R['dur'] <= 42 and first(L[1]) - last(L[0]) < .29; by = {l['id']: l for l in L}; assert abs(R['hush'][0] - by['weigh1']['words'][-1]['s'] - .4) < .01 and abs(R['hush'][1] - first(by['wind1'])) < .01

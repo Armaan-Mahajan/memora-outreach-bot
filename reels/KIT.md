@@ -22,7 +22,7 @@ You are explaining something interesting out loud to a friend who is 15. They he
 - **Full, simple sentences.** 20 words at most, 7 to 14 on average. One idea in each. Nothing clipped, no fragments, no echoes.
 - **Everyday words.** A word of four or more syllables, or eleven or more letters, goes in `plan.terms` with the line that explains it,
   the line it comes up in or the one right after. Two in a reel is a lot. If the word isn't the point, use a simpler one.
-- **9 to 15 lines, 102 to 116 words** in total, last line included. Aim for about 108: Jack John says 3.2 words a second and pauses only
+- **9 to 15 lines, 102 to 116 words** in total, last line included, and at most 610 characters. Aim for about 108: Jack John says 3.2 words a second and pauses only
   briefly between lines.
 - **Line 1 is the claim**: what is surprising, said straight out, 13 words at most, no question. The first picture already shows it.
 - **Say what you see.** Each line is about the picture that is on while it's said.
@@ -269,23 +269,22 @@ grid, so take the simplest, brightest, strangest picture: one thing, close up. `
 ## Story reels with people
 Two reels a day tell a story: `"kind": "line"`, `"shape": "story"`. Somebody claims something everyone laughs at, it comes to a test, they win, and the reason they win is
 the topic. People watch because they want to know who is right, and they learn the topic because it is the answer. Read `reels/examples/r3-ugly-ball/` from
-start to finish: Armaan approved that one. Take over how it is built, never its people, its joke or its sentences.
+start to finish: it is the reel Armaan approved, cut to today's length. Take over how it is built, never its people, its joke or its sentences.
 
-**How it goes** (50 to 72 s, best about a minute):
+**How it goes** (32 to 42 s, a new line every three or four seconds, so nothing is said that the pictures already show):
 
 | When | What |
 |---|---|
 | 0 to 5 s | the most absurd moment, already happening: who does what to whom ("This boy is about to embarrass the best golfer in the country …") |
-| 5 to 10 s | somebody with more power laughs or gets angry, and says so in "quotes" |
-| to half way | why everyone thinks they are right; then the test, with something at stake for the person we like: hands shake, a crowd stares |
-| about 55 % | it works, and the other one can't believe it: "That's impossible!" The reason is still not given |
-| about 65 % | the answer: "If you used Memora, you'd know that …", then the mechanism as **one clear picture**, seen in 3D from inside, 8 to 12 s. This is the part that teaches: exact, calm, nobody in it |
+| 5 to 7 s | somebody with more power laughs or gets angry, and says so in "quotes" |
+| to about 14 s | the test, at once, and it works; the other one can't believe it: "That's impossible!" The reason is still not given |
+| to about 27 s | the answer: "If you used Memora, you'd know that …", then the mechanism as **one clear picture**, seen in 3D from inside. This is the part that teaches: exact, calm, nobody in it |
 | the end | where you meet the same thing today, and a **punchline**: what the loser does now. Then "To learn more, sign up today." |
 
 **The script**
-- **15 to 20 lines, 180 to 216 words**, the last one included; about 205 is right. Line 1 may have 20 words at most. Everything else in "The script" holds: full, simple sentences, everyday words,
+- **8 to 12 lines, 100 to 115 words**, the last one included, and at most **610 characters**: the voice is paid by the character. About 108 words is right. Line 1 may have 20 words at most. Everything else in "The script" holds: full, simple sentences, everyday words,
   one Memora line, numbers from `compute.py`.
-- **People speak**, in "quotes", in two lines at least, the first time in the first five lines. What they shout may be short and may have an exclamation mark; the teller never does either.
+- **People speak**, in "quotes", in two lines at least, the first time in the first three lines. What they shout may be short and may have an exclamation mark; the teller never does either.
 - **Words you can feel**: laughs, screams, begs, shaking, furious, humiliated, ugly, impossible. Say what somebody does or feels, then show exactly that on the face. One strong word a sentence.
 - Present tense. "But", "so" and "then" lead from one line to the next; if "and then" fits everywhere, there is no fight in it.
 - `tone` is `excited`, as a rule. One take for the whole script, as always.
@@ -297,12 +296,12 @@ is right in the end, and the joke is on the one who laughed: on being so sure, n
 Nothing a 13-year-old could copy and get hurt by: no fire, height, traffic, electricity or closed cans as a dare.
 
 **The pictures**
-- **28 to 44 shots**: a new one every second and a half, and none that stays for more than 9 words. Cut on the word, inside the line. Two shots in a row never look alike: face, hands, the thing, the crowd, wide, from below.
+- **16 to 28 shots**: a new one every second and a half, and none that stays for more than 9 words. Cut on the word, inside the line. Two shots in a row never look alike: face, hands, the thing, the crowd, wide, from below.
 - Faces close up. A face fills the picture when somebody feels something (`size` 2.7 to 3.5, `look` at a height of about 4.8); two people need `size` 5.5 to 6.5.
 - **Every shot is one act**: laughs until tears come, tears a hat off, points, hides a face. Someone who only stands there is a wasted shot.
-- The captions are big and low in these reels (about y 1300 to 1400), so keep hands and things that matter above that; the top of the picture is free, except during the Memora line.
+- The captions are big and low in these reels (about y 1300 to 1400), so keep hands, labels and things that matter above that; the top of the picture is free, except during the Memora line.
 - At least two places: the story's own, and another one (`studio` is good) for the mechanism.
-- Give it at least 12 sounds: what hits, drops, creaks, a `heart` before the test, a `boom` when somebody shouts.
+- Give it at least 8 sounds: what hits, drops, creaks, a `whoosh` past the camera, a `boom` when somebody shouts.
 - Write what comes back (the ball, the crowd, the swing) once as a function at the top of `scene.ts`, and use it in every shot.
 
 **`human(g, s.T, frame, who, doing)`** draws somebody: 6.5 tall, facing +x. `frame` is `{at, turn}`; `turn: ['y', -84]` faces the camera at `az` 90, and `turn: facing(a, b)` turns somebody at `a` to somebody at `b`.

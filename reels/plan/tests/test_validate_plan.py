@@ -140,8 +140,8 @@ def test_the_story_armaan_approved_is_a_good_plan(tmp_path): assert ball(tmp_pat
 def test_a_story_changes_its_picture_all_the_time(tmp_path):
     p = json.load(open(os.path.join(EXAMPLE, 'plan.json'))); gone = lambda *ids: {'shots': [x for x in p['shots'] if x['id'] not in ids], 'sounds': [x for x in p['sounds'] if x.get('shot') not in ids]}
     assert said(ball(tmp_path, **gone('champ', 'ugly')), 'shot "boy"', '9 at most')
-    assert said(ball(tmp_path, **gone(*[x['id'] for x in p['shots'] if 'word' in x])), 'shots', '28')
-    assert said(ball(tmp_path, sounds=p['sounds'][:6]), 'sounds', '12')
+    assert said(ball(tmp_path, **gone(*[x['id'] for x in p['shots'] if 'word' in x])), 'shots', '16')
+    assert said(ball(tmp_path, sounds=p['sounds'][:6]), 'sounds', '8')
 
 
 @pytest.mark.parametrize('hush, words', [({'from': {'on': 'nope'}, 'to': {'on': 'hammer'}}, ['hush.from', 'nope']), ({'from': {'on': 'hammer', 'word': 'kazoo'}, 'to': {'on': 'hammer', 'word': 'hitting'}}, ['hush.from', 'kazoo']),

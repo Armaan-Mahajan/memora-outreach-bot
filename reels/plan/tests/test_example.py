@@ -32,7 +32,7 @@ def test_it_fits_the_time_and_every_picture_can_be_worked_out(ex, tmp_path):
     if p['kind'] == 'app':
         cap = tmp_path / 'cap'; cap.mkdir(); (cap / 'events.json').write_text(json.dumps({'events': [{'type': 'rec_start', 't': 0}, {'type': 'click', 'target': 'generate', 't': 4.4}, {'type': 'outline_open', 't': 4.7}, {'type': 'outline_done', 't': 8}, {'type': 'outline_scrolled', 't': 10}, {'type': 'rec_end', 't': 12}]}))
         subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=264x172:d=12:r=30', '-pix_fmt', 'yuv420p', str(cap / 'clip.mp4')], check=True)
-    out = tmp_path / 'root'; R = RR.resolve(ex, v, cap, out); assert 15 <= R['dur'] <= 28 if music else 50 <= R['dur'] <= 72 if p['shape'] == 'story' else 35 <= R['dur'] <= 40
+    out = tmp_path / 'root'; R = RR.resolve(ex, v, cap, out); assert 15 <= R['dur'] <= 28 if music else 32 <= R['dur'] <= 42 if p['shape'] == 'story' else 35 <= R['dur'] <= 40
     reel = out / 'src/reels' / p['slug']; there = REELS / 'remotion/src/reels' / f'zz-{p["slug"]}'; shutil.rmtree(there, ignore_errors=True); shutil.copytree(reel, there)
     try:
         js = "import { load, dry } from './tools/scene.mjs'; const { scene, R, kit } = await load(process.argv[1]); for (const s of R.shots) { const d = dry(kit, scene, R, s.id); console.log(s.id, d.inside); }"

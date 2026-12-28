@@ -167,7 +167,7 @@ def test_a_music_reel_is_short_and_has_no_shape():
 
 
 # ── a story with people ──────────────────────────────────────────────────────────────────────────────────────────────
-import json
+import json, script_rules
 BALL = json.load(open(os.path.join(HERE, '../../examples/r3-ugly-ball/plan.json'))); BDATA = json.load(open(os.path.join(HERE, '../../examples/r3-ugly-ball/data.json')))
 
 
@@ -179,10 +179,10 @@ def test_the_story_armaan_approved_passes(): assert script_problems(story(), BDA
 
 
 @pytest.mark.parametrize('make, words', [
-    (lambda: story(drop=('smooth', 'old', 'hit', 'drop')), ['words', 'too short']),
-    (lambda: story({'smooth': 'In the 1850s, every good golf ball is shiny and perfectly smooth, and that is what all of the best players in the whole country want to hit.'}), ['smooth', '20 at most']),
+    (lambda: story(drop=('hug',)), ['words', 'too short']),
+    (lambda: story({'today': "That's why every single golf ball that anybody has bought in any shop for a hundred years is covered in *dimples*."}), ['words', 'too long']),
     (lambda: story({'dog': 'He wants to know if a dog chewed on that ball.', 'cheat': 'The champion screams that the boy must be cheating.'}), ['speak', '"']),
-    (lambda: story({'dog': 'He wants to know if a dog chewed on that ball.'}), ['first']),
+    (lambda: story({'dog': 'He wants to know if a dog chewed on that ball.'}), ['first 3 lines']),
     (lambda: story(payoff='today', drop=('hammer',)), ['punchline']),
     (lambda: story({'hook': 'This boy with the ugliest ball you have ever seen is about to embarrass the very best golfer in the entire country.'}), ['line 1', '20 at most']),
 ])
@@ -191,12 +191,19 @@ def test_what_a_story_must_hold(make, words): p = script_problems(make(), BDATA)
 
 def test_people_may_speak_in_short_sentences_but_the_teller_may_not():
     assert not said(script_problems(story({'cheat': '"No! No! That is *impossible!"* screams the champion.'}), BDATA), 'cheat')
-    assert said(script_problems(story({'shake': 'His hands shake. His heart pounds.'}), BDATA), 'in a row')
+    assert said(script_problems(story({'today': 'His hands shake. His heart pounds.'}), BDATA), 'in a row')
 
 
-def test_the_limits_of_the_other_reels_have_not_moved(): p = script_problems(story(shape='build-up'), BDATA); assert said(p, 'words', 'too long') and said(p, 'line 1', '13 at most')
+def test_the_limits_of_the_other_reels_have_not_moved(): p = script_problems(story(shape='build-up'), BDATA); assert said(p, 'line 1', '13 at most') and script_rules.WORDS == (102, 116) and script_rules.LINES == (9, 15)
 
 
 def test_only_people_in_the_story_shout():
     from voice_lint import lint
     marks = lambda *t: said(lint(list(t)), 'exclamation'); assert not marks('"Stop! You are cheating!" screams the boss.') and marks('The boss screams! The boy runs!') and marks('"No! No! No! No! No!" he screams.')
+
+
+def test_what_the_voice_reads_in_a_day_is_limited():
+    """The voice is paid by the character. Two stories and one other reel a day have to fit the month (Armaan, 28 December 2026)."""
+    long = {'hug': 'But scratches everywhere continuously disturb surrounding air, so it *hugs* the ball and the pocket *shrinks*.'}
+    assert said(script_problems(story(long), BDATA), 'characters', '610'); wide = {**LINES, 'weigh': 'It weighs approximately as much as four hundred extraordinarily overloaded supermarket delivery vehicles.'}
+    assert said(script_problems(plan({k: v + ' ' + 'x' * 30 + '.' for k, v in wide.items()}), DATA), 'characters', '610')
