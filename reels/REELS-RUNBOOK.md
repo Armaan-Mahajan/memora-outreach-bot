@@ -26,7 +26,7 @@ assignment says) with `-cover.jpg` (the cover on Instagram and the thumbnail on 
 Everything goes to Armaan in this session's chat. **Nothing is posted anywhere before his verdict.** Later in the same session he
 says what is approved; then you write the texts, record the verdict, upload the approved reels to YouTube as private Shorts, and
 post to Instagram: single images first, then carousels, then reels (see "After review"). Instagram takes at most 12 posts a day.
-A full day here is 10; the other two are for old Shorts, posted by `/publish-shorts`. The database drops anything over 12, and you say so.
+A full day here is 10. The database drops anything over 12, and you say so.
 
 ## The reels
 Each day has two kinds, two of each. `history.py assign` says which reel is which:

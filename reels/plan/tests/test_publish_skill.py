@@ -46,26 +46,20 @@ def section(doc, title):
     return m.group(1)
 
 
-def test_skill_drips_the_instagram_backlog():
-    s = section(text(), 'Instagram backlog')
-    for must in ('backlog-fill-sql', 'backlog-next-sql 10', 'first **2**', '~/Documents/Projects/Memora/instagram-backlog', 'never guess',
-                 'reserve-sql --backlog', 'leftovers-sql', 'Link in bio.'):
-        assert must.lower() in s.lower(), must
-    assert '--cover' not in s
-    order = ['backlog-fill-sql', 'backlog-next-sql 10', 'reserve-sql --backlog', 'put ', 'start-sql', 'status-sql',
-             'delete S', 'publish-sql S', 'local file', 'leftovers-sql']
-    pos = [s.index(x) for x in order]
-    assert pos == sorted(pos), dict(zip(order, pos))
-    assert re.search(r'only after[^\n]*publish', s, re.I)
-    assert re.search(r'\*\*always\*\*[^\n]*delete', s, re.I)
-    assert 'comments_off' in s
-    assert s.index('publish-sql S') < s.index('comments-off-sql') < s.index('leftovers-sql')
+def test_skill_posts_nothing_to_instagram():
+    """older Shorts are not posted to Instagram (Armaan, 28 December 2026)"""
+    s = text()
+    assert 'backlog' not in s.lower()
+    for never in ('reserve-sql', 'start-sql', 'publish-sql', 'get_publishable_keys', '.ig-key'):
+        assert never not in s, never
+    assert '- Post anything to Instagram.' in section(s, 'Never')
+
+
+def test_skill_sweeps_instagram_comments_even_when_nothing_waits_on_youtube():
+    assert 'Instagram comments' in section(text(), 'Read the list')
+    s = section(text(), 'Instagram comments')
+    assert s.index('comments-off-sql') < s.index('leftovers-sql')
     assert 'instagram_manage_comments' in s
-
-
-def test_skill_reaches_the_backlog_when_nothing_waits_on_youtube():
-    s = section(text(), 'Read the list')
-    assert 'Instagram backlog' in s
 
 
 def part(title, until):
@@ -151,14 +145,6 @@ def test_runbook_hard_limits_allow_the_image_posts():
     assert 'read-only to you' not in s
 
 
-def test_skill_stops_the_backlog_when_the_day_is_full():
-    s = section(text(), 'Instagram backlog')
-    i = s.index('no room today')
-    assert s.index('reserve-sql --backlog') < i
-    assert re.search(r'no room today[^\n]*(stop|no more)', s, re.I)
-    assert re.search(r'12 (Instagram )?posts a day', s)
-
-
 def assert_safe_after_errors(s, times=1):
     """A publish that errors may have gone live: check, then run publish-sql once more (it records a live post instead of
     posting again). Staged files go before fail-sql, which closes the reservation the delete needs."""
@@ -172,9 +158,6 @@ def test_publish_errors_and_deletes_are_safe():
     s = section(runbook(), 'Post to Instagram')
     assert_safe_after_errors(s)            # one rule for every kind of post
     assert re.search(r'delete its staged files first \(below\), then `\$G fail-sql', re.sub(r'\s+', ' ', s))
-    skill = text()
-    assert_safe_after_errors(skill)
-    assert '`delete` (step 6), then `fail-sql`' in re.sub(r'\s+', ' ', skill)
 
 def test_every_caption_check_names_its_kind_and_topic():
     """voice_lint.py caption stops without --kind and --topic, so no command in either runbook may leave them out."""
