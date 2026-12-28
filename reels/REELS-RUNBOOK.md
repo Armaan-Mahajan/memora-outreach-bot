@@ -21,7 +21,7 @@ wrong.
 | Carousels | **4 carousels** | one from each reel: its own pictures as slides, made by the same plan |
 
 A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India; n is 1 to 4, or on a second run the same day what the
-assignment says) with `-cover.jpg` (the cover on Instagram and the thumbnail on YouTube), `-carousel.zip` (the slides, ready to post) and `-carousel.jpg` (all slides on one sheet, to look at).
+assignment says) with `-cover.jpg` (the cover on Instagram; on YouTube, `/publish-shorts` picks a frame of the video), `-carousel.zip` (the slides, ready to post) and `-carousel.jpg` (all slides on one sheet, to look at).
 
 Everything goes to Armaan in this session's chat. **Nothing is posted anywhere before his verdict.** Later in the same session he
 says what is approved; then you write the texts, record the verdict, upload the approved reels to YouTube as private Shorts, and

@@ -36,12 +36,33 @@ def test_publish_skill_has_no_click_paths():
     assert not re.search(r'(querySelector|xpath|css selector|#[a-z-]+-button|\.ytcp-)', s, re.I)
 
 
-def test_first_short_on_a_channel_goes_out_without_a_related_video():
-    """YouTube moved to a new channel on 29 December 2026: its first Short has no other to link to, and must not be held back for it."""
-    s = re.sub(r'\s+', ' ', section(text(), 'For each Short'))
-    assert re.search(r'returns null[^.]*first Short on the channel', s) and "Studio's content list shows no other public Short" in s
-    assert "'no related video: first Short on the channel'" in s or '$n$no related video: first Short on the channel$n$' in s
-    assert 'you can\'t tell which video Studio is offering' in s and 'If there is no candidate' not in s
+def each_short(): return re.sub(r'\s+', ' ', section(text(), 'For each Short'))
+
+
+def test_the_related_video_is_the_one_posted_before():
+    """always the Short posted just before this one, and nothing when there is none (Armaan, 28 December 2026)"""
+    s = each_short()
+    assert 'the Short you made public just before this one in this run' in s and s.index('in this run') < s.index('youtube_latest_public_short')
+    assert re.search(r'returns null[^.]*no Short posted before[^.]*: skip this step', s) and '$n$no related video: none posted before$n$' in s
+    assert "you can't tell which video Studio is offering" in s and 'related_video_id' not in text()
+
+
+def test_a_frame_of_the_video_becomes_the_thumbnail():
+    s = each_short(); pos = [s.index(x) for x in ('**The related video is set.**', '**The thumbnail is a frame of the video.**', "**It's public.**", '**Mark it:**')]
+    assert pos == sorted(pos)
+    t = s[pos[1]:pos[2]]
+    for must in ('what the title is about', 'end card', 'app window', 'Save', 'read back', 'never upload an image'): assert must in t, must
+    assert re.search(r"no frame to choose[^.]*go on", t), 'a missing thumbnail must not hold a Short back'
+    assert 'thumbnail' not in section(text(), 'Never') and 'thumbnail' in section(text(), 'Report')
+
+
+def test_what_the_channel_is_not_verified_for_is_skipped_for_the_day():
+    """a new channel gets some features only once it is verified: the Short goes out without them (Armaan, 28 December 2026)"""
+    s = each_short(); t = s[s.index('**Not verified yet.**'):]
+    for must in ('related video', 'thumbnail', 'verif', 'skip that step for every Short in this run', 'still make the Short public', 'next run tries again', 'Never start a verification'): assert must in t, must
+    assert '$n$no related video: channel not verified yet$n$' in s
+    assert "a feature that is locked until the channel is verified" in re.sub(r'\s+', ' ', section(text(), 'Stop rules'))
+    assert 'not verified' in section(text(), 'Report')
 
 
 def test_studio_on_another_channel_stops_the_run():

@@ -18,7 +18,8 @@ checks, gets the previously posted video as its "related video", and goes public
 ## Non-goals
 - Instagram (stays manual).
 - A scheduled helper. Armaan triggers it himself.
-- Custom Shorts thumbnails (the Data API does not set them for Shorts).
+- Custom Shorts thumbnails (the Data API does not set them for Shorts). *Changed 28 December 2026: the helper picks a frame of the
+  video as the thumbnail in Studio, and the related video is always the Short posted just before.*
 
 ## Anti-goals (a failure even if it "works")
 - A Short goes public with a failed or pending check, or with the wrong related video.
