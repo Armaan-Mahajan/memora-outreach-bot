@@ -1,5 +1,5 @@
 // node --test tools/test_words.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import { PAGE, direct, played } from '../src/words/director.ts'; import { YOU, captions, cut, isYou, marked, rows } from '../src/words/text.ts';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { PAGE, direct, played } from '../src/words/director.ts'; import { rate } from './rate.mjs'; import { YOU, captions, cut, isYou, marked, rows } from '../src/words/text.ts';
 const say = (text, s = 0) => text.split(' ').map((w, i) => ({ w, s: s + i * .35, e: s + i * .35 + .3 })), join = c => c.map(x => x.map(w => w.w).join(' '));
 test('captions: at most four words, broken at punctuation, never ending on "the", no word alone', () => {
   assert.deepEqual(join(cut(say('When the wind pushes the tower left, the ball stays behind.'))), ['When the wind pushes', 'the tower left,', 'the ball stays behind.']);
@@ -32,4 +32,8 @@ test('the app window: however fast the recording plays, the camera keeps its pac
   const e = played(ev, 5, 4, 12); assert.deepEqual(e.map(x => [x.type, x.t]), [['rec_start', 5], ['keys', 5.25], ['click', 6], ['outline_open', 6.25], ['outline_done', 8]]); assert.deepEqual(e[1].times, [5.25, 5.5]); assert.equal(ev[2].t, 9);
   const pace = D => Math.max(...D.cam.slice(1).map((c, i) => Math.abs(Math.log(c.s / D.cam[i].s)))), D = r => direct(played(ev, 5, r, 12), { dialog: { x: 170, y: 32, w: 980, h: 796 } }, { w: 960, hMax: 850 }, 30, 5, 12 / r + 3);
   assert.ok(pace(D(6)) < 1.3 * pace(D(1)), `${pace(D(6))} ${pace(D(1))}`); const end = D(6).cam.at(-20), wide = 960 / PAGE.w; assert.ok(end.s >= wide && Math.abs(end.cx - 660) < 60);
+});
+test('a reel of any length stays under the 50 MB one file may have, and a short one keeps its quality', () => {
+  const most = d => { const [max, buffer] = rate(d).map(x => parseInt(x) * 1000); return (max * d + buffer + 192000 * d) / 8; };
+  for (const d of [15, 25, 40, 50, 61.8, 72]) assert.ok(most(d) < 49e6, `${d} s: ${most(d) / 1e6} MB`); assert.deepEqual(rate(38), ['9000K', '18000K']); assert.ok(parseInt(rate(72)[0]) > 4800);
 });
