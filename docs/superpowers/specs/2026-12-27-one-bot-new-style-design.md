@@ -32,7 +32,7 @@ Every reel:
 - **35–40 s**, 1080×1920, 30 fps, a new shot for almost every line, the camera moving from the first frame, cuts on the
   beat of its track, at least two different places.
 - **Places** are real panoramas and materials (Poly Haven, CC0), never a plain background.
-- **Voice**: Jack John, one take. **Music**: Orbit, Eclipse, Monolith, Rockets, Daybreak in rotation (105–120 BPM).
+- **Voice**: Jack John, one take. **Music**: Orbit, Eclipse, Monolith, Rockets, Daybreak in rotation (105–120 BPM). *Changed 28 December 2026: all five at 120 BPM, and the music about 4 dB louder.*
 - **"Made with Memora"** and **the-memora.com** at the bottom centre for the whole reel, above Instagram's own buttons.
 - **Ends with** "To learn more, sign up today", said and on the end card.
 

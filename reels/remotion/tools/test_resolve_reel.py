@@ -39,7 +39,7 @@ last = lambda l: l['words'][-1]['e']
 
 
 def test_everything_sits_on_the_beat(tmp_path):
-    R, out = go(tmp_path); half = R['beat'] / 2; L = R['lines']; assert abs(first(L[0]) - .15) < .02 and abs(R['beat'] - 60 / 110) < 1e-4
+    R, out = go(tmp_path); half = R['beat'] / 2; L = R['lines']; assert abs(first(L[0]) - .15) < .02 and abs(R['beat'] - 60 / 120) < 1e-4
     for a, b in zip(L, L[1:]): assert first(b) - last(a) >= .1
     l = next(l for l in L if l['id'] == 'name'); assert abs(first(l) / half - round(first(l) / half)) * half < .02, 'the answer comes with its hit'
     beat = R['beat']; assert abs(R['end_card'] / beat - round(R['end_card'] / beat)) * beat < .002 and .1 < first(L[-1]) - R['end_card'] < .3

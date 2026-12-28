@@ -25,6 +25,17 @@ def test_music_ends_on_the_card_and_joins_cleanly(name, beats):
     assert np.sqrt((x[int((end + 2.6) * SR):int((end + 3) * SR)] ** 2).mean()) < .35 * np.sqrt((x[int(8 * SR):int(20 * SR)] ** 2).mean()), 'rings out'
 
 
+def tempo(x):
+    """the tempo in the sound itself: the speed whose beats, half beats and quarter beats the sudden changes in the spectrum fall on best"""
+    y = x.mean(1); w = np.hanning(1024); F = np.sqrt([np.abs(np.fft.rfft(y[i:i + 1024] * w)) for i in range(0, len(y) - 1024, 240)]); q = np.maximum(0, np.diff(F, axis=0, prepend=F[:1])).sum(1); q -= q.mean(); t = np.arange(len(q)) / 200
+    c = np.arange(95, 135, .1); return c[np.argmax([sum(abs((q * np.exp(-2j * np.pi * t * b * k / 60)).sum()) for k in (1, 2, 4)) for b in c])]
+
+
+def test_every_track_is_at_120():
+    """Armaan, 28 December 2026"""
+    for name, t in TRACKS.items(): assert t['bpm'] == 120 and abs(tempo(S.load(HERE / 'tracks' / t['file'])[:32 * SR]) - 120) < .15, name
+
+
 def test_music_never_goes_quiet_on_the_way():
     for name in TRACKS:
         x, _ = S.music(name, 72 * 60 / TRACKS[name]['bpm'], 41); r = np.array([np.sqrt((x[i:i + SR // 2] ** 2).mean()) for i in range(0, int(36.5 * SR) - SR // 2, SR // 2)])
@@ -32,7 +43,7 @@ def test_music_never_goes_quiet_on_the_way():
 
 
 def test_loudness_agrees_with_ffmpeg(tmp_path):
-    x, _ = S.music('Orbit', 34.909, 38); x = x * .4; S.save(tmp_path / 'a.wav', x)
+    x, _ = S.music('Orbit', 35, 38); x = x * .4; S.save(tmp_path / 'a.wav', x)
     e = subprocess.run(['ffmpeg', '-hide_banner', '-i', str(tmp_path / 'a.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary:')[1]
     assert abs(float(re.search(r'I:\s+(-?[\d.]+)', e)[1]) - S.loudness(x)) < .3 and abs(float(re.search(r'Peak:\s+(-?[\d.]+)', e)[1]) - S.true_peak(x)) < .3
 
@@ -57,9 +68,14 @@ def test_mix_is_loud_enough_clean_and_the_voice_is_on_top(reel):
     d, R = reel; m = S.mix(R, d / 'vo'); x = m['mix']
     assert abs(len(x) / SR - R['dur']) < .001 and x.shape[1] == 2 and np.isfinite(x).all()
     assert abs(S.loudness(x) + 15) < 1 and S.true_peak(x) <= -1.5
-    assert all(v >= 9 for v in m['clear'].values()), m['clear']
+    assert all(v >= 6 for v in m['clear'].values()), m['clear']
     lv = [20 * np.log10(np.sqrt((m['voice'][int(l['at'] * SR):int((l['at'] + l['dur']) * SR)] ** 2).mean())) for l in R['lines']]
     assert max(lv) - min(lv) < 2.5, 'every line is said equally loud'
+
+
+def test_the_beat_is_easy_to_hear_under_the_voice(reel):
+    """the music sits 6 to 9 dB under the voice (it was about 12 until 28 December 2026)"""
+    d, R = reel; m = S.mix(R, d / 'vo'); talk = lambda x: 10 * np.log10(np.mean(np.concatenate([x[int((l['at'] + .1) * SR):int((l['at'] + l['dur'] - .1) * SR)].mean(1) ** 2 for l in R['lines'][1:-1]]))); assert 6 <= talk(m['voice']) - talk(m['music']) <= 9.5, talk(m['voice']) - talk(m['music'])
 
 
 def test_the_music_keeps_its_level_when_the_voice_pauses(reel):
