@@ -1,5 +1,5 @@
 """The bot does exactly what its guides say, so every command, flag, file and name in them has to exist, and the numbers and the
-kinds have to be Armaan's (28 December 2026): two reels with people, one of the reels made before, two with only music, no single images and no carousels."""
+kinds have to be Armaan's (28 December 2026): two reels with people and one of the app or, since 29 December, the other way round every second day, two with only music, no single images and no carousels."""
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 import pytest
@@ -39,7 +39,9 @@ def test_the_phases_and_files_the_runbook_names_exist():
 
 
 def test_what_a_day_makes():
-    c = json.loads((REELS / 'config.json').read_text()); assert '**2 people reels**' in RUNBOOK and '**1 app reel**' in RUNBOOK and '**2 music reels**' in RUNBOOK and (c['daily_people_reels'], c['daily_reels'], c['daily_music_reels']) == (2, 1, 2)
+    c = json.loads((REELS / 'config.json').read_text()); text = ' '.join(RUNBOOK.split())
+    assert '**2 or 1 people reels**' in text and '**1 or 2 app reels**' in text and '**2 music reels**' in text and 'take turns' in text and 'more reels that day' in text
+    assert [(d['people'], d['app']) for d in c['daily_voiced_reels']] == [(1, 2), (2, 1)] and c['daily_music_reels'] == 2 and 'The two people reels matter most' not in text and 'the two with people' not in text and 'Two reels a day tell a story' not in KIT
     assert '32 to 42 s' in RUNBOOK and '32 to 42 s' in KIT and '50 to 72' not in RUNBOOK + KIT and 'characters' in KIT and 'four reels' not in RUNBOOK and '4 reels' not in RUNBOOK and 'n is 1 to 5' in RUNBOOK
     assert '35 to 40 s' in RUNBOOK and '15 to 28 s' in RUNBOOK and '15 to 28 s' in KIT and 'Jack John' in RUNBOOK and 'Jack John' in KIT
 

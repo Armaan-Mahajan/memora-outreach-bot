@@ -15,8 +15,9 @@ rows, or the connector's whole output as it came) and passes the files in:
 
 Rules:
   - Numbers from 1, or, on a second run the same day, from the next one after everything that day already has; at most 9 a day.
-  - A day is two reels with people, one of the reels made before (an app reel; with two of them a line and an app reel; config.json says how many) and two with only
-    music (Armaan, 28 December 2026). A reel with people is a line reel of the shape "story", and it takes the topics marked "people"
+  - The days take turns: two reels with people and one app reel, the next day two app reels and one with people (Armaan, 29 December
+    2026; "daily_voiced_reels" in config.json, and the date decides), and two with only music every day. They are made in turn and go
+    out by kind: first the one with more reels that day, then the other, then those without a voice. A reel with people is a line reel of the shape "story", and it takes the topics marked "people"
     first: those where somebody could bet, argue or fail. An app reel shows the app at work on its topic; a line reel says one "If
     you used Memora, you'd know". Music reels take the topics a line reel would take, and have no story shape.
   - Topics: those marked "reel" in topics.json. Never one either bot posted in the last 90 days (the learning bot, retired in
@@ -142,8 +143,10 @@ def assign(a):
     # a number is used once a day: a second run counts on from what the day already has, and makes only what there are numbers for
     first = max([int(r.get('reel_no') or 0) for r in reels if day(r.get('run_date')) == today] + [sum(day_in_india(r.get('created_at')) == today for r in drafts)])
     out, problems, done, before = [], [], [], None
-    room = max(0, LAST_NO - first); ours = ['app'] if a.n == 1 else [('line', 'app')[i % 2] for i in range(a.n)]
-    today_s = [k for pair in itertools.zip_longest([STORY] * a.people, ours) for k in pair if k] + ['music'] * a.music      # those with a voice first: what is dropped when the numbers run out is music
+    mix = CONFIG['daily_voiced_reels'][today.toordinal() % len(CONFIG['daily_voiced_reels'])]
+    people = [STORY] * (mix['people'] if a.people is None else a.people); ours = ['app'] * mix['app'] if a.n is None else [('line', 'app')[i % 2] for i in range(a.n)]
+    people_lead = len(people) >= len(ours); room = max(0, LAST_NO - first)
+    today_s = [k for pair in itertools.zip_longest(*((people, ours) if people_lead else (ours, people))) for k in pair if k] + ['music'] * a.music      # those with a voice first: what is dropped when the numbers run out is music
     if not room: problems.append(f'{a.date} already has {first} posts, and a day has numbers for at most {LAST_NO}: no more reels today')
     count = lambda *k: sum(x in k for x in today_s[:i - 1])                  # how many of a kind come before this one
     for i, what in enumerate(today_s[:room], 1):
@@ -164,7 +167,7 @@ def assign(a):
 
     recent = sorted(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), reverse=True); feedback = feedback_lines()
     tilt = {d: t for d, w in where.items() if (t := {k: v for k, v in w.items() if v != 1})}
-    order = [r['reel_no'] for r in sorted(out, key=lambda r: 0 if r['shape'] == STORY else 2 if r['kind'] == 'music' else 1)]      # Armaan, 29 December 2026: people, then ours, then no voice
+    order = [r['reel_no'] for r in sorted(out, key=lambda r: 2 if r['kind'] == 'music' else (r['shape'] == STORY) != people_lead)]      # the kind with more reels today, the other, no voice
     result = {'date': a.date, 'reels': out, 'problems': problems,
               'post_order': order,                       # how the approved ones go out, one every 4 hours 45 minutes, on Instagram and YouTube; they are made in the order of their numbers
               'feedback': feedback,                      # read before writing: measured on earlier reels
@@ -216,7 +219,8 @@ def check_caption(a):
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('assign'); [a.add_argument(f'--{x}') for x in ('reels', 'teaching', 'drafts')]; a.add_argument('--topics', required=True); a.add_argument('--date', required=True)
-    [a.add_argument(k, type=int, default=CONFIG[c]) for k, c in (('--people', 'daily_people_reels'), ('--n', 'daily_reels'), ('--music', 'daily_music_reels'))]; a.add_argument('--steering', default=STEERING)
+    a.add_argument('--people', type=int); a.add_argument('--n', type=int, help='line and app reels in turn'); a.add_argument('--music', type=int, default=CONFIG['daily_music_reels'])      # not said: what config.json gives that day
+    a.add_argument('--steering', default=STEERING)
     c = sub.add_parser('check-plan'); c.add_argument('plan_dir'); c.add_argument('assignment')
     k = sub.add_parser('check-caption'); k.add_argument('caption_file'); k.add_argument('assignment')
     a = ap.parse_args(); return {'assign': assign, 'check-plan': check_plan, 'check-caption': check_caption}[a.cmd](a)

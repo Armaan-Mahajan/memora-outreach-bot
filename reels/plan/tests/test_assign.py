@@ -54,18 +54,30 @@ FULL = dict(n=None, music=None, people=None)          # what the runbook's comma
 told = lambda r: 'people' if r['shape'] == 'story' else r['kind']
 
 
-def test_a_day_is_two_reels_with_people_one_of_ours_and_two_with_only_music(tmp_path):
-    """Armaan, 28 December 2026: two with people, one or two of the reels we had, one or two without a voice"""
-    a = run(tmp_path, **FULL)['reels']; assert [told(r) for r in a] == ['people', 'app', 'people', 'music', 'music'] and [r['slug_prefix'] for r in a] == ['r1-', 'r2-', 'r3-', 'r4-', 'r5-']
-    assert [told(r) for r in run(tmp_path, **{**FULL, 'n': 2})['reels']] == ['people', 'line', 'people', 'app', 'music', 'music']
-    c = json.loads((REPO / 'reels/config.json').read_text()); count = lambda *k: sum(told(r) in k for r in a); assert (count('people'), count('app', 'line'), count('music')) == (c['daily_people_reels'], c['daily_reels'], c['daily_music_reels']) == (2, 1, 2)
+PEOPLE_DAY, APP_DAY = DAY, '2027-01-11'               # two with people and one of the app, then the other way round
+kinds_of = lambda a: [told(r) for r in a['reels']]
 
 
-def test_people_go_out_first_then_ours_then_no_voice(tmp_path):
-    """Armaan, 29 December 2026, the second time that day: the story reels, then the current ones, then the voiceless ones"""
-    assert run(tmp_path, **FULL)['post_order'] == [1, 3, 2, 4, 5] and run(tmp_path)['post_order'] == [1, 2, 3, 4]
-    a = run(tmp_path, reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)], **{**FULL, 'n': 2}); kind = {r['reel_no']: told(r) for r in a['reels']}
-    assert [kind[n] for n in a['post_order']] == ['people', 'people', 'line', 'app', 'music', 'music'] and sorted(a['post_order']) == sorted(kind)
+def test_the_days_take_turns(tmp_path):
+    """Armaan, 29 December 2026: two people reels and one app reel, the next day two app reels and one with people; two without a voice every day"""
+    assert kinds_of(run(tmp_path, **FULL)) == ['people', 'app', 'people', 'music', 'music']
+    a = run(tmp_path, date=APP_DAY, **FULL); assert kinds_of(a) == ['app', 'people', 'app', 'music', 'music'] and [r['slug_prefix'] for r in a['reels']] == ['r1-', 'r2-', 'r3-', 'r4-', 'r5-']
+    first, _, second = a['reels'][:3]; assert first['feature'] != second['feature'] and first['shape'] != second['shape'] and {first['feature'], second['feature']} <= set(FEATURES)
+    days = [kinds_of(run(tmp_path, date=str(dt.date(2026, 12, 29) + dt.timedelta(i)), **FULL)).count('people') for i in range(6)]; assert days == [2, 1] * 3, 'the run of 29 December had two with people; a new month or year changes nothing'
+    c = json.loads((REPO / 'reels/config.json').read_text()); assert c['daily_voiced_reels'] == [{'people': 1, 'app': 2}, {'people': 2, 'app': 1}] and c['daily_music_reels'] == 2
+
+
+def test_a_second_run_on_one_day_keeps_the_days_kind(tmp_path):
+    before = [USED('a', APP_DAY, 'sent', reel_no=1), USED('b', APP_DAY, 'sent', reel_no=2)]; assert kinds_of(run(tmp_path, reels=before, date=APP_DAY, **FULL)) == ['app', 'people', 'app', 'music', 'music']
+
+
+def test_the_kind_with_more_reels_goes_out_first_and_no_voice_last(tmp_path):
+    """Armaan, 29 December 2026: "Always post the one with more samples first, then the other." """
+    order = lambda a: [{r['reel_no']: told(r) for r in a['reels']}[n] for n in a['post_order']]
+    a = run(tmp_path, **FULL); assert a['post_order'] == [1, 3, 2, 4, 5] and order(a) == ['people', 'people', 'app', 'music', 'music']
+    a = run(tmp_path, date=APP_DAY, **FULL); assert a['post_order'] == [1, 3, 2, 4, 5] and order(a) == ['app', 'app', 'people', 'music', 'music']
+    later = [USED(f't{n}', APP_DAY, 'sent', reel_no=n) for n in range(1, 8)]; assert order(run(tmp_path, reels=later, date=APP_DAY, **FULL)) == ['app', 'people'], 'the day decides, also when there are numbers for only some'
+    assert run(tmp_path)['post_order'] == [1, 2, 3, 4]
 
 
 def test_a_reel_with_people_is_a_story_and_says_the_memora_line(tmp_path):
@@ -252,4 +264,5 @@ def test_the_list_holds_what_a_reel_needs():
 
 def test_the_real_list_gives_a_day(tmp_path):
     L = json.loads((REPO / 'topics.json').read_text())['topics']; a = run(tmp_path, topics=L); assert len(slugs(a)) == 4 and not a['problems']
-    a = run(tmp_path, topics=L, **FULL); by = {t['slug']: t for t in L}; assert len(slugs(a)) == 5 and not a['problems'] and all(by[r['topic']['slug']].get('people') or r['topic'].get('research') for r in a['reels'] if r['shape'] == 'story')
+    for date in (PEOPLE_DAY, APP_DAY):
+        a = run(tmp_path, topics=L, date=date, **FULL); by = {t['slug']: t for t in L}; assert len(slugs(a)) == 5 and not a['problems'] and all(by[r['topic']['slug']].get('people') or r['topic'].get('research') for r in a['reels'] if r['shape'] == 'story')

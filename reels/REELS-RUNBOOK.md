@@ -16,12 +16,15 @@ wrong.
 ## What a run makes
 | What | How many | Made from |
 |---|---|---|
-| Reels with people | **2 people reels** | stages 3 to 7 below, 32 to 42 s each: a small story with a fight in it, and Jack John's voice |
-| A reel with the app | **1 app reel** | the same stages, 35 to 40 s, with the voice |
+| Reels with people | **2 or 1 people reels** | stages 3 to 7 below, 32 to 42 s each: a small story with a fight in it, and Jack John's voice |
+| Reels with the app | **1 or 2 app reels** | the same stages, 35 to 40 s, with the voice |
 | Reels without a voice | **2 music reels** | the same stages without the voice, 15 to 28 s each: a few lines on the screen and one track |
 
+The days take turns (Armaan, 29 December 2026): two people reels and one app reel, the next day two app reels and one people reel.
+The assignment knows which day it is.
+
 There are no single images and no carousels any more (Armaan, 28 December 2026): all the work goes into the reels. If the run is
-short of time, make one music reel instead of two, and say so. The two people reels matter most: they come first and third, and get the most care.
+short of time, make one music reel instead of two, and say so. The three reels with a voice matter most: they come first, and get the most care.
 
 A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India; n is 1 to 5, or on a second run the same day what the
 assignment says) with `-cover.jpg` (the cover on Instagram; on YouTube, `/publish-shorts` picks a frame of the video).
@@ -65,7 +68,7 @@ Memora is in beta: never imply more scale or polish than there is.
 ## Which reels today, and never one twice
 Every reel sent for review is recorded in `outreach_reels` (the memora-outreach Supabase project) with its topic, hook, script and
 Armaan's verdict. Today's reels come from that history, not from guesswork:
-- **`history.py assign`** gives each reel its kind, topic, story shape (`story` for the two with people; a music reel has none) and music (and, for an app reel, what the app makes: a course,
+- **`history.py assign`** gives each reel its kind, topic, story shape (`story` for those with people; a music reel has none) and music (and, for an app reel, what the app makes: a course,
   a quiz or flashcards). Topics posted in the last 90 days, or sent in the last 14, are out, and so are their near twins; the retired
   learning bot's posts count too. Topics marked `"research"` came from popular videos and always go first. **Use the assignment as
   given**: it's the cheapest protection against repeats. Use `shape_alt` only if the reel truly can't take its shape, and say why in
@@ -331,7 +334,7 @@ Anything else you want to say goes outside the blocks. If the reels went out by 
 
 ### Put them on the list
 The approved reels go out **one every 4 hours 45 minutes**, each on Instagram and YouTube at the same time, in the assignment's `post_order`: the
-people reels first, then the app reel, and the reels without a voice last (Armaan, 29 December 2026). You don't post them. You put them on
+kind with more reels that day first (both people reels, or both app reels), then the other, and the reels without a voice last (Armaan, 29 December 2026). You don't post them. You put them on
 a list, and the database sends each one when it is due; a Short goes up already public. They keep their numbers; a reel that isn't approved
 is left out. If reels from before are still waiting, today's come after them.
 

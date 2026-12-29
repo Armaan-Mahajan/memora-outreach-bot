@@ -267,7 +267,7 @@ the `word` for something that moves in the picture (a throw, a swing). The music
 grid, so take the simplest, brightest, strangest picture: one thing, close up. `alt` says in one or two plain sentences what the picture shows.
 
 ## Story reels with people
-Two reels a day tell a story: `"kind": "line"`, `"shape": "story"`. Somebody claims something everyone laughs at, it comes to a test, they win, and the reason they win is
+One or two reels a day tell a story: `"kind": "line"`, `"shape": "story"`. Somebody claims something everyone laughs at, it comes to a test, they win, and the reason they win is
 the topic. People watch because they want to know who is right, and they learn the topic because it is the answer. Read `reels/examples/r3-ugly-ball/` from
 start to finish: it is the reel Armaan approved, cut to today's length. Take over how it is built, never its people, its joke or its sentences.
 

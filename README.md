@@ -2,7 +2,7 @@
 
 > **TODO:** add the Instagram profile URL here once the bot is live.
 
-Social media automation for [Memora](https://the-memora.com), the AI study tool I'm building for 13-18 year-olds. One daily run makes everything we post: **five reels** that explain something from school in 3D: two small stories with people, one that shows the app, and two with only music. It stops at a human: I approve or reject every post in the run's chat, and only then does the run post the approved ones (Instagram, and YouTube as private until I publish). The database holds Instagram to **12 posts a day**; anything over is dropped, never queued, and the run tells me.
+Social media automation for [Memora](https://the-memora.com), the AI study tool I'm building for 13-18 year-olds. One daily run makes everything we post: **five reels** that explain something from school in 3D: small stories with people and reels that show the app, two of one and one of the other in turn, and two with only music. It stops at a human: I approve or reject every post in the run's chat, and only then do the approved ones go out, on Instagram and YouTube. The database holds Instagram to **12 posts a day**; anything over is dropped, never queued, and the run tells me.
 
 This repository is public so that Claude can read it from scheduled cloud runs. Commit history starts fresh as of 2026-09-11: older commits had exposed a Supabase anon/publishable key (since rotated) in a planning doc that never should have been committed. Squashing was simpler than rewriting 14 commits to scrub it out.
 
@@ -10,7 +10,7 @@ This repository is public so that Claude can read it from scheduled cloud runs. 
 
 A reel explains one surprising thing: why a tower of straight sticks looks curved, why astronauts float, why the ugliest golf ball flies furthest. With a voice it lasts 32 to 42 seconds. Every sentence has a picture of its own, a 3D scene built in code for that sentence, and nothing on screen comes from a video generator. The whole run is unattended, so it's built to fail loudly instead of guessing.
 
-Two reels a day are stories with people: somebody everyone laughs at turns out to be right, and the reason is the topic. The people are made up; the science and the history are checked. They mention the app in one line: "If you used Memora, you'd know that a smooth ball drags a huge pocket of messy air behind it." One reel shows the app: for a few seconds a window with a real recording of Memora building a course, a quiz or flashcards on that very topic. The two music reels are shorter, 15 to 28 seconds: a few lines on the screen, on the beat, over one thing that is satisfying to watch.
+One or two reels a day are stories with people: somebody everyone laughs at turns out to be right, and the reason is the topic. The people are made up; the science and the history are checked. They mention the app in one line: "If you used Memora, you'd know that a smooth ball drags a huge pocket of messy air behind it." The others show the app: for a few seconds a window with a real recording of Memora building a course, a quiz or flashcards on that very topic. The two music reels are shorter, 15 to 28 seconds: a few lines on the screen, on the beat, over one thing that is satisfying to watch.
 
 ### how a reel gets made
 

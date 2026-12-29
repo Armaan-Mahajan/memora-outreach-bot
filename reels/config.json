@@ -17,7 +17,15 @@
   }
  ],
  "youtube": false,
- "daily_people_reels": 2,
- "daily_reels": 1,
+ "daily_voiced_reels": [
+  {
+   "people": 1,
+   "app": 2
+  },
+  {
+   "people": 2,
+   "app": 1
+  }
+ ],
  "daily_music_reels": 2
 }
