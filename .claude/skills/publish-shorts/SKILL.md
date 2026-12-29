@@ -26,9 +26,10 @@ until the read-back says so.
 ```sql
 select video_id, run_date, post_no, title, status, queued_at, posted_before from (
   select q.*, lag(q.video_id || ' ' || q.title) over (order by q.queued_at, q.post_no) as posted_before
-  from public.youtube_publish_queue q where q.status <> 'stuck') l
+  from public.youtube_publish_queue q where q.status <> 'stuck' and q.queued_at >= '2026-12-29 12:00+00') l
 where status = 'waiting' or note = 'went up public' order by queued_at, post_no;
 ```
+The date is when the channel changed: what was on the list before it was on the old channel, which is deleted.
 `waiting` is still private; `went up public` is out and only needs finishing. Nothing on the list: say so and go to
 **Instagram leftovers** below. Otherwise take them **oldest first**, one at a time, to the end of the steps below before the next (so a later Short can link to the one published just before it). Then get YouTube's own view of all of them:
 `select public.youtube_video_state(array['<id>', …]);`
@@ -50,6 +51,8 @@ where status = 'waiting' or note = 'went up public' order by queued_at, post_no;
 4. **The related video is set.** It is always the Short posted just before this one:
    - the Short you made public just before this one in this run;
    - for a Short that is out already, its `posted_before` in the list (video id and title);
+     if its `posted_before` is empty, the one `select public.youtube_latest_public_short('<this id>');` gives, but only if it was published before this one
+     (a Short posted by hand isn't on the list). Otherwise there is none: skip this step;
    - for the first of the run that is still private, the channel's newest public Short: `select public.youtube_latest_public_short('<this id>');`.
      If that returns null, there is no Short posted before this one: skip this step.
    Know its title before you start, pick exactly that video in Studio, save, and read back that the related video shown has that

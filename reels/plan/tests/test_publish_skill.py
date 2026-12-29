@@ -45,6 +45,7 @@ def test_the_related_video_is_the_one_posted_before():
     assert 'the Short you made public just before this one in this run' in s and s.index('in this run') < s.index('youtube_latest_public_short')
     assert re.search(r'returns null[^.]*no Short posted before[^.]*: skip this step', s) and '$n$no related video: none posted before$n$' in s
     assert "you can't tell which video Studio is offering" in s and 'related_video_id' not in text()
+    assert re.search(r'`posted_before` is empty.{0,90}youtube_latest_public_short.{0,60}only if it was published before this one', s), 'the first Short on the list may follow one posted by hand'
 
 
 def test_a_frame_of_the_video_becomes_the_thumbnail():

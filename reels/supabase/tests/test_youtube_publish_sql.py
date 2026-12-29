@@ -294,3 +294,16 @@ def test_queue_table_is_closed_to_anon(db):
     for role in ('anon', 'authenticated'):
         assert db.one(f"select has_table_privilege('{role}', 'public.youtube_publish_queue', 'select')") == 'f'
     assert db.one("select relrowsecurity from pg_class where oid = 'public.youtube_publish_queue'::regclass") == 't'
+
+
+def test_publish_shorts_never_links_to_a_short_from_the_deleted_channel(db):
+    """the channel changed on 29 December 2026: a Short put on the list before that is gone, so it is no Short "posted before" (nor one to finish)"""
+    skill = open(os.path.join(HERE, '..', '..', '..', '.claude', 'skills', 'publish-shorts', 'SKILL.md'), encoding='utf-8').read()
+    sql = skill.split('## Read the list')[1].split('```sql')[1].split('```')[0].strip().rstrip(';')
+    db.run("delete from public.youtube_publish_queue")
+    for n, (vid, status, note, at) in enumerate((('oldchannel1', 'public', 'x', '2026-12-28 08:05+00'), ('oldchannel2', 'waiting', None, '2026-12-28 09:05+00'),
+                                                 ('newchannel1', 'public', 'went up public', '2026-12-30 08:00+00'), ('newchannel2', 'public', 'went up public', '2026-12-30 12:45+00')), 1):
+        db.run(f"insert into public.youtube_publish_queue (video_id, bot, run_date, post_no, slug, title, status, note, queued_at) "
+               f"values ({lit(vid)}, 'outreach', '2026-12-{20 + n}', {n}, 's', {lit('T ' + vid)}, {lit(status)}, {lit(note) if note else 'null'}, {lit(at)})")
+    rows = db.json(f"select json_agg(l) from ({sql}) l")
+    assert [(r['video_id'], r['posted_before']) for r in rows] == [('newchannel1', None), ('newchannel2', 'newchannel1 T newchannel1')]
