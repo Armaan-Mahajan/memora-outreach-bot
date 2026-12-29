@@ -34,13 +34,14 @@ Rules:
 """
 import argparse, datetime as dt, itertools, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from script_rules import FEATURES, SHAPES, STORY
+from script_rules import FEATURES, HERO, SHAPES, SPEECH, STORY
 TRACKS = list(json.load(open(os.path.join(HERE, '..', 'sound', 'tracks', 'tracks.json'))))
 CONFIG = json.load(open(os.path.join(HERE, '..', 'config.json')))
 STEERING, FEEDBACK = os.path.join(HERE, '..', 'steering.json'), os.path.join(HERE, '..', 'feedback.md')
 SUBJECTS = ('Math', 'Physics', 'Chemistry')
 POSTED_DAYS, SENT_DAYS = 90, 14                          # a topic again
 YEAR, MONTH = 365, 30                                    # a hook or a script again
+AGAINST = ('know-it-all', 'one-off')              # who stands against the main character of a story: the rival who is always too sure (somebody else each time), or a character of a kind of their own
 SAME_SCRIPT, SAME_HOOK, SAME_CAPTION = .6, .7, .6
 W_MIN, W_MAX = .5, 2.
 RECENT = 24
@@ -148,11 +149,12 @@ def assign(a):
     people_lead = len(people) >= len(ours); room = max(0, LAST_NO - first)
     today_s = [k for pair in itertools.zip_longest(*((people, ours) if people_lead else (ours, people))) for k in pair if k] + ['music'] * a.music      # those with a voice first: what is dropped when the numbers run out is music
     if not room: problems.append(f'{a.date} already has {first} posts, and a day has numbers for at most {LAST_NO}: no more reels today')
+    turned = len(people) == 1 and today.toordinal() // 2 % 2                 # who is against the main character: the know-it-all and somebody of their own kind take turns, over the days with one story too
     count = lambda *k: sum(x in k for x in today_s[:i - 1])                  # how many of a kind come before this one
     for i, what in enumerate(today_s[:room], 1):
         story = what == STORY; kind = 'line' if story else what; want = 'app' if kind == 'app' else 'line'; own = kind != 'music' and not story
         r = {'reel_no': first + i, 'kind': kind, 'feature': features[count('app') % len(features)] if kind == 'app' else None, 'slug_prefix': f'r{first + i}-', 'topic': None,
-             'shape': STORY if story else shapes[count('line', 'app') % len(shapes)] if own else None, 'shape_alt': shapes[-1] if own else None, 'track': tracks[(i - 1) % len(tracks)]}
+             'shape': STORY if story else shapes[count('line', 'app') % len(shapes)] if own else None, 'shape_alt': shapes[-1] if own else None, 'against': AGAINST[(count(STORY) + turned) % 2] if story else None, 'track': tracks[(i - 1) % len(tracks)]}
         def key(t):
             new, u = up_next(t), used(t); same = t['subject'] == before
             return (not new, -new.toordinal() if new else 0, same, u.toordinal() if u else 0, story and not t.get('people'), t.get('prefer', want) != want and not story, not story and bool(t.get('people')), done.count(t['subject']), turn.index(t['subject']),
@@ -177,7 +179,7 @@ def assign(a):
               '_draft_captions': [{'caption': r.get('caption')} for r in drafts[:60]]}
     json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str); say = lambda s: print(s, file=sys.stderr)
     for r in out:
-        t = r['topic']; say(f'  reel {r["reel_no"]}: {"people" if r["shape"] == STORY else r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"] or "no voice"}, {r["track"]}' + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
+        t = r['topic']; say(f'  reel {r["reel_no"]}: {"people" if r["shape"] == STORY else r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"] or "no voice"}, {r["track"]}' + (f', against a {r["against"]}' if r['against'] else '') + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
     if order: say('  to post: ' + ', '.join(map(str, order)))
     if tilt: say('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items()))
     if feedback: say(f'  feedback.md: {len(feedback)} line(s) in "feedback": read them before you write')
@@ -197,12 +199,16 @@ def check_plan(a):
         if plan.get('shape') not in (r['shape'], r['shape_alt']): bad.append(f'{n} has the shape "{r["shape"]}"' + (f' (or, only if it truly can\'t take it, "{r["shape_alt"]}")' if r['shape_alt'] else '') + f', the plan says "{plan.get("shape")}"')
         if plan.get('track') != r['track']: bad.append(f'{n} has the track "{r["track"]}", the plan says "{plan.get("track")}"')
         if r['topic'] and (plan.get('topic') or {}).get('slug') != r['topic']['slug']: bad.append(f'{n} has the topic "{r["topic"]["slug"]}": set topic.slug to it, and teach that')
+    rivals = [k for k in plan.get('cast') or {} if k != HERO]
     hook = plan.get('hook') or ''; script = ' '.join(re.sub(r'\[[^\[\]\n]{1,40}\]', ' ', l.get('text', '')) for l in (plan.get('vo') or {}).get('lines', []))
     for h in A.get('_history', []):
         d = day(h.get('run_date'))
         if not d or (h.get('slug') == slug and d == today) or (today - d).days > (YEAR if h.get('status') == 'approved' else MONTH): continue
         name = f'the {h["bot"]} bot\'s reel of {h["run_date"]} ({h.get("status")})'
         if h.get('hook') and (norm(hook) == norm(h['hook']) or alike(hook, h['hook']) >= SAME_HOOK): bad.append(f'hook repeats {name}: "{h["hook"]}": find another')
+        text = h.get('vo_text') or ''             # only in a story does somebody speak
+        for k in rivals if SPEECH.search(text) and (today - d).days <= MONTH else ():
+            if re.search(rf'\b{re.escape(k)}\b', text, re.I): bad.append(f'{name} already had a {k} in it: somebody else is against the main character every time')
         if h.get('vo_text') and (s := alike(script, h['vo_text'])) >= SAME_SCRIPT: bad.append(f'the script has {s:.0%} the same words as {name}: take another angle, a rewording is not enough')
     print('\n'.join(['OFF ITS ASSIGNMENT, OR MADE BEFORE', *('  - ' + x for x in bad)]) if bad else 'history ok (as assigned, and nothing like it before)'); return 1 if bad else 0
 

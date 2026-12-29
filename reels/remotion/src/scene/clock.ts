@@ -3,6 +3,8 @@ import { type Ease, clamp, out3 } from './math.ts';
 import type { Resolved, S } from './types.ts';
 
 const EPS = 1e-6;
+/** how often a second clay people move: like puppets filmed picture by picture */
+export const STEPS = 12;
 /** the shot on screen T seconds into the reel; a new shot starts on its own frame */
 export const shotAt = (R: Resolved, T: number) => { let i = 0; while (i + 1 < R.shots.length && T >= R.shots[i + 1].at - EPS) i++; return R.shots[i]; };
 const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -19,4 +21,5 @@ export const moment = (R: Resolved, T: number): S => {
   const said = (word: string, n?: number) => T - find(word, n).s;
   return { T, t, dur, k: clamp(t / (dur || 1)), beat: T * R.bpm / 60, said,
     on: (word: string, sec = .4, ease: Ease = out3, n?: number) => { const x = said(word, n); return x <= EPS ? 0 : ease(clamp(x / sec)); },
-    line: (id: string) => { const l = R.lines.find(l => l.id === id); if (!l) throw new Error(`scene: there is no line "${id}". Lines: ${R.lines.map(l => l.id).join(', ')}`); return T - l.at; } }; };
+    line: (id: string) => { const l = R.lines.find(l => l.id === id); if (!l) throw new Error(`scene: there is no line "${id}". Lines: ${R.lines.map(l => l.id).join(', ')}`); return T - l.at; },
+    get step() { return moment(R, shot.at + Math.floor(t * STEPS + .01) / STEPS); } }; };

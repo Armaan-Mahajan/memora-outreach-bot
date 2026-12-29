@@ -15,6 +15,7 @@ export const MATS: Record<Mat, { color: string; rough: number; metal: number; op
   brass: { color: '#e9b65c', rough: .30, metal: 1, env: 2 }, gold: { color: '#ffcb62', rough: .2, metal: 1, env: 2 }, copper: { color: '#e79468', rough: .3, metal: 1, env: 1.8 },
   wood: { color: '#ffdca6', rough: .6, metal: 0, map: 'wood' }, stone: { color: '#c9c6c2', rough: .88, metal: 0, map: 'stone' }, paper: { color: '#f8f3e8', rough: .92, metal: 0 },
   glass: { color: '#dff1ff', rough: .04, metal: 0, opacity: .16, env: 1.6 }, water: { color: '#3f9fe8', rough: .06, metal: 0, opacity: .5, env: 1.4 }, ice: { color: '#cfeaff', rough: .22, metal: 0, opacity: .6, env: 1.3 },
+  clay: { color: '#d9dbe2', rough: .6, metal: 0, env: 1.05 },
   glow: { color: '#ffc23d', rough: 1, metal: 0 } };
 
 export type Skin = { mat: Mat; color: string; opacity: number; glow: number; rough: number };

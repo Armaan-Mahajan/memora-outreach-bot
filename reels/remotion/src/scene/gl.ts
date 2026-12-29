@@ -9,6 +9,7 @@ import { shotOf } from './flat.ts';
 import { type Skin, color, skin } from './look.ts';
 import { type Loader, type Shape, makeMaterials } from './materials.ts';
 import { type Form, FORMS } from './shapes.ts';
+import { carve } from './carve.ts';
 import { type Built, buildPlace, from } from './places.ts';
 import * as sky from './sky.ts';
 import type { Cam, Draw, Look, Mood, Paint, Planet, Resolved, Scene } from './types.ts';
@@ -86,6 +87,7 @@ export function makeStage(asset: (n: string) => string, W: number, H: number): S
     arrow: (a, b, s, l) => { const k = skin(l), d = sub(b, a), n = len(d); if (n < 1e-4) return; const h = Math.min(6 * s, .5 * n), m = mix(a, b, 1 - h / n); put(FORMS.rod(), k, along(a, add(m, d, .02 / n), s)); put(FORMS.cone(), k, along(m, b, 2.5 * s * Math.min(1, h / (6 * s)))); },
     tube: (pts, s, l, closed = false) => { if (pts.length > 1) put(FORMS.tube(pts, s, closed), skin(l), ID); },
     slab: (o, h, l, holes = []) => put(FORMS.slab(o, h, holes), skin(l), ID),
+    sculpt: (key, d, tint, lo, hi, step, l) => put(['sculpt' + key, () => carve(d, tint, lo, hi, step)], skin(l), ID, { paint: true }),
     sheet: (f, l, n = [48, 48]) => put(FORMS.sheet(f, n[0], n[1]), skin(l), ID, { double: true }),
     turned: (p, l) => put(FORMS.turned(p), skin(l), ID, { double: true }),
     solid: (p, f, l) => put(FORMS.solid(p, f), skin(l), ID),

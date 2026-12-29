@@ -14,9 +14,10 @@ export type S = {
   /** seconds since the voice began this word (below 0: not yet). n: which time, if it is said more than once */ said: (word: string, n?: number) => number;
   /** 0 → 1 over `sec` seconds from the start of a word */ on: (word: string, sec?: number, ease?: Ease, n?: number) => number;
   /** seconds since a line of the script began */ line: (id: string) => number;
+  /** the same moment as clay people see it: twelve steps a second. draw: (g, { step: s }) => … for a shot with people */ readonly step: S;
 };
 
-export type Mat = 'matte' | 'plastic' | 'metal' | 'steel' | 'chrome' | 'brass' | 'gold' | 'copper' | 'wood' | 'paper' | 'stone' | 'glass' | 'rubber' | 'water' | 'ice' | 'glow';
+export type Mat = 'matte' | 'plastic' | 'metal' | 'steel' | 'chrome' | 'brass' | 'gold' | 'copper' | 'wood' | 'paper' | 'stone' | 'glass' | 'rubber' | 'water' | 'ice' | 'glow' | 'clay';
 /** 'steel', 'plastic red', 'wood', '#ff3b22', or the long form. A colour is a name of the palette (COLORS) or #rrggbb. */
 export type Look = string | { mat?: Mat; color?: string; opacity?: number; /** how much light it gives off, 0 … 3 */ glow?: number; rough?: number };
 
@@ -41,6 +42,7 @@ export interface Draw {
   /** a bent round tube through points */ tube(pts: V3[], r: number, look?: Look, closed?: boolean): void;
   /** an outline [x, z] with a thickness, lying on y = 0 */ slab(outline: P2[], h: number, look?: Look, holes?: P2[][]): void;
   /** a curved surface: f(u, v) with u and v from 0 to 1 */ sheet(f: (u: number, v: number) => V3, look?: Look, n?: [number, number]): void;
+  /** a solid piece from a distance function (key: what it depends on) */ sculpt(key: string, d: (x: number, y: number, z: number) => number, tint: (x: number, y: number, z: number) => [number, number, number], lo: V3, hi: V3, step: number, look?: Look): void;
   /** a profile [radius, height] turned about the y axis, like on a lathe */ turned(profile: P2[], look?: Look): void;
   /** any shape with flat faces: points and, per face, the numbers of its corners */ solid(pts: V3[], faces: number[][], look?: Look): void;
   /** many balls at once */ dots(pts: V3[], r: number | number[], look?: Look, colors?: string[]): void;

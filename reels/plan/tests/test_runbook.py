@@ -127,15 +127,25 @@ def test_the_guide_to_people_says_what_the_checks_and_the_characters_know():
     for x in ('**{} to {} lines, {} to {} words**'.format(*SR.STORY_LINES, *SR.STORY_WORDS), '**{} to {} shots**'.format(*VP.STORY_SHOTS), f'more than {VP.STORY_STAY} words', f'at least {VP.STORY_SOUNDS} sounds', f'{SR.STORY_CLAIM} words at most', f'{SR.CHARS} characters', f'first {("", "", "two", "three", "four", "five")[SR.SOON]} lines', '`excited`', '"hush"'): assert x in flat_m, x
     src = (REELS / 'remotion/src/scene/people.ts').read_text(); part = lambda a, b: re.search(re.escape(a) + r'(.*?)' + b, src, re.S)[1]
     moods = set(re.findall(r"(\w+): face\(", part('export const MOODS', r'as const'))); gestures = {a or b for a, b in re.findall(r"(?:'([a-z ]+)'|\b([a-z]+)): reach\(", part('export const GESTURES', r'as const'))}; cast = set(re.findall(r'^  (\w+): \{ skin', part('export const CAST', r'as const'), re.M))
-    looks = set(re.findall(r"'(\w+)'", part('export type Hair', ';') + part('export type Hat ', ';') + part("over?:", ';'))); doing = set(re.findall(r'(\w+)\?:', part('export type Doing', r'\};')))
-    assert len(moods) == 13 and len(gestures) == 17 and len(cast) == 8 and len(doing) > 18; missing = [x for x in moods | gestures | cast | looks | doing if f'`{x}`' not in m and f'`{x}:' not in m]; assert not missing, missing
+    looks = set(re.findall(r"'(\w+)'", part('export const WARDROBE = {', r'\n\n') .split('/** the main character')[0])) | set(re.findall(r'(\w+)\?:', part('export type Who = {', r'\};'))); doing = set(re.findall(r'(\w+)\?:', part('export type Doing', r'\};')))
+    assert len(moods) == 13 and len(gestures) == 17 and len(cast) == 13 and len(looks) > 60 and len(doing) > 18; missing = [x for x in moods | gestures | cast | looks | doing if f'`{x}`' not in m and f'`{x}:' not in m]; assert not missing, missing
+
+
+
+def test_the_guide_says_who_the_people_are():
+    """Armaan, 29 December 2026: the main character is always the same; whoever is against them is a different person every time"""
+    import history, script_rules as SR
+    m = names('Story reels with people'); flat_m = ' '.join(m.split()); assert 'New ones every time' not in m and '**The main character is the same in every story**: `HERO`' in flat_m and 'is a different person every time**' in flat_m and all(f'`{x}`' in m for x in history.AGAINST) and '`against`' in m and '`against`' in RUNBOOK
+    c = json.loads(re.search(r'```json\n(.*?)```', m, re.S)[1].join('{}'))['cast']; assert c == json.loads((REELS / 'examples/r3-ugly-ball/plan.json').read_text())['cast'], 'the guide shows the cast of the example as it is'
+    for x in SR.SHEET: assert f'`{x}`' in m, x
+    assert f'at least {SR.SEEN} shots' in flat_m and '{ step: s }' in m
 
 
 def test_the_guides_people_can_be_drawn():
     """the worked snippet for people is real code"""
     code = next(c for c in re.findall(r'```ts\n(.*?)```', KIT, re.S) if 'human(' in c); assert 'export const scene' not in code
     if not (REELS / 'remotion/node_modules/esbuild').exists(): pytest.skip('npm ci has not run in reels/remotion')
-    head = "import { type Scene, type Who, CAST, chat, facing, human, orbit } from '../../scene';\nimport data from './data.json';\nvoid data;\n"; people, shots = code.split('// in the scene\n'); lines = [{'id': 'hook', 'at': .15, 'dur': 2.5, 'text': 'You are cheating shouts the boss', 'words': [{'w': w, 's': .15 + i * .3, 'e': .4 + i * .3} for i, w in enumerate('You are cheating shouts the boss'.split())]}]
+    head = "import { type Scene, type Who, CAST, HERO, chat, facing, human, orbit } from '../../scene';\nimport data from './data.json';\nvoid data;\n"; people, shots = code.split('// in the scene\n'); lines = [{'id': 'hook', 'at': .15, 'dur': 2.5, 'text': 'You are cheating shouts the boss', 'words': [{'w': w, 's': .15 + i * .3, 'e': .4 + i * .3} for i, w in enumerate('You are cheating shouts the boss'.split())]}]
     d = REELS / f'remotion/src/reels/r9-people-{os.getpid()}'; d.mkdir(parents=True)
     try:
         (d / 'scene.ts').write_text(head + people + 'export const scene: Scene = {\n' + shots + '};\n'); (d / 'data.json').write_text('{}'); (d / 'resolved.json').write_text(json.dumps({'slug': d.name, 'kind': 'line', 'shape': 'story', 'dur': 6, 'bpm': 120, 'end_card': 5, 'lines': lines, 'shots': [{'id': 'fight', 'place': 'field', 'at': 0, 'end': 5}]}))

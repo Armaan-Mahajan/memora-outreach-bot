@@ -85,6 +85,20 @@ def test_a_reel_with_people_is_a_story_and_says_the_memora_line(tmp_path):
     assert check(tmp_path, a, plan_for(r))[0] == 0; code, out = check(tmp_path, a, plan_for(r, shape='puzzle')); assert code == 1 and 'story' in out and 'None' not in out
 
 
+def test_who_stands_against_the_main_character(tmp_path):
+    """Armaan, 29 December 2026: a rival who comes back works, a different person each time, but also somebody of their own kind every now and then"""
+    who = lambda date: [r['against'] for r in run(tmp_path, date=date, **FULL)['reels'] if r['shape'] == 'story']; week = [who(str(dt.date(2026, 12, 30) + dt.timedelta(i))) for i in range(8)]
+    assert all(w == ['know-it-all', 'one-off'] for w in week if len(w) == 2) and [w[0] for w in week if len(w) == 1] == ['know-it-all', 'one-off'] * 2 or [w[0] for w in week if len(w) == 1] == ['one-off', 'know-it-all'] * 2, week
+    assert all(r['against'] is None for r in run(tmp_path)['reels'])
+
+
+def test_nobody_is_against_the_main_character_twice(tmp_path):
+    old = lambda text, date: USED('a', date, vo_text=text, bot='outreach', slug='r1-x'); mean = '"Hands off!" shouts the baker. "Why?" says the boy.'; a = lambda *h: run(tmp_path, reels=h, **FULL)
+    plan = lambda r, **k: plan_for(r, cast={'hero': {}, 'baker': {}}, **k); go = lambda A: check(tmp_path, A, plan(next(r for r in A['reels'] if r['shape'] == 'story')))
+    code, out = go(a(old(mean, '2026-12-28'))); assert code == 1 and 'baker' in out and '2026-12-28' in out
+    assert go(a(old(mean, '2026-10-01')))[0] == 0, 'long ago'; assert go(a(old('A baker folds dough ten times.', '2026-12-28')))[0] == 0, 'no story: nobody speaks in it'; assert go(a(old(mean.replace('baker', 'miller'), '2026-12-28')))[0] == 0
+
+
 def test_a_later_run_reads_a_story_back_as_one(tmp_path):
     a = run(tmp_path, reels=[USED('a', '2027-01-09', reel_type='line', format_summary='[story] line, Orbit, 40 shots', timeline={'kind': 'line', 'shape': 'story'})], **FULL); assert a['recent'][0]['shape'] == 'story'
 

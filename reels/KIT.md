@@ -169,6 +169,7 @@ real voice may be a little faster or slower than you expect, so never build on `
 | `g.sheet((u, v) => [x, y, z], look, [n, m])` | any curved surface, u and v from 0 to 1 |
 | `g.turned([[radius, height], …], look)` | a shape turned on a lathe: vases, bottles, bowls |
 | `g.solid(points, faces, look)` | any shape with flat faces |
+| `g.sculpt(…)` | what the clay people are made of (`human`): you don't need it |
 | `g.dots(points, r, look, colors)` | many balls at once: crowds, atoms, stars. Use it instead of hundreds of `g.ball` |
 | `g.planet('earth', at, r, {spin, tilt, sun})` | earth, moon, mars, jupiter, saturn or sun, with their real surface |
 | `g.beam(a, b, width, color, k)`, `g.glow(at, r, color, k)` | light: a line of it, a soft blob of it |
@@ -183,7 +184,7 @@ A misspelled call or color is refused with the right names.
 
 ### Materials and colors
 A look is `'steel'`, `'plastic red'`, `'glow amber'`, `'#ff3b22'` or `{mat: 'wood', color: 'sand', opacity: .4, glow: 1.5, rough: .2}`.
-- Materials: `matte`, `plastic`, `metal`, `steel`, `chrome`, `brass`, `gold`, `copper`, `wood`, `paper`, `stone`, `rubber`, `glass`, `water`, `ice`, `glow`.
+- Materials: `matte`, `plastic`, `metal`, `steel`, `chrome`, `brass`, `gold`, `copper`, `wood`, `paper`, `stone`, `rubber`, `glass`, `water`, `ice`, `glow`, and `clay`, for things that belong to the people of a story.
 - Colors: `white`, `cream`, `sand`, `brown`, `black`, `ink`, `grey`, `silver`, `red`, `orange`, `amber`, `yellow`, `green`, `leaf`, `teal`, `blue`, `sky`, `navy`,
   `violet`, `lilac`, `pink`, `skin`, `blood`.
 
@@ -269,7 +270,7 @@ grid, so take the simplest, brightest, strangest picture: one thing, close up. `
 ## Story reels with people
 One or two reels a day tell a story: `"kind": "line"`, `"shape": "story"`. Somebody claims something everyone laughs at, it comes to a test, they win, and the reason they win is
 the topic. People watch because they want to know who is right, and they learn the topic because it is the answer. Read `reels/examples/r3-ugly-ball/` from
-start to finish: it is the reel Armaan approved, cut to today's length. Take over how it is built, never its people, its joke or its sentences.
+start to finish: it is the reel Armaan approved, cut to today's length. Take over how it is built and its main character, never the champion, the joke or its sentences.
 
 **How it goes** (32 to 42 s, a new line every three or four seconds, so nothing is said that the pictures already show):
 
@@ -277,7 +278,7 @@ start to finish: it is the reel Armaan approved, cut to today's length. Take ove
 |---|---|
 | 0 to 5 s | the most absurd moment, already happening: who does what to whom ("This boy is about to embarrass the best golfer in the country …") |
 | 5 to 7 s | somebody with more power laughs or gets angry, and says so in "quotes" |
-| to about 14 s | the test, at once, and it works; the other one can't believe it: "That's impossible!" The reason is still not given |
+| to about 14 s | the test, at once, and it works; the other one can't stand it, and shouts what only they would. The reason is still not given |
 | to about 27 s | the answer: "If you used Memora, you'd know that …", then the mechanism as **one clear picture**, seen in 3D from inside. This is the part that teaches: exact, calm, nobody in it |
 | the end | where you meet the same thing today, and a **punchline**: what the loser does now. Then "To learn more, sign up today." |
 
@@ -290,33 +291,60 @@ start to finish: it is the reel Armaan approved, cut to today's length. Take ove
 - `tone` is `excited`, as a rule. One take for the whole script, as always.
 - `"hush": {"from": {"on": "hammer", "word": "And", "after": -0.25}, "to": {"on": "hammer", "word": "hitting"}}` stops the music before the punchline and brings it back on its last words.
 
-**Who is in it.** Two people who want opposite things, and a crowd if it helps. New ones every time: other jobs, ages, times and countries, both girls and boys on the winning side. They are **made up**. Never a real
-person, never words or deeds given to somebody who lived, never "this really happened". The time, the place, the objects and what the experiment does are real: check them like every other claim. The one who gets laughed at
+**Who is in it.** The main character, somebody who is against them, and a crowd if it helps. They have to be *somebody*: decide who they are before you write a word, because the best line is one that only this person would say.
+
+- **The main character is the same in every story**: `HERO`, a boy with goggles pushed up in his hair, a leather tool apron and a lantern that never leaves him. Never change his looks, his clothes or his age. He is
+  curious and stubborn, tries things out instead of arguing, stays calm when others shout, and says very little, dry and a bit funny ("Did your dog chew on that?" "Twice."). His weak spot: he can't leave a thing alone once
+  he wonders about it. When he looks at something closely, he lifts the lantern to it. The script calls him "this boy" or "the boy"; he has no name and no job.
+- **Whoever is against him is a different person every time**: another job, face, hair, age, build, clothes and way of talking, a man or a woman. `against` in the assignment says which kind today:
+  - `know-it-all`: loud, admired, far too sure, and loses every time (a champion, a head chef, a ship's captain, a judge, a star of the stage). The part comes back, the person never does.
+  - `one-off`: nobody like that has been in a reel before. A guard who takes every rule literally, a duchess who is bored by miracles, a salesman who believes his own adverts, a very polite thief, a grandmother who bets on
+    everything. It may even be somebody who means well and gets in the way.
+- **`cast` in `plan.json` says who they are**, before the script, and the checks read it:
+```json
+"cast": {
+  "hero": {"wants": "to see if a scratched ball flies further"},
+  "champion": {"wants": "to stay the best golfer in the country", "flaw": "he cannot bear to lose, so he copies what beat him",
+               "habit": "strokes his moustache when he feels sure", "seen": ["champ", "rage", "mad"], "keeps": "a gold medal on his coat"}
+}
+```
+  The name is what the voice calls them. `wants` and `flaw` pull in different directions, and **the flaw makes the ending**: he can't bear to lose, so he sits up all night hitting his new balls with a hammer. `habit` is one small thing
+  that shows in at least 3 shots (`seen`): when they feel sure, when it starts to go wrong, and at the end, when it no longer helps. `keeps` is one object they are never without.
+- **Everybody talks like themselves.** Each line in which somebody speaks says who: `{"id": "dog", "says": "champion", "text": "\"Did your dog chew on that?\""}`. The main character speaks at least once. Nobody says what anybody
+  would shout: "That's impossible!", "No way!", "I don't believe it!" are refused. A champion shouts "Nobody beats me!", a judge "I decide what falls first!", a chef "Not in my kitchen!".
+
+They are all **made up**. Never a real person, never words or deeds given to somebody who lived, never "this really happened". The time, the place, the objects and what the experiment does are real: check them like every other claim. The one who gets laughed at
 is right in the end, and the joke is on the one who laughed: on being so sure, never on a body, a face, money, where somebody is from, or how clever they are. Nobody gets hurt.
 Nothing a 13-year-old could copy and get hurt by: no fire, height, traffic, electricity or closed cans as a dare.
 
 **The pictures**
 - **16 to 28 shots**: a new one every second and a half, and none that stays for more than 9 words. Cut on the word, inside the line. Two shots in a row never look alike: face, hands, the thing, the crowd, wide, from below.
-- Faces close up. A face fills the picture when somebody feels something (`size` 2.7 to 3.5, `look` at a height of about 4.8); two people need `size` 5.5 to 6.5.
+- Faces close up. A face fills the picture when somebody feels something (`size` 2.7 to 3.5, `look` at a height of about 5); two people need `size` 5.5 to 6.5.
 - **Every shot is one act**: laughs until tears come, tears a hat off, points, hides a face. Someone who only stands there is a wasted shot.
 - The captions are big and low in these reels (about y 1300 to 1400), so keep hands, labels and things that matter above that; the top of the picture is free, except during the Memora line.
 - At least two places: the story's own, and another one (`studio` is good) for the mechanism.
 - Give it at least 8 sounds: what hits, drops, creaks, a `whoosh` past the camera, a `boom` when somebody shouts.
 - Write what comes back (the ball, the crowd, the swing) once as a function at the top of `scene.ts`, and use it in every shot.
 
-**`human(g, s.T, frame, who, doing)`** draws somebody: 6.5 tall, facing +x. `frame` is `{at, turn}`; `turn: ['y', -84]` faces the camera at `az` 90, and `turn: facing(a, b)` turns somebody at `a` to somebody at `b`.
-`who` stays the same in every shot, `doing` is what this moment needs:
+**`human(g, s.T, frame, who, doing)`** draws somebody made of clay: 6.5 tall, facing +x. `frame` is `{at, turn}`; `turn: ['y', -84]` faces the camera at `az` 90, and `turn: facing(a, b)` turns somebody at `a` to somebody at `b`.
+`who` stays the same in every shot, `doing` is what this moment needs. **People move like puppets, twelve steps a second**: take `{ step: s }` instead of `s` in a shot with people. The camera stays smooth by itself; when something
+fast flies through the same shot, take both (`(g, s) => { const p = s.step; …`), `p` for the people and `s` for the rest.
 ```ts
-const BOSS: Who = { ...CAST.boss, hat: 'top', overColor: '#7a2f8f', seed: 12 }, GIRL: Who = { ...CAST.kid, hair: 'long', hat: undefined, top: '#2f9e98', seed: 11 };
+const BOSS: Who = { ...CAST.boss, face: 'square', hair: 'swept', hat: 'top', overColor: '#7a2f8f', neck: 'bow', seed: 12 };
 // in the scene
   fight: { cam: orbit({ look: [[0, 3.6, 0], [.2, 3.8, 0]], size: [6.2, 5.4], az: [84, 96], el: 1, fov: 34 }),
-    draw: (g, s) => {
+    draw: (g, { step: s }) => {
       human(g, s.T, { at: [1.9, 0, 0], turn: facing([1.9, 0, 0], [-1.9, 0, 0]) }, BOSS, { mood: ['smug', 'shout', s.on('cheating', .15)], talk: chat(s.said('You'), 1.2), right: 'point', left: 'hips', lean: 12, shake: .4 });
-      human(g, s.T, { at: [-1.9, 0, 0], turn: facing([-1.9, 0, 0], [1.9, 0, 0]) }, GIRL, { mood: 'smug', arms: 'cross', tilt: 5, look: [3.6, 5.2, 0] }); } },
+      human(g, s.T, { at: [-1.9, 0, 0], turn: facing([-1.9, 0, 0], [1.9, 0, 0]) }, HERO, { mood: 'smug', tilt: 5, look: [3.6, 5.2, 0] }); } },
 ```
-- **Who**: start from `CAST` (`inventor`, `farmer`, `boss`, `engineer`, `scientist`, `kid`, `captain`, `queen`) and change them until they are somebody else. `hair`: `messy`, `short`, `bun`, `long`, `curly`, `sides`, `none`. `hat`: `straw`,
-  `hard`, `cap`, `top`, `crown`, `captain`, `flat`. `over`: `overalls`, `suit`, `coat`, `apron`. Also `skin`, `hairColor`, `hatColor`, `overColor`, `top`, `bottom`, `shoes`, `moustache`, `beard`, `glasses`, `goggles`, `rolled`, `build` (0 to 1),
-  `tall` (a child is about .75) and a `seed` of their own.
+- **Who**: `HERO` as he is. For everybody else start from `CAST` (`showman`, `farmer`, `boss`, `engineer`, `scientist`, `kid`, `captain`, `queen`, `chef`, `philosopher`, `skater`, `runner`, `teacher`) and change at least the face, the hair,
+  the clothes and the `seed`, until they are somebody else.
+  - The head: `face`: `soft`, `long`, `wise`, `round`, `square`, `sharp`, `broad`, `fine`. `hair`: `messy`, `short`, `swept`, `curly`, `afro`, `long`, `bun`, `pony`, `sides`, `wild`, `none`. `hat`: `straw`, `hard`, `cap`, `top`, `crown`,
+    `captain`, `flat`, `chef`, `beanie`, `laurel`. `moustache`: `curled`, `bushy`. `beard`: `short`, `long` (with no moustache of its own). Also `skin`, `hairColor`, `hatColor`, `eyes`, `lashes`, `freckles`, `glasses` (or their colour), `goggles`, `age` (0 to 1).
+  - The clothes: `over`: `overalls`, `suit`, `tails`, `coat`, `apron`, `tools`, `hoodie`, `puffer`, `robe`. `neck`: `tie`, `bow`, `scarf`, `headphones`. Also `top`, `bottom`, `shoes`, `overColor`, `neckColor`, `stripes`, `skirt`, `rolled`, `medal`. `lantern` belongs to `HERO`.
+  - The body: `build` (0 slim to 1 broad), `tall` (a child is about .8). Another `seed` gives another nose, mouth and rhythm.
+- **The lantern** looks after itself: it hangs in a hand that is free, and on the belt when both are busy. A hand that holds something (`inLeft`, `inRight`) or is sent to a point is busy.
+- In a crowd, give the ones at the back `far: true`: they are drawn with less detail, and much faster.
 - **`mood`**: `calm`, `happy`, `proud`, `laugh`, `smug`, `angry`, `shout`, `shock`, `worried`, `sad`, `puzzled`, `focus`, `sleep`; `[from, to, k]` changes it on a word.
 - **`arms`**, or `left` and `right`: `down`, `hips`, `belly`, `hold`, `offer`, `point`, `point up`, `point down`, `up`, `cheer`, `head`, `face`, `chin`, `shrug`, `fist`, `cross`, `back`; or a point `[front, up, out to its own side]` where the hand is; or
   `[from, to, k]`. `inLeft` and `inRight` draw what a hand holds: `inRight: () => g.ball([.1, .2, 0], .4, 'gold')`.

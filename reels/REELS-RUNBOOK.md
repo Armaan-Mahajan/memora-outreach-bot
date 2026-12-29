@@ -39,7 +39,7 @@ approved reels on the list the database sends out: one every 4 hours 45 minutes,
 | Kind | What makes it one |
 |---|---|
 | `app` | During one line a window shows Memora making something on the reel's own topic, over the moving picture: fast-forwarded from the click on Generate to the finished course outline, quiz or cards. The line says what it makes ("If you ask Memora why, it builds you a whole course."), the voice stops there, and the next line is back on the topic. |
-| `line` with the shape `story` | **People.** Somebody everyone laughs at turns out to be right, and why they are right is the topic. Faces, shouting, a crowd, a new picture every second and a half, then the mechanism in one clear picture, and a joke at the end. It says the `line` sentence below. KIT.md, "Story reels with people", has its own numbers. |
+| `line` with the shape `story` | **People**, made of clay. The main character, the same boy with goggles and a lantern in every story, gets laughed at and turns out to be right, and why they are right is the topic. Faces, shouting, a crowd, a new picture every second and a half, then the mechanism in one clear picture, and a joke at the end. Decide who they are first (`cast` in `plan.json`). It says the `line` sentence below. KIT.md, "Story reels with people", has its own numbers. |
 | `line` | Somewhere in the script the voice says "If you used Memora, you'd know that…" and finishes the sentence with a real piece of the answer. The words stand on the screen while it is said. No app window. |
 | `music` | No voice and no sound effects, only the backing track. 5 to 9 short lines come up in big letters, a word on every half beat, and the picture does the rest. Take the topic as a sight: something that is satisfying to watch until it resolves. KIT.md, "Music reels". |
 
@@ -68,7 +68,7 @@ Memora is in beta: never imply more scale or polish than there is.
 ## Which reels today, and never one twice
 Every reel sent for review is recorded in `outreach_reels` (the memora-outreach Supabase project) with its topic, hook, script and
 Armaan's verdict. Today's reels come from that history, not from guesswork:
-- **`history.py assign`** gives each reel its kind, topic, story shape (`story` for those with people; a music reel has none) and music (and, for an app reel, what the app makes: a course,
+- **`history.py assign`** gives each reel its kind, topic, story shape (`story` for those with people, and `against`: who stands against the main character; a music reel has none) and music (and, for an app reel, what the app makes: a course,
   a quiz or flashcards). Topics posted in the last 90 days, or sent in the last 14, are out, and so are their near twins; the retired
   learning bot's posts count too. Topics marked `"research"` came from popular videos and always go first. **Use the assignment as
   given**: it's the cheapest protection against repeats. Use `shape_alt` only if the reel truly can't take its shape, and say why in
@@ -177,7 +177,7 @@ Take them in the assignment's order. While one is drawn, write the next.
    - Does its subject **fill the screen**, clearly lit, and is something happening in it?
    - Is anything important **behind the words** (the title at the top of the first line, the captions near y 300, the mark at the
      bottom), cut off, or in front of the thing it should show? Do labels touch or cover each other?
-   - A story with people: does every face show the feeling of its line? Do hands hold what they should, and is nobody cut in half or standing inside a thing?
+   - A story with people: is the main character `HERO`, unchanged, with his lantern, and is everybody else new, good to look at, and different from the ones of the last days? Does the habit show? Does every face show the feeling of its line? Do hands hold what they should, and is nobody cut in half or standing inside a thing?
    - The app window: is it the right page, loaded, readable, and doing what the voice says? Does it end on the
      finished outline or list? Never a login page, an error or a spinner.
 

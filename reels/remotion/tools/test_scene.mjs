@@ -206,8 +206,24 @@ test('the drawing keeps off the ports the app is recorded on: Remotion would tak
 test('people: every face, gesture and person of the cast can be drawn, and each looks different', async () => {
   const { load, dry } = await import('./scene.mjs'); const { R, kit } = await load(new URL('./smoke/', import.meta.url).pathname);
   const P = await import('../src/scene/people.ts'), id = R.shots[0].id, cam = orbit({ look: [0, 3, 0], size: 7, az: 60, el: 3 });
-  const print = (who, doing) => dry(kit, { [id]: { cam, draw: (g, s) => P.human(g, s.T, {}, who, doing) } }, R, id, 15).print;
-  const faces = Object.keys(P.MOODS).map(mood => print(P.CAST.inventor, { mood })), arms = Object.keys(P.GESTURES).map(x => print(P.CAST.inventor, { arms: x })), cast = Object.values(P.CAST).map(w => print(w, {}));
-  for (const [what, a] of [['moods', faces], ['gestures', arms], ['cast', cast]]) assert.equal(new Set(a).size, a.length, `two ${what} look the same`);
-  assert.notEqual(print(P.CAST.inventor, { talk: 1 }), print(P.CAST.inventor, { talk: 0 }), 'the mouth moves when somebody talks');
+  const print = (who, doing) => dry(kit, { [id]: { cam, draw: (g, s) => P.human(g, s.T, {}, who, doing) } }, R, id, 30).print, plain = { skin: '#c98d62', seed: 3 };
+  const differ = (what, a) => assert.equal(new Set(a).size, a.length, `two ${what} look the same`);
+  differ('moods', Object.keys(P.MOODS).map(mood => print(P.HERO, { mood }))); differ('gestures', Object.keys(P.GESTURES).map(x => print(P.HERO, { arms: x }))); differ('cast', [P.HERO, ...Object.values(P.CAST)].map(w => print(w, {})));
+  for (const [k, all] of Object.entries(P.WARDROBE)) differ(k, [undefined, ...all].filter((x, i) => i || !['hair', 'face'].includes(k)).map(x => print({ ...plain, [k]: x }, {})));
+  differ('seeds', [1, 2, 3, 4].map(seed => print({ ...plain, seed }, {})));
+  assert.notEqual(print(P.HERO, { talk: 1 }), print(P.HERO, { talk: 0 }), 'the mouth moves when somebody talks');
+  assert.throws(() => print({ ...plain, hair: 'mohawk' }, {}), /no hair "mohawk".*messy/); assert.throws(() => print({ ...plain, hat: 'wig' }, {}), /no hat "wig"/); assert.throws(() => print(P.HERO, { mood: 'bored' }), /no mood "bored"/);
+});
+
+test('people: the main character always has the lantern: in a free hand, or on the belt', async () => {
+  const P = await import('../src/scene/people.ts'); assert.equal(P.lanternAt('down', 'down'), 'right'); assert.equal(P.lanternAt('down', 'point'), 'left'); assert.equal(P.lanternAt('belly', 'belly'), 'belt'); assert.equal(P.lanternAt([1, 3, 1], 'cheer'), 'right'); assert.equal(P.lanternAt([1, 3, 1], [1, 3, 1]), 'belt', 'both hands on a golf club');
+  assert.equal(P.lanternAt('down', 'down', false, true), 'left', 'the right hand holds something else'); assert.equal(P.lanternAt('hold', 'hold', true, true), 'belt');
+  const lit = (who, doing) => { let n = 0; const g = new Proxy({}, { get: (_, k) => (...a) => { if (k === 'group') a[1](); if (k === 'glow') n++; } }); P.human(g, 1, {}, who, doing); return n; };
+  for (const arms of ['down', 'belly', 'point', 'cheer']) assert.equal(lit(P.HERO, { arms }), 1, arms); assert.equal(lit(P.CAST.boss, {}), 0, 'nobody else has it');
+});
+
+test('people move twelve steps a second: s.step is the last of them, and starts again with every shot', () => {
+  const R = { bpm: 120, dur: 4, lines: [{ id: 'a', at: 0, words: [{ w: 'go', s: .5, e: .7 }] }], shots: [{ id: 'x', at: 0, end: 1.03 }, { id: 'y', at: 1.03, end: 4 }] };
+  const seen = new Set(); for (let f = 0; f < 30; f++) seen.add(moment(R, f / 30).step.t.toFixed(4)); assert.equal(seen.size, 12);
+  const s = moment(R, 1.03 + .1).step; assert.ok(Math.abs(s.t - 1 / 12) < 1e-9 && Math.abs(s.T - 1.03 - 1 / 12) < 1e-9); assert.ok(Math.abs(moment(R, .57).step.said('go')) < 1e-9); assert.ok(Math.abs(moment(R, .59).step.step.t - moment(R, .59).step.t) < 1e-9);
 });

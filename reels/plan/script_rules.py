@@ -12,7 +12,10 @@ script_problems(plan, data) -> list of problems (empty = fine):
   - every number said is in data.json, where compute.py checked it: "ninety percent" = 90% = 0.9, "a third" = 1/3 = 0.333
   - a music reel has no voice: 5 to 9 short lines that stand on the screen, 3 to 9 words each, a claim, an answer, no Memora line
   - a story with people (shape "story") has 8 to 12 lines, 100 to 115 words. Somebody speaks in "quotes" twice at least, the
-    first time in the first three lines, and after the answer comes one more line, the punchline
+    first time in the first three lines, and after the answer comes one more line, the punchline. plan.cast says who they are: the
+    main character ("hero", the same in every story) and whoever is against them, who wants something and has a flaw, a habit that
+    shows in three shots and a thing they always have; a line in which somebody speaks says who ("says"), and nobody says what
+    anybody would ("That's impossible!")
   - the story shape's one sign: a puzzle asks its question early, a wrong guess says the guess in the first half
 """
 import re
@@ -31,6 +34,8 @@ END = 'To learn more, sign up today.'
 STORY_LINES, STORY_WORDS, STORY_CLAIM, STORY_AVERAGE = (8, 12), (100, 115), 20, (6, 14)      # told faster: about 3.5 words a second
 CHARS = 610                                     # the voice is paid by the character: with three reels a day, no script may cost more than this
 SPEAKS, SOON = 2, 3                             # lines in which somebody speaks, at least · the first of them is among this many
+HERO, SHEET, SEEN = 'hero', ('wants', 'flaw', 'habit', 'keeps'), 3      # the main character's name in plan.cast · what everybody else is · shots in which a habit shows, at least
+ANYBODY = re.compile(r"\b(?:impossible|no way|(?:can'?t|cannot) (?:be|believe)|don'?t believe|just you wait|how dare you|you'?ll (?:regret|pay for) this)\b", re.I)      # what everybody shouts in every story
 SPEECH = re.compile(r'["“][^"”]+["”]')
 MUSIC_LINES, MUSIC_WORDS = (5, 9), (3, 9)       # a music reel's lines, the last one included · words in each
 
@@ -205,6 +210,30 @@ def unknown_numbers(text, data, who):
     return [f'{who} says {_fmt(v)}, which compute.py never worked out (data.json)' for v in sorted(vals) if not (_has(v, pool) or (v < 1 and v * 100 in vals and _has(v * 100, pool)) or (v / 100 in vals and _has(v / 100, pool)))]
 
 
+def cast_problems(plan, L):
+    """who the people of a story are, and which of them speaks. L: (line, its plain text)"""
+    p, cast, shots = [], plan.get('cast'), {s.get('id') for s in plan.get('shots') or [] if isinstance(s, dict)}; few = lambda x: not isinstance(x, str) or len(x.split()) < 3; said = ' '.join(t for _, t in L).lower()
+    if not isinstance(cast, dict) or not isinstance(cast.get(HERO), dict): return [f'plan.cast is missing: say who they are before they speak. "{HERO}" is the main character, the same in every story ({{"wants": "..."}})']
+    if few(cast[HERO].get('wants')): p.append(f'cast.{HERO}: "wants" says in 3 words or more what the main character is after in this story')
+    others = {k: v if isinstance(v, dict) else {} for k, v in cast.items() if k != HERO}
+    if not others: p.append('cast: there has to be somebody against the main character: {"<what the script calls them>": {"wants", "flaw", "habit", "seen", "keeps"}}')
+    for k, v in others.items():
+        p += [f'cast.{k}: "{x}" says it in 3 words or more' for x in SHEET if few(v.get(x))]; seen = v.get('seen') if isinstance(v.get('seen'), list) else []
+        if not re.search(rf'\b{re.escape(k.lower())}\b', said): p.append(f'cast.{k}: the script never says "{k}": name people by what the voice calls them ("champion")')
+        if len(set(seen)) < SEEN: p.append(f'cast.{k}: "seen" names the {SEEN} shots or more in which the habit shows')
+        p += [f'cast.{k}: "seen" names "{x}", which is no shot' for x in seen if x not in shots]
+    speak = set()
+    for l, t in L:
+        who = f'line "{l.get("id")}"'; w = l.get('says')
+        if not SPEECH.search(t): p += [f'{who}: "says" is "{w}", but nobody speaks in it'] if w else []; continue
+        if w not in cast: p.append(f'{who}: "says" has to name who speaks, one of plan.cast ({", ".join(cast)})' + (f', not "{w}"' if w else ''))
+        speak.add(w)
+        if m := next((m for q in SPEECH.findall(t.replace('’', "'")) if (m := ANYBODY.search(q))), None): p.append(f'{who}: "{m[0]}" is what anybody would shout: let them say what only they would, out of what they want or their flaw')
+    if HERO not in speak: p.append(f'the main character ("{HERO}") speaks in one line at least: short, calm, and a little funny')
+    if others and not speak & set(others): p.append(f'somebody against the main character ({", ".join(others)}) speaks in one line at least')
+    return p
+
+
 def script_problems(plan, data):
     p, raw = [], [l for l in (plan.get('vo') or {}).get('lines') or [] if isinstance(l, dict)]
     ids = [l.get('id') for l in raw]; T = [plain(l.get('text', '')) for l in raw]; kind = plan.get('kind'); pos = {k: i for i, k in enumerate(ids)}
@@ -229,6 +258,7 @@ def script_problems(plan, data):
         for k, t in spoken: p += [f'line "{k}": a sentence of {len(s.split())} words, {LONGEST} at most: say it as two' for s in sentences(t) if len(s.split()) > LONGEST]
         if len(spoken) < SPEAKS: p.append(f'shape story: people speak in {len(spoken)} line(s), at least {SPEAKS}: let them say it themselves, in "quotes"')
         if not any(k in ids[:SOON] for k, _ in spoken): p.append(f'shape story: the first words somebody says come in the first {SOON} lines, in "quotes": that is where the fight starts')
+        p += cast_problems(plan, list(zip(raw, T)))
     if not music: p += sentence_problems(told, STORY_AVERAGE if story else AVERAGE)
     # the claim and its answer
     if '?' in T[0]: p.append('line 1 is a claim said over the first picture, never a question')

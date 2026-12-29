@@ -182,7 +182,7 @@ def test_the_story_armaan_approved_passes(): assert script_problems(story(), BDA
     (lambda: story(drop=('hug',)), ['words', 'too short']),
     (lambda: story({'today': "That's why every single golf ball that anybody has bought in any shop for a hundred years is covered in *dimples*."}), ['words', 'too long']),
     (lambda: story({'dog': 'He wants to know if a dog chewed on that ball.', 'cheat': 'The champion screams that the boy must be cheating.'}), ['speak', '"']),
-    (lambda: story({'dog': 'He wants to know if a dog chewed on that ball.'}), ['first 3 lines']),
+    (lambda: story({'dog': 'He wants to know if a dog chewed on that ball.', 'twice': 'The boy nods.', 'swing': '"Watch," he says, and that ugly little ball flies right *past* the other one and keeps *going*.'}), ['first 3 lines']),
     (lambda: story(payoff='today', drop=('hammer',)), ['punchline']),
     (lambda: story({'hook': 'This boy with the ugliest ball you have ever seen is about to embarrass the very best golfer in the entire country.'}), ['line 1', '20 at most']),
 ])
@@ -190,8 +190,39 @@ def test_what_a_story_must_hold(make, words): p = script_problems(make(), BDATA)
 
 
 def test_people_may_speak_in_short_sentences_but_the_teller_may_not():
-    assert not said(script_problems(story({'cheat': '"No! No! That is *impossible!"* screams the champion.'}), BDATA), 'cheat')
+    assert not said(script_problems(story({'cheat': '"No! No! That is *my* cup!" screams the champion.'}), BDATA), 'cheat')
     assert said(script_problems(story({'today': 'His hands shake. His heart pounds.'}), BDATA), 'in a row')
+
+
+def cast(change=None, **people): c = copy.deepcopy(BALL['cast']); c['champion'].update(change or {}); return {**c, **people}
+
+
+@pytest.mark.parametrize('make, words', [
+    (lambda: story(cast=None), ['cast', 'hero']),
+    (lambda: story(cast={'hero': BALL['cast']['hero']}), ['cast', 'somebody', 'against']),
+    (lambda: story(cast=cast(hero={})), ['hero', 'wants']),
+    (lambda: story(cast=cast({'flaw': 'vain'})), ['champion', 'flaw', '3 words']),
+    (lambda: story(cast=cast({'habit': None})), ['champion', 'habit']),
+    (lambda: story(cast=cast({'keeps': ''})), ['champion', 'keeps']),
+    (lambda: story(cast=cast({'seen': ['champ', 'mad']})), ['champion', 'seen', '3 shots']),
+    (lambda: story(cast=cast({'seen': ['champ', 'rage', 'nowhere']})), ['champion', 'nowhere']),
+    (lambda: story(cast=cast(baker=BALL['cast']['champion'])), ['baker', 'never']),
+])
+def test_people_are_somebody_before_they_speak(make, words):
+    """Armaan, 29 December 2026: more personality in the people. The same main character every time; whoever is against them wants something, has a flaw, a habit and a thing of their own"""
+    p = script_problems(make(), BDATA); assert said(p, *words), p
+
+
+def says(**who): p = story(); p['vo']['lines'] = [{**{k: v for k, v in l.items() if k != 'says' or l['id'] not in who}, **({'says': who[l['id']]} if who.get(l['id']) else {})} for l in p['vo']['lines']]; return script_problems(p, BDATA)
+
+
+def test_the_plan_says_who_speaks_and_the_main_character_does_too():
+    assert said(says(dog=None), 'dog', 'says'); assert said(says(dog='uncle'), 'dog', 'uncle', 'cast'); assert said(says(twice='champion'), 'hero', 'speaks'); assert said(says(dog='hero', cheat='hero'), 'champion', 'speaks')
+    assert said(says(swing='hero'), 'swing', 'nobody speaks')
+
+
+@pytest.mark.parametrize('line', ['"That\'s *impossible!"* screams the champion.', '"Impossible! You are cheating!" screams the champion.', '"No way!" screams the champion.', '"I don\'t believe it!" screams the champion.', '"This can\'t be!" screams the champion.'])
+def test_nobody_says_what_anybody_would_say(line): assert said(script_problems(story({'cheat': line}), BDATA), 'cheat', 'anybody'), line
 
 
 def test_the_limits_of_the_other_reels_have_not_moved(): p = script_problems(story(shape='build-up'), BDATA); assert said(p, 'line 1', '13 at most') and script_rules.WORDS == (102, 116) and script_rules.LINES == (9, 15)

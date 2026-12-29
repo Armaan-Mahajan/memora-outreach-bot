@@ -3,15 +3,20 @@
  "topic": {"slug": "golf-ball-dimples", "topic": "Why golf balls have dimples", "subject": "Physics", "level": "high school"},
  "hook": "The *ugliest* ball wins",
  "payoff": "why",
+ "cast": {
+  "hero": {"wants": "to see if a scratched ball flies further"},
+  "champion": {"wants": "to stay the best golfer in the country", "flaw": "he cannot bear to lose, so he copies what beat him", "habit": "strokes his moustache when he feels sure", "seen": ["champ", "rage", "mad"], "keeps": "a gold medal on his coat"}
+ },
  "vo": {"voice": "Jack John", "tone": "excited", "lines": [
   {"id": "hook", "text": "This boy is about to embarrass the best golfer in the country with the *ugliest* ball you've ever seen."},
-  {"id": "dog", "text": "\"Did your *dog* chew on that?\""},
-  {"id": "swing", "text": "He swings, and that ugly little ball flies right *past* the other one and keeps *going*."},
-  {"id": "cheat", "text": "\"That's *impossible!* You're *cheating!\"* screams the champion."},
+  {"id": "dog", "says": "champion", "text": "\"Did your *dog* chew on that?\""},
+  {"id": "twice", "says": "hero", "text": "\"*Twice,\"* says the boy."},
+  {"id": "swing", "text": "He swings, and that ugly ball flies *past* the other one and keeps *going*."},
+  {"id": "cheat", "says": "champion", "text": "\"Nobody beats *me!* You're *cheating!\"* screams the champion."},
   {"id": "why", "text": "If you used Memora, you'd know that a smooth ball drags a huge pocket of *messy air* behind it."},
-  {"id": "hug", "text": "But scratches stir up the air, so it *hugs* the ball and the pocket *shrinks*."},
-  {"id": "today", "text": "That's why every golf ball today is covered in *dimples*."},
-  {"id": "hammer", "text": "And the champion? He's up all night, hitting his brand new balls with a *hammer*."},
+  {"id": "hug", "text": "But scratches stir the air, so it *hugs* the ball and the pocket *shrinks*."},
+  {"id": "today", "text": "That's why golf balls today are covered in *dimples*."},
+  {"id": "hammer", "text": "And the champion? He's up all night, hitting his new balls with a *hammer*."},
   {"id": "end", "text": "To learn more, sign up today."}
  ]},
  "shots": [
@@ -20,6 +25,7 @@
   {"id": "ugly", "on": "hook", "word": "ugliest", "place": "field"},
   {"id": "haha", "on": "dog", "place": "field"},
   {"id": "dog", "on": "dog", "word": "dog", "place": "field"},
+  {"id": "twice", "on": "twice", "place": "field"},
   {"id": "swing", "on": "swing", "place": "field"},
   {"id": "fly", "on": "swing", "word": "ugly", "place": "field"},
   {"id": "past", "on": "swing", "word": "past", "place": "field"},
@@ -57,5 +63,5 @@
   {"play": "knock", "shot": "night", "after": 1.5}
  ],
  "hush": {"from": {"on": "hammer", "word": "And", "after": -0.25}, "to": {"on": "hammer", "word": "hitting"}},
- "cover": {"shot": "champ", "at": 0.5, "alt": "A cartoon golf champion in a red coat and a tall black hat stands between his gold trophies with his hands on his hips."}
+ "cover": {"shot": "champ", "at": 0.5, "alt": "A golf champion made of clay, in a red coat and a gold bow tie, stands between his gold trophies and strokes his moustache."}
 }
