@@ -86,6 +86,11 @@ def test_queue_sql_carries_related_and_topic_slug(files):
     assert p.stdout.rstrip().endswith(', NULL);') and ", 'r1', NULL, " in p.stdout
 
 
+def test_live_sql_marks_a_short_that_went_up_public():
+    assert run('live-sql', 'abcdefghijk').stdout.strip() == "select public.youtube_queue_mark('abcdefghijk', 'public', 'went up public');"
+    assert run('live-sql', "x'y").returncode == 2
+
+
 def test_queue_sql_refuses_bad_ids(files):
     tmp, yt, mp4 = files
     v = tmp / 'video.json'

@@ -1,9 +1,9 @@
 -- Applied by Armaan (December 2026) in the SQL editor of the memora-outreach project (dtyiuknezuzqohdxicbg).
 -- Tested locally against reels/supabase/tests/stubs.sql (reels/supabase/tests/test_youtube_publish_sql.py).
 --
--- Publishing approved Shorts (docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md). Both bots upload each
--- approved Short as PRIVATE and put it on a waiting list; /publish-shorts on Armaan's Mac waits for Studio's checks, sets
--- the related video and makes it public.
+-- Publishing approved Shorts (docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md). The bot uploads each
+-- approved Short as PUBLIC (since 2026-12-29; until then as private) and keeps it on a list. /publish-shorts on Armaan's
+-- Mac adds the related video and the thumbnail, and publishes a Short that YouTube itself held back as private.
 --
 -- Built like public.youtube_weekly_stats() and memora-improvement-bot's youtube_uploads(): SECURITY DEFINER, empty
 -- search_path, the existing Vault-backed private.yt_access_token() / private.yt_get(), executable by service_role only.
@@ -12,7 +12,7 @@
 --
 --   public.youtube_publish_queue                        the waiting list
 --   public.youtube_start_upload(meta, bytes, bot, run_date, post_no)
---                                                       starts a resumable upload (always private, the audience fixed
+--                                                       starts a resumable upload (always public, the audience fixed
 --                                                       here, never taken from the caller); returns the upload URL.
 --                                                       Refuses a post already on the list, so a re-run can't upload twice.
 --   public.youtube_queue_add(...)                       puts an uploaded Short on the list (idempotent on video id)
@@ -100,13 +100,13 @@ begin
     raise exception 'youtube_start_upload: already uploaded: % (% post % of %)', v_existing, bot, post_no, run_date;
   end if;
 
-  -- the audience and privacy are fixed here (Armaan, 2026-12-19): private until /publish-shorts, not made for kids,
+  -- the audience and privacy are fixed here (Armaan, 2026-12-19): public at once since 2026-12-29, not made for kids,
   -- no age restriction (no contentRating); and the runbooks' standing AI label, "altered or synthetic content" = yes
   -- (the voice is AI)
   v_body := jsonb_build_object(
     'snippet', jsonb_build_object('title', v_title, 'description', v_desc, 'tags', to_jsonb(v_tags),
                                   'categoryId', '27', 'defaultLanguage', 'en', 'defaultAudioLanguage', 'en'),
-    'status', jsonb_build_object('privacyStatus', 'private', 'selfDeclaredMadeForKids', false,
+    'status', jsonb_build_object('privacyStatus', 'public', 'selfDeclaredMadeForKids', false,
                                  'containsSyntheticMedia', true));
 
   r := extensions.http((
@@ -172,7 +172,7 @@ begin
   update public.youtube_publish_queue q
      set status = youtube_queue_mark.status,
          note = youtube_queue_mark.note,
-         published_at = case when youtube_queue_mark.status = 'public' then now() else q.published_at end
+         published_at = case when youtube_queue_mark.status = 'public' then coalesce(q.published_at, now()) else q.published_at end
    where q.video_id = youtube_queue_mark.video_id
   returning * into v_row;
   if not found then

@@ -65,6 +65,14 @@ def test_what_the_channel_is_not_verified_for_is_skipped_for_the_day():
     assert 'not verified' in section(text(), 'Report')
 
 
+def test_shorts_go_up_public_and_only_held_ones_wait():
+    """Armaan, 29 December 2026: no Short is private first and public later, unless YouTube itself holds it back"""
+    up = re.sub(r'\s+', ' ', section(runbook(), 'Upload to YouTube')); pos = [up.index(x) for x in ('$U start-sql', '$U put', '$U queue-sql', '$U state-sql', '$U live-sql')]; assert pos == sorted(pos)
+    assert 'as public Shorts' in section(runbook(), 'Hard limits') and 'uploaded as private' not in runbook() and re.search(r'`private`: YouTube held it back.*?leave it on the waiting list', up)
+    lst = section(text(), 'Read the list'); assert "status = 'waiting'" in lst and "note = 'went up public'" in lst and 'posted_before' in lst
+    s = each_short(); assert 'posted_before' in s and 'skip step 6' in s and '- Make a public Short private' in section(text(), 'Never')
+
+
 def test_studio_on_another_channel_stops_the_run():
     s = re.sub(r'\s+', ' ', section(text(), 'Stop rules'))
     assert 'on **another channel**' in s and 'Switch Studio in this app\'s browser to the Memora channel the bot uploads to' in s
@@ -97,7 +105,7 @@ def test_skill_leaves_instagram_comments_alone():
 
 def test_reels_go_out_without_a_voice_first_and_people_last():
     """Armaan, 29 December 2026: soundless, then learning, then story, on Instagram and on YouTube"""
-    for title in ('Upload to YouTube, private', 'Post to Instagram'):
+    for title in ('Upload to YouTube', 'Post to Instagram'):
         s = re.sub(r'\s+', ' ', section(runbook(), title)); assert 'post_order' in s and 'order of their numbers' not in s, title
     s = re.sub(r'\s+', ' ', section(runbook(), 'Post to Instagram')); pos = [s.index(x) for x in ('without a voice first', 'then the app reel', 'the people reels last')]; assert pos == sorted(pos)
 

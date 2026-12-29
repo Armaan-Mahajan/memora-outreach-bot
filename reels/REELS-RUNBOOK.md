@@ -27,7 +27,7 @@ A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India; n is 1 to 5
 assignment says) with `-cover.jpg` (the cover on Instagram; on YouTube, `/publish-shorts` picks a frame of the video).
 
 Everything goes to Armaan in this session's chat. **Nothing is posted anywhere before his verdict.** Later in the same session he
-says what is approved; then you write the texts, record the verdict, upload the approved reels to YouTube as private Shorts, and
+says what is approved; then you write the texts, record the verdict, upload the approved reels to YouTube as public Shorts, and
 post to Instagram (see "After review"). Instagram takes at most 12 posts a day, and the database drops anything over that; a full day
 here is 5.
 
@@ -289,9 +289,11 @@ it again.
 (If the session was restored after being idle and `~/reels-run` is gone: redo stage 1's lookup, get the date from your report in this
 chat, and write the files again. Without the MP4 a reel can't go up from here: say so.)
 
-### Upload to YouTube, private
-For each approved reel, once its `yt-<n>.json` passes, upload it and put it on the waiting list; Armaan's `/publish-shorts` (on his Mac)
-makes it public, in the order you put them there. So take them in the assignment's `post_order` (see "Post to Instagram"). `D` is the date in the file names, `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` (quote it: it has a space),
+### Upload to YouTube
+Each approved reel goes up as a **public** Short, once its `yt-<n>.json` passes (Armaan, 29 December 2026: never private first and
+public later). It is live as soon as YouTube has processed it, so everything has to be right before you start. Take them in the
+assignment's `post_order` (see "Post to Instagram"). Armaan's `/publish-shorts` (on his Mac) adds the related video and the thumbnail later.
+`D` is the date in the file names, `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` (quote it: it has a space),
 and `U` is `python3 ~/ob/reels/plan/yt_upload.py`:
 1. If `$H/video-<n>.json` already exists, this reel is uploaded: go to step 5.
 2. `$U start-sql $H/yt-<n>.json "<mp4>" --bot outreach --date $D --post <n>`, run the printed SQL with `execute_sql` exactly as printed, and
@@ -301,9 +303,16 @@ and `U` is `python3 ~/ob/reels/plan/yt_upload.py`:
 4. `$U put $H/url-<n> "<mp4>" --out $H/video-<n>.json`. Exit 3 (the link expired): back to step 2. Exit 5 (the connection kept
    dropping): run the same `put` once more; it picks up where it stopped. If that fails too, stop and say so. Exit 4: YouTube refused the
    file; stop and give its message. Exit 6: this environment doesn't allow `www.googleapis.com`; stop uploading and tell Armaan to add
-   it to the allowed hosts. If `video-<n>.json` says `"privacy"` is anything but `"private"`, stop and tell Armaan.
+   it to the allowed hosts.
 5. `$U queue-sql $H/video-<n>.json $H/yt-<n>.json --bot outreach --date $D --post <n> --slug <slug>` and run the printed SQL with
    `execute_sql` exactly as printed.
+6. When all of them are up, look at what YouTube made of them: `sleep 120`, then `$U state-sql <id> <id> …` and run it; again every
+   2 minutes, at most 5 times, until each `processing_status` is `succeeded`. For each Short:
+   - `privacy` is `public`: `$U live-sql <id>` and run it. It's out.
+   - `privacy` is `private`: YouTube held it back. That isn't an error, and you can't change it: leave it on the waiting list, and
+     say that `/publish-shorts` will publish it.
+   - `rejection_reason` or `failure_reason` holds something: don't mark it; give Armaan YouTube's word for it.
+   - Still processing after 5 looks: leave it on the list and say so.
 
 Never start a second upload for a reel: a `put` that exited 0 is done, even if a later step failed. The upload sets the audience itself:
 not made for kids, no age restriction, "altered or synthetic content" = yes.
@@ -341,7 +350,7 @@ Learn it, then actually remember it: the-memora.com
 hyperboloid, curved surface, math, memora
 ```
 (41/500 as YouTube counts)
-*Uploaded as private: `AbCdEfGhIjK`. Run `/publish-shorts` on your Mac to publish it.*
+*Public: https://youtube.com/shorts/AbCdEfGhIjK* (or, if YouTube held it back: *Private: run `/publish-shorts` on your Mac to publish it.*)
 ````
 Anything else you want to say goes outside the blocks. If the reels went out by branch (stage 7, step 2), also commit the texts as `<date>/captions.md` on that branch and push it.
 
@@ -398,8 +407,8 @@ was left over* where it's true). A failed reel can be posted by hand with "AI in
   no DDL, no DELETE, nothing on any other table or project. Never apply the files under `reels/supabase/`: Armaan runs those himself.
 - **Secrets.** Never read the Vault, never write a secret to disk, never print the environment, the publishable key, an upload link or a
   file of signed links.
-- **Posting.** Nothing except: approved Shorts uploaded as private, and approved reels on Instagram. Never a
-  public or unlisted YouTube video, never one post twice, nothing Armaan didn't approve in this chat, nothing the database dropped.
+- **Posting.** Nothing except: approved reels as public Shorts on YouTube, and approved reels on Instagram. Never an
+  unlisted YouTube video, never one post twice, nothing Armaan didn't approve in this chat, nothing the database dropped.
 - **Subagents.** One fresh Sonnet subagent per reel for its facts. Never one subagent for two reels.
 - **Shell.** The commands in this file, plus `cd`, `cp`, `ls`, `mkdir`, `cat`, `head`, `tail`, `sleep`, `rm` in your own
   folder. No curl, no wget, no package installs, none of the pipeline's inner scripts by hand. Write files with the file tools.

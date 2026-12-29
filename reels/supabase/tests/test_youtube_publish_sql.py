@@ -134,7 +134,7 @@ def test_start_upload_sends_fixed_fields_and_returns_location(db):
     assert req.header('X-Upload-Content-Length') == '17638750' and req.header('X-Upload-Content-Type') == 'video/mp4'
     body = json.loads(req.content)
     # containsSyntheticMedia: the runbooks' standing rule, 'altered or synthetic content' = yes (AI voice)
-    assert body['status'] == {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False,
+    assert body['status'] == {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False,
                               'containsSyntheticMedia': True}
     assert 'contentDetails' not in body
     assert body['snippet'] == {'title': "It's 8 km/s #shorts", 'description': 'Line one\nLine two \U0001F642',
@@ -260,6 +260,30 @@ def test_queue_mark_sets_status_and_time(db):
     assert row['status'] == 'public' and row['note'] == "'done" and row['published_at']
     row = db.json(f"select public.youtube_queue_mark('{VID}', 'stuck', 'checks flagged')")
     assert row['status'] == 'stuck'
+
+
+def test_marking_a_public_short_again_keeps_the_time_it_went_out(db):
+    """/publish-shorts finishes Shorts that are public already: that isn't a second publishing"""
+    db.run(f"select public.youtube_queue_add('{VID}', 'outreach', '2026-12-20', 1, 's', null, 'T', null)")
+    first = db.json(f"select public.youtube_queue_mark('{VID}', 'public', 'went up public')")
+    again = db.json(f"select public.youtube_queue_mark('{VID}', 'public', 'The one before')")
+    assert again['published_at'] == first['published_at'] and again['note'] == 'The one before'
+
+
+def test_the_change_armaan_runs_turns_the_applied_version_into_this_one(db):
+    """2026-12-shorts-public.sql edits the two functions in place: run on the version before it, it must give exactly this file's"""
+    dump = ("select json_agg(pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '') order by p.proname) from pg_proc p "
+            "where p.proname in ('youtube_start_upload', 'youtube_queue_mark')")
+    now = db.json(dump); change = open(os.path.join(HERE, '..', '2026-12-shorts-public.sql'), encoding='utf-8').read()
+    db.run(change); assert db.json(dump) == now, 'running it twice is harmless'
+    back = [("'privacyStatus', 'public'", "'privacyStatus', 'private'"), ('public at once since 2026-12-29', 'private until /publish-shorts'),
+            ("then coalesce(q.published_at, now()) else", 'then now() else')]
+    for f in now:
+        d = f[:f.rindex('$function$') + len('$function$')]
+        for a, b in back: d = d.replace(a, b)
+        db.run(d)
+    assert db.json(dump) != now
+    db.run(change); assert db.json(dump) == now
 
 
 def test_queue_mark_rejects_unknown_status_and_unknown_video(db):

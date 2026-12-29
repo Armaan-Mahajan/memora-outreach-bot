@@ -1,13 +1,14 @@
 ---
 name: publish-shorts
-description: Publish the Memora Shorts waiting on the YouTube list - run by Armaan on his Mac, in a local session with the built-in browser. Waits for Studio's checks, checks the audience, links the Short posted before it as the related video, picks a frame as the thumbnail and makes each Short public.
+description: Finish the Memora Shorts the bot uploaded to YouTube - run by Armaan on his Mac, in a local session with the built-in browser. Looks at Studio's checks and the audience, links the Short posted before it as the related video, picks a frame as the thumbnail, and publishes any Short YouTube held back as private.
 ---
 
 # /publish-shorts
 
-The daily bot uploads each approved Short to YouTube as **private** and puts it on a waiting list
-(`public.youtube_publish_queue` in the memora-outreach Supabase project, `dtyiuknezuzqohdxicbg`). This skill takes each
-waiting Short the rest of the way in YouTube Studio: checks done and clean, audience right, related video and thumbnail set, public.
+The daily bot uploads each approved Short to YouTube as **public** (Armaan, 29 December 2026: never private first and public later)
+and keeps it on a list (`public.youtube_publish_queue` in the memora-outreach Supabase project, `dtyiuknezuzqohdxicbg`). This skill
+finishes each one in YouTube Studio: checks clean, audience right, related video and thumbnail set. A Short that is still private
+(YouTube held it back, or it was uploaded before the change) is also made public here.
 Design: `docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md`.
 
 Studio changes its layout often, so nothing here says where to click. Each step is a **goal** and a **read-back**: get the
@@ -23,11 +24,13 @@ until the read-back says so.
 
 ## Read the list
 ```sql
-select video_id, bot, run_date, post_no, title, queued_at
-from public.youtube_publish_queue where status = 'waiting' order by queued_at, post_no;
+select video_id, run_date, post_no, title, status, queued_at, posted_before from (
+  select q.*, lag(q.video_id || ' ' || q.title) over (order by q.queued_at, q.post_no) as posted_before
+  from public.youtube_publish_queue q where q.status <> 'stuck') l
+where status = 'waiting' or note = 'went up public' order by queued_at, post_no;
 ```
-Nothing waiting: say so and go to **Instagram leftovers** below. Otherwise take them **oldest first**, one at a time, to the end of the steps below before
-the next (so a later Short can link to the one published just before it). Then get YouTube's own view of all of them:
+`waiting` is still private; `went up public` is out and only needs finishing. Nothing on the list: say so and go to
+**Instagram leftovers** below. Otherwise take them **oldest first**, one at a time, to the end of the steps below before the next (so a later Short can link to the one published just before it). Then get YouTube's own view of all of them:
 `select public.youtube_video_state(array['<id>', …]);`
 
 ## For each Short
@@ -36,20 +39,21 @@ the next (so a later Short can link to the one published just before it). Then g
 2. **YouTube's checks are done and clean.**
    - In Studio: the checks (copyright; ad suitability, if shown) have finished and report no issues.
    - In `youtube_video_state` for this id: `upload_status` is `processed`, `processing_status` is `succeeded`,
-     `rejection_reason` is null, `licensed` is false, and `privacy` is `private`.
+     `rejection_reason` is null, `licensed` is false, and `privacy` is `private` (or `public`, for one that is out already).
    - Still processing or still checking: look again every minute for up to about 5 minutes, then leave it `waiting` (don't
      mark it) and go to the next Short. It goes out on a later run.
-   - Any issue (a claim, a restriction, a rejection, a failed upload): leave it private, mark it `stuck` with Studio's words,
+   - Any issue (a claim, a restriction, a rejection, a failed upload): leave its visibility as it is, mark it `stuck` with Studio's words,
      and go to the next Short.
-   - Already public (someone published it by hand): change nothing on it; mark it `public` with the note "already public".
+   - Already public: that's how the bot uploads them. Do the other steps and skip step 6.
 3. **The audience is right:** "No, it's not made for kids", and **no age restriction** (viewers under 18 can watch). If Studio
    shows anything else, set it, save, and read it back.
 4. **The related video is set.** It is always the Short posted just before this one:
    - the Short you made public just before this one in this run;
-   - for the first of the run, the channel's newest public Short: `select public.youtube_latest_public_short('<this id>');`.
+   - for a Short that is out already, its `posted_before` in the list (video id and title);
+   - for the first of the run that is still private, the channel's newest public Short: `select public.youtube_latest_public_short('<this id>');`.
      If that returns null, there is no Short posted before this one: skip this step.
    Know its title before you start, pick exactly that video in Studio, save, and read back that the related video shown has that
-   title. If there is one but you can't tell which video Studio is offering, leave this Short private, mark it `stuck`
+   title. If there is one but you can't tell which video Studio is offering, leave its visibility as it is, mark it `stuck`
    ("related video: …"), and stop the run.
 5. **The thumbnail is a frame of the video.** Look at the frames Studio offers for this Short (a frame picker or its suggested
    frames; a screenshot is fine here) and choose the best one:
@@ -91,6 +95,7 @@ Do nothing more, mark nothing further, and report, when:
 - the related video can't be identified with certainty (step 4).
 
 ## Never
+- Make a public Short private or unlisted, not even for a moment.
 - Change a Short's title, description, tags or anything this file doesn't name; delete or unlist anything.
 - Make a Short public before steps 1-4 have read back clean.
 - Run SQL other than the statements above and what that `ig_post.py` command prints; print the environment or any secret.
@@ -101,7 +106,7 @@ Read pages with `get_page_text` / `read_page`; take a screenshot only to underst
 pop-ups that are in the way. Before asking Armaan to do anything in the browser, check it's showing (`tabs_context`).
 
 ## Report
-One line per Short: **published** (title, link `https://youtube.com/shorts/<id>`, related video's title or "none", and the
+One line per Short: **finished** or **published** (title, link `https://youtube.com/shorts/<id>`, related video's title or "none", and the
 thumbnail: what the frame shows, or that Studio gave no choice), **waiting** (what
 it's waiting for), or **stuck** (Studio's words). Then the total. If a step was skipped because the
 channel is not verified, say which one, and what Studio says Armaan has to do to unlock it.
