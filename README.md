@@ -43,4 +43,4 @@ Until 28 December 2026 the run also made two single images a day and a carousel 
 
 ## status
 
-Under active, one-feature-at-a-time construction. Posts go to Instagram only after I approve them in the run's chat, at most 12 a day (`reels/supabase/instagram_publish.sql`).
+Under active, one-feature-at-a-time construction. Reels go out only after I approve them in the run's chat: one every 5 hours, on Instagram and YouTube (`reels/supabase/going_out.sql`).

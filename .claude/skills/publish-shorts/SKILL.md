@@ -5,8 +5,8 @@ description: Finish the Memora Shorts the bot uploaded to YouTube - run by Armaa
 
 # /publish-shorts
 
-The daily bot uploads each approved Short to YouTube as **public** (Armaan, 29 December 2026: never private first and public later)
-and keeps it on a list (`public.youtube_publish_queue` in the memora-outreach Supabase project, `dtyiuknezuzqohdxicbg`). This skill
+Approved Shorts go up on YouTube one every 5 hours, already **public** (Armaan, 29 December 2026: never private first and public later),
+and are kept on a list (`public.youtube_publish_queue` in the memora-outreach Supabase project, `dtyiuknezuzqohdxicbg`). This skill
 finishes each one in YouTube Studio: checks clean, audience right, related video and thumbnail set. A Short that is still private
 (YouTube held it back, or it was uploaded before the change) is also made public here.
 Design: `docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md`.
@@ -75,7 +75,7 @@ Notes go in dollar quotes (`$n$…$n$`), so apostrophes in Studio's words are sa
 When every Short on the list has been handled (or left waiting), go to **Instagram leftovers**.
 
 ## Instagram leftovers
-This skill posts nothing to Instagram: the bot posts new reels at approval, and older Shorts are not posted there (Armaan,
+This skill posts nothing to Instagram: the database posts approved reels when they are due, and older Shorts are not posted there (Armaan,
 28 December 2026). `G` is `python3 reels/plan/ig_post.py` (in this repo). Run the SQL it prints with `execute_sql` exactly as
 printed.
 

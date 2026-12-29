@@ -270,22 +270,6 @@ def test_marking_a_public_short_again_keeps_the_time_it_went_out(db):
     assert again['published_at'] == first['published_at'] and again['note'] == 'The one before'
 
 
-def test_the_change_armaan_runs_turns_the_applied_version_into_this_one(db):
-    """2026-12-shorts-public.sql edits the two functions in place: run on the version before it, it must give exactly this file's"""
-    dump = ("select json_agg(pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '') order by p.proname) from pg_proc p "
-            "where p.proname in ('youtube_start_upload', 'youtube_queue_mark')")
-    now = db.json(dump); change = open(os.path.join(HERE, '..', '2026-12-shorts-public.sql'), encoding='utf-8').read()
-    db.run(change); assert db.json(dump) == now, 'running it twice is harmless'
-    back = [("'privacyStatus', 'public'", "'privacyStatus', 'private'"), ('public at once since 2026-12-29', 'private until /publish-shorts'),
-            ("then coalesce(q.published_at, now()) else", 'then now() else')]
-    for f in now:
-        d = f[:f.rindex('$function$') + len('$function$')]
-        for a, b in back: d = d.replace(a, b)
-        db.run(d)
-    assert db.json(dump) != now
-    db.run(change); assert db.json(dump) == now
-
-
 def test_queue_mark_rejects_unknown_status_and_unknown_video(db):
     db.run(f"select public.youtube_queue_add('{VID}', 'outreach', '2026-12-20', 1, 's', null, 'T', null)")
     assert 'status' in db.err(f"select public.youtube_queue_mark('{VID}', 'live', null)")

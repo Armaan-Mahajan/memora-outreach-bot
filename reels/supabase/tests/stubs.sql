@@ -63,6 +63,13 @@ create schema vault;
 create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
 insert into vault.decrypted_secrets values ('ig_access_token', 'TOKEN-IG');
 
+-- pg_cron, as much as going_out.sql uses: a job of the same name is replaced
+create schema cron;
+create table cron.job (jobname text primary key, schedule text, command text);
+create table cron.job_run_details (end_time timestamptz);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as $$
+  insert into cron.job values (n, s, c) on conflict (jobname) do update set schedule = s, command = c returning 1::bigint $$;
+
 create schema storage;
 create table storage.buckets (id text primary key, public boolean not null default false, file_size_limit bigint,
                               allowed_mime_types text[]);

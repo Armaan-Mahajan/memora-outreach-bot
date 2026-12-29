@@ -67,8 +67,7 @@ def test_what_the_channel_is_not_verified_for_is_skipped_for_the_day():
 
 def test_shorts_go_up_public_and_only_held_ones_wait():
     """Armaan, 29 December 2026: no Short is private first and public later, unless YouTube itself holds it back"""
-    up = re.sub(r'\s+', ' ', section(runbook(), 'Upload to YouTube')); pos = [up.index(x) for x in ('$U start-sql', '$U put', '$U queue-sql', '$U state-sql', '$U live-sql')]; assert pos == sorted(pos)
-    assert 'as public Shorts' in section(runbook(), 'Hard limits') and 'uploaded as private' not in runbook() and re.search(r'`private`: YouTube held it back.*?leave it on the waiting list', up)
+    assert 'as private' not in section(runbook(), 'Hard limits') and 'uploaded as private' not in runbook()
     lst = section(text(), 'Read the list'); assert "status = 'waiting'" in lst and "note = 'went up public'" in lst and 'posted_before' in lst
     s = each_short(); assert 'posted_before' in s and 'skip step 6' in s and '- Make a public Short private' in section(text(), 'Never')
 
@@ -103,36 +102,30 @@ def test_skill_leaves_instagram_comments_alone():
     assert 'Instagram leftovers' in section(s, 'Read the list') and 'leftovers-sql' in section(s, 'Instagram leftovers')
 
 
-def test_reels_go_out_without_a_voice_first_and_people_last():
-    """Armaan, 29 December 2026: soundless, then learning, then story, on Instagram and on YouTube"""
-    for title in ('Upload to YouTube', 'Post to Instagram'):
-        s = re.sub(r'\s+', ' ', section(runbook(), title)); assert 'post_order' in s and 'order of their numbers' not in s, title
-    s = re.sub(r'\s+', ' ', section(runbook(), 'Post to Instagram')); pos = [s.index(x) for x in ('without a voice first', 'then the app reel', 'the people reels last')]; assert pos == sorted(pos)
+OUT = 'Put them on the list'
+def flat(title): return re.sub(r'\s+', ' ', section(runbook(), title))
 
 
-def part(title, until):
-    """one kind of post in the runbook's "Post to Instagram", from its heading to the next"""
-    s = section(open(RUNBOOK, encoding='utf-8').read(), 'Post to Instagram')
-    return s[s.index(title):s.index(until)] if until else s[s.index(title):]
+def test_reels_go_out_one_every_five_hours_people_first():
+    """Armaan, 29 December 2026: one each on both, every 5 hours, story, then current, then voiceless; the database sends them"""
+    s = flat(OUT); pos = [s.index(x) for x in ('the people reels first', 'then the app reel', 'the reels without a voice last')]; assert pos == sorted(pos)
+    assert 'every 5 hours' in s and 'post_order' in s and 'the same time' in s and 'already public' in s
 
 
-def test_runbook_posts_to_instagram_after_the_verdict():
-    doc = open(RUNBOOK, encoding='utf-8').read()
-    assert doc.index('reel_sql.py verdict') < doc.index('### Post to Instagram') < doc.index('## Hard limits')
-    s = section(doc, 'Post to Instagram')
-    assert s.index('get_publishable_keys') < s.index('$G reserve-sql') and all(x in s for x in ('$G status-sql S', '$G delete S', '$G publish-sql S', '$G fail-sql S', '$G leftovers-sql'))
-    reels = part('**The steps for each reel**', '**Last:**'); order = ['$G reserve-sql --bot outreach', '$G put S', '$G start-sql S', 'wait', 'delete', 'publish']
-    pos = [reels.index(x) for x in order]; assert pos == sorted(pos), dict(zip(order, pos))
-    assert '-cover.jpg' in reels and '$H/ig-<n>.txt' in reels
-    assert 'Posted to Instagram' in s and 'Instagram failed' in s and 'check the profile' in s
-    assert 'comments still on' not in s.lower() and 'comments stay on' in s.lower()
-    assert re.search(r'delete S[^\n]*\*\*always\*\*', s, re.I)
+def test_runbook_puts_reels_on_the_list_after_the_verdict():
+    doc = runbook(); assert doc.index('reel_sql.py verdict') < doc.index('### ' + OUT) < doc.index('## Hard limits')
+    s = section(doc, OUT); steps = ['$Q add-sql', '$G put S', '$Q files-sql S', '$Q go-sql']; pos = [s.index(x) for x in steps]; assert pos == sorted(pos)
+    assert s.index('get_publishable_keys') < pos[0] and '--days 7' in s and '-cover.jpg' in s and '$H/ig-<n>.txt' in s and '$H/yt-<n>.json' in s and 'goes_out' in s
+    for gone in ('reserve-sql', 'start-sql', 'publish-sql', 'yt_upload.py'): assert gone not in s, gone
 
 
-def test_runbook_hard_limits_allow_instagram_posting():
-    s = section(open(RUNBOOK, encoding='utf-8').read(), 'Hard limits')
-    assert 'ig_post.py' in s and 'get_publishable_keys' in s
-    assert re.search(r'approved reels on Instagram', s)
+def test_what_went_out_is_said_and_its_files_are_deleted_the_next_day():
+    s = flat(OUT); assert '$Q list-sql' in s and '$Q clean-sql' in s and '$G delete S' in s and '$G leftovers-sql' in s and '$Q drop-sql' in s
+    assert 'list-sql' in flat('7. Deliver'), 'the morning message says how the last ones went'
+
+
+def test_runbook_hard_limits_allow_only_the_list():
+    s = flat('Hard limits'); assert 'reel_queue.py' in s and 'ig_post.py' in s and 'get_publishable_keys' in s and 'approved reels' in s
 
 
 # ── One run ──────────────────
@@ -148,10 +141,6 @@ def test_the_runs_stages_come_in_order():
     assert re.search(r'one call per reel', doc[pos[2]:pos[3]], re.I) and 'github_preview_token' not in doc and re.search(r'"reels [^"\n]*"', doc), 'an example reply'
 
 
-def test_a_post_over_the_limit_is_dropped_and_said():
-    s = section(runbook(), 'Post to Instagram'); assert re.search(r"Dropped: over today's\s+limit of 12", s) and '`dropped`' in s
-
-
 def test_image_runbook_has_no_dashboard():
     doc = open(IMAGES, encoding='utf-8').read()
     assert 'npm run dev' not in doc and 'Pending** tab' not in doc and 'localhost:3000' not in doc
@@ -164,22 +153,8 @@ def test_image_runbook_has_no_dashboard():
 
 
 def test_runbook_hard_limits_name_the_only_sql():
-    s = section(runbook(), 'Hard limits'); assert all(x in s for x in ('reel_sql.py', 'yt_upload.py', 'ig_post.py', 'Sonnet')) and 'publish.py' not in s and 'read-only to you' not in s
+    s = section(runbook(), 'Hard limits'); assert all(x in s for x in ('reel_sql.py', 'reel_queue.py', 'ig_post.py', 'Sonnet')) and 'publish.py' not in s and 'read-only to you' not in s
 
-
-def assert_safe_after_errors(s, times=1):
-    """A publish that errors may have gone live: check, then run publish-sql once more (it records a live post instead of
-    posting again). Staged files go before fail-sql, which closes the reservation the delete needs."""
-    flat = re.sub(r'\s+', ' ', s)
-    assert "don't try again: it may be live" not in flat and "don't retry (it may be live)" not in flat
-    assert flat.count('`PUBLISHED` or `FINISHED`: run `$G publish-sql S` once more') == times
-    assert not re.search(r'`fail-sql`[^.:]{0,40}(, then|,) `delete`', flat), 'fail-sql before delete leaves files behind'
-
-
-def test_publish_errors_and_deletes_are_safe():
-    s = section(runbook(), 'Post to Instagram')
-    assert_safe_after_errors(s)            # one rule for every kind of post
-    assert re.search(r'delete its staged files first \(below\), then `\$G fail-sql', re.sub(r'\s+', ' ', s))
 
 def test_every_caption_check_names_its_kind_and_topic():
     """voice_lint.py caption stops without --kind and --topic, so no command in either runbook may leave them out."""

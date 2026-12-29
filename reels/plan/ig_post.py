@@ -11,8 +11,9 @@ and hands the database 1-hour signed URLs for Instagram to fetch.
   ig_post.py reserve-sql --backlog VIDEO_ID --caption-file F
       prints `select public.instagram_reserve(...)` -> the staging name (a uuid). The database refuses a post that isn't
       approved, is already on Instagram, or is still processing from an earlier try.
-  ig_post.py put STAGING MP4 [--cover JPG] --key-file K --out URLS_JSON
-      uploads <STAGING>.mp4 (and .jpg), signs each for 1 hour and writes {"video_url", "cover_url"} to URLS_JSON
+  ig_post.py put STAGING MP4 [--cover JPG] [--days N] --key-file K --out URLS_JSON
+      uploads <STAGING>.mp4 (and .jpg), signs each for 1 hour (or N days: a reel waiting its turn on reel_queue.py's
+      list) and writes {"video_url", "cover_url"} to URLS_JSON
       (mode 600). Prints only "uploaded". Exit 4: Storage refused (no open reservation, wrong key). Exit 5: it kept
       failing (5 tries). Exit 6: the environment's network doesn't allow the Supabase host.
   ig_post.py put-photos STAGING (--zip ZIP | --image FILE) --key-file K --out URLS_JSON
@@ -243,9 +244,9 @@ class Storage:
             die(f'{path}: {len(data)} bytes, the staging bucket takes 50 MB')
         self.call('POST', f'/storage/v1/object/{BUCKET}/{name}', data, ctype, f'upload of {name}')
 
-    def sign(self, name):
+    def sign(self, name, expires=EXPIRES):
         _, body = self.call('POST', f'/storage/v1/object/sign/{BUCKET}/{name}',
-                            json.dumps({'expiresIn': EXPIRES}).encode(), 'application/json', f'signing of {name}')
+                            json.dumps({'expiresIn': expires}).encode(), 'application/json', f'signing of {name}')
         try:
             path = json.loads(body).get('signedURL') or ''
         except ValueError:
@@ -263,7 +264,8 @@ def put(a):
     st.upload(f'{a.staging}.mp4', a.mp4, 'video/mp4')
     if a.cover:
         st.upload(f'{a.staging}.jpg', a.cover, 'image/jpeg')
-    urls = {'video_url': st.sign(f'{a.staging}.mp4'), 'cover_url': st.sign(f'{a.staging}.jpg') if a.cover else None}
+    t = a.days * 86400 if a.days else EXPIRES
+    urls = {'video_url': st.sign(f'{a.staging}.mp4', t), 'cover_url': st.sign(f'{a.staging}.jpg', t) if a.cover else None}
     fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w') as f:
         json.dump(urls, f)
@@ -362,7 +364,7 @@ def main():
     p.set_defaults(fn=reserve_sql)
 
     p = sub.add_parser('put'); p.add_argument('staging', type=staging); p.add_argument('mp4')
-    p.add_argument('--cover'); p.add_argument('--key-file', required=True); p.add_argument('--out', required=True)
+    p.add_argument('--cover'); p.add_argument('--days', type=int, choices=range(1, 8)); p.add_argument('--key-file', required=True); p.add_argument('--out', required=True)
     p.set_defaults(fn=put)
     p = sub.add_parser('put-photos'); p.add_argument('staging', type=staging)
     g = p.add_mutually_exclusive_group(required=True); g.add_argument('--zip'); g.add_argument('--image')

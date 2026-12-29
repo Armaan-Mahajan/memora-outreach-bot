@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Upload an approved Short to YouTube as PUBLIC and put it on the list /publish-shorts works from
+Upload one approved Short to YouTube, public at once, and put it on the list /publish-shorts works from. The daily run doesn't
+use this: the database uploads each reel when it is due (reel_queue.py). This is for sending one from here, now
 (docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md). Like reel_sql.py, the SQL commands only print SQL:
 run it with the Supabase connector (execute_sql) and save the result to a file. The YouTube key never leaves the database;
 the database hands back a one-time upload URL for this one file, and `put` sends the file there.
@@ -19,9 +20,6 @@ the database hands back a one-time upload URL for this one file, and `put` sends
       prints `select public.youtube_queue_add(...)`.
   yt_upload.py state-sql <video_id>...
       prints `select public.youtube_video_state(...)`.
-  yt_upload.py live-sql <video_id>
-      prints `select public.youtube_queue_mark(...)`: YouTube says this Short is public. One that YouTube held back as
-      private is not marked; it stays on the waiting list.
   yt_upload.py series-sql <previous part's topic slug>
       prints `select public.youtube_series_previous(...)`: the previous series part's video id, or null.
 
@@ -208,10 +206,6 @@ def state_sql(a):
     print("select public.youtube_video_state(ARRAY[" + ', '.join(q(i) for i in ids) + "]::text[]);")
 
 
-def live_sql(a):
-    print(f"select public.youtube_queue_mark({q(check_id(a.id, repr(a.id)))}, 'public', 'went up public');")
-
-
 def series_sql(a):
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', a.slug):
         die(f'{a.slug!r} is not a topic slug')
@@ -241,7 +235,6 @@ def main():
     p.add_argument('--slug', required=True); p.add_argument('--topic-slug'); p.add_argument('--related')
     p.set_defaults(fn=queue_sql)
     p = sub.add_parser('state-sql'); p.add_argument('ids', nargs='+'); p.set_defaults(fn=state_sql)
-    p = sub.add_parser('live-sql'); p.add_argument('id'); p.set_defaults(fn=live_sql)
     p = sub.add_parser('series-sql'); p.add_argument('slug'); p.set_defaults(fn=series_sql)
     a = ap.parse_args()
     a.fn(a)

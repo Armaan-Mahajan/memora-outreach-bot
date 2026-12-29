@@ -27,9 +27,8 @@ A reel is delivered as `<ISO date>-reel <n>.mp4` (the date in India; n is 1 to 5
 assignment says) with `-cover.jpg` (the cover on Instagram; on YouTube, `/publish-shorts` picks a frame of the video).
 
 Everything goes to Armaan in this session's chat. **Nothing is posted anywhere before his verdict.** Later in the same session he
-says what is approved; then you write the texts, record the verdict, upload the approved reels to YouTube as public Shorts, and
-post to Instagram (see "After review"). Instagram takes at most 12 posts a day, and the database drops anything over that; a full day
-here is 5.
+says what is approved; then you write the texts, record the verdict and put the
+approved reels on the list the database sends out: one every 5 hours, on Instagram and YouTube (see "After review").
 
 ## The reels
 `history.py assign` says which reel is which:
@@ -230,9 +229,13 @@ Read that file and run it with `execute_sql` exactly as printed (never write suc
 - `reel <n>`: kind, topic (and "from popular videos" if the assignment gives it a `research` date), shape, track, length, OK or what
   you're not happy with; dropped reels with the reason.
 - The machine (`hardware` in summary.json), the total time, and every retry (`retries` in summary.json, and yours), or "no retries".
+- What went out since the last run: `python3 ~/ob/reels/plan/reel_queue.py list-sql`, run with `execute_sql` as printed. One line for each reel
+  with its links, or in the note's words what failed and on which side, and one line for what is still waiting. `private` on YouTube means it is
+  up but YouTube held it back: `/publish-shorts` on his Mac publishes it. If the
+  statement fails because the function doesn't exist, tell Armaan that `reels/supabase/going_out.sql` still has to be run: until then nothing can go out.
 
 End it with: "Tell me which are approved (for example "reels 1, 2, 4 and 5"). I'll write the texts
-and post them."
+and they go out one every 5 hours."
 
 ## After review
 Armaan replies in this session. Every reel sent today is approved or rejected; one he doesn't name is rejected. If the reply is
@@ -289,34 +292,6 @@ it again.
 (If the session was restored after being idle and `~/reels-run` is gone: redo stage 1's lookup, get the date from your report in this
 chat, and write the files again. Without the MP4 a reel can't go up from here: say so.)
 
-### Upload to YouTube
-Each approved reel goes up as a **public** Short, once its `yt-<n>.json` passes (Armaan, 29 December 2026: never private first and
-public later). It is live as soon as YouTube has processed it, so everything has to be right before you start. Take them in the
-assignment's `post_order` (see "Post to Instagram"). Armaan's `/publish-shorts` (on his Mac) adds the related video and the thumbnail later.
-`D` is the date in the file names, `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` (quote it: it has a space),
-and `U` is `python3 ~/ob/reels/plan/yt_upload.py`:
-1. If `$H/video-<n>.json` already exists, this reel is uploaded: go to step 5.
-2. `$U start-sql $H/yt-<n>.json "<mp4>" --bot outreach --date $D --post <n>`, run the printed SQL with `execute_sql` exactly as printed, and
-   save the whole result to `$H/start-<n>.txt`. If it fails with `already uploaded: <id>`, the reel is on the list already: say so and
-   move on. Any other error: don't upload this reel; say why (Armaan uploads it by hand).
-3. `$U save-url $H/start-<n>.txt $H/url-<n>` (it prints only `saved`). That file is a one-time upload link: never print, `cat` or quote it.
-4. `$U put $H/url-<n> "<mp4>" --out $H/video-<n>.json`. Exit 3 (the link expired): back to step 2. Exit 5 (the connection kept
-   dropping): run the same `put` once more; it picks up where it stopped. If that fails too, stop and say so. Exit 4: YouTube refused the
-   file; stop and give its message. Exit 6: this environment doesn't allow `www.googleapis.com`; stop uploading and tell Armaan to add
-   it to the allowed hosts.
-5. `$U queue-sql $H/video-<n>.json $H/yt-<n>.json --bot outreach --date $D --post <n> --slug <slug>` and run the printed SQL with
-   `execute_sql` exactly as printed.
-6. When all of them are up, look at what YouTube made of them: `sleep 120`, then `$U state-sql <id> <id> …` and run it; again every
-   2 minutes, at most 5 times, until each `processing_status` is `succeeded`. For each Short:
-   - `privacy` is `public`: `$U live-sql <id>` and run it. It's out.
-   - `privacy` is `private`: YouTube held it back. That isn't an error, and you can't change it: leave it on the waiting list, and
-     say that `/publish-shorts` will publish it.
-   - `rejection_reason` or `failure_reason` holds something: don't mark it; give Armaan YouTube's word for it.
-   - Still processing after 5 looks: leave it on the list and say so.
-
-Never start a second upload for a reel: a `put` that exited 0 is done, even if a later step failed. The upload sets the audience itself:
-not made for kids, no age restriction, "altered or synthetic content" = yes.
-
 ### Reply with the texts
 In the chat itself, never as a file. For each approved reel a line with its file name, then a copy block for each text, holding exactly
 what gets pasted: no headings, quotes or notes inside. For example:
@@ -350,65 +325,56 @@ Learn it, then actually remember it: the-memora.com
 hyperboloid, curved surface, math, memora
 ```
 (41/500 as YouTube counts)
-*Public: https://youtube.com/shorts/AbCdEfGhIjK* (or, if YouTube held it back: *Private: run `/publish-shorts` on your Mac to publish it.*)
 ````
 Anything else you want to say goes outside the blocks. If the reels went out by branch (stage 7, step 2), also commit the texts as `<date>/captions.md` on that branch and push it.
 
-### Post to Instagram
-You post what is approved now, once the verdict is recorded (the database refuses anything that isn't approved), one reel at a time,
-in the assignment's `post_order`: the reels without a voice first, then the app reel, and the people reels last (Armaan, 29 December
-2026). They keep their numbers; a reel that isn't approved is left out. Instagram takes 12 posts a day (the calendar day in India), counted as each is reserved. The database holds the Instagram key and makes every call to
-Instagram. It also puts the AI label on reels; that's fixed there, not up to you. Comments stay on. Never write, answer, hide or delete one.
+### Put them on the list
+The approved reels go out **one every 5 hours**, each on Instagram and YouTube at the same time, in the assignment's `post_order`: the
+people reels first, then the app reel, and the reels without a voice last (Armaan, 29 December 2026). You don't post them. You put them on
+a list, and the database sends each one when it is due; a Short goes up already public. They keep their numbers; a reel that isn't approved
+is left out. If reels from before are still waiting, today's come after them.
 
-`G` is `python3 ~/ob/reels/plan/ig_post.py`, `$H` is `~/reels-run/history`, `D` is the date in the file names, `<slug>` is the reel's plan
-folder. Every command that ends in `-sql` prints one statement: run it with `execute_sql` exactly as printed. The files are in
-`~/reels-run/out/deliver/`; quote their names, they have spaces.
+`Q` is `python3 ~/ob/reels/plan/reel_queue.py`, `G` is `python3 ~/ob/reels/plan/ig_post.py`, `$H` is `~/reels-run/history`, `D` is the date in
+the file names, `<slug>` is the reel's plan folder. Every command that ends in `-sql` prints one statement: run it with `execute_sql` exactly as
+printed. The files are in `~/reels-run/out/deliver/`; quote their names, they have spaces.
 
 **First, once:** get the project's publishable key with the Supabase connector (`get_publishable_keys`, project `dtyiuknezuzqohdxicbg`; the
 `sb_publishable_…` key, or the legacy `anon` key if that's all there is), write it to `~/.ig-key` with the file tool, and
-`chmod 600 ~/.ig-key`. It can only touch the files of an open reservation, but never print or quote it anyway.
+`chmod 600 ~/.ig-key`. Never print or quote it. Then delete the files of the reels that have gone out: `$Q clean-sql` lists their names; for
+each, `$G delete S --key-file ~/.ig-key` (it prints `deleted`; if it fails, carry on).
 
-**What each step gives, and what to do when it fails:**
-- *Reserving* gives the staging name `S` (a uuid), or:
-  - `dropped`: today's 12 are used up. It is recorded as dropped and never posted. Do nothing more for it and never try it again or any
-    other way. (The error `dropped: over today's limit` means the same, from earlier.)
-  - `already posted: <link>`: it's on Instagram; say so and move on.
-  - `…still processing; check the profile…`: an earlier try may have gone live. Don't post it; ask Armaan to look at
-    instagram.com/get_memora.
-  - `not approved`: record the verdict first. Any other error: don't post it; say why.
-- *Waiting*: after starting, `$G status-sql S` about once a minute (`sleep 60` between), at most 5 times, until `status_code` is `FINISHED` or `ERROR`.
-- *Publishing*, when `FINISHED`: `$G publish-sql S` returns `{media_id, permalink}`. If publishing errors, it may be live, so **don't** run `fail-sql`: `sleep 60`, then `$G status-sql S`. `PUBLISHED`
-  or `FINISHED`: run `$G publish-sql S` once more (if the first try went live, the database records that post instead of posting again).
-  Anything else, or a second error: stop for this post and ask Armaan to check the profile.
-- *Failed* (`ERROR`, not finished after 5 looks, or a start that errors): delete its staged files first (below), then
-  `$G fail-sql S --note "<why>"`. Nothing was posted. Never reserve it again in this run.
-- *Staged files*: `$G delete S --key-file ~/.ig-key`, **always**, whatever happened, once Instagram has said `FINISHED`
-  or the post has failed. It prints `deleted`. If that fails, carry on and say that a file is left over.
-- *Uploading them* (`put`) prints only `uploaded`; the file it writes holds private links: never print or quote it. Exit 5
-  (it kept failing): run it once more. Exit 4 (refused), a second exit 5, or exit 6 (the environment doesn't allow
-  `dtyiuknezuzqohdxicbg.supabase.co`: tell Armaan to add it): the post has failed.
+**For each approved reel**, `<n>` its number:
+1. `$Q add-sql "<mp4>" --date $D --post <n> --slug <slug> --caption-file $H/ig-<n>.txt --yt $H/yt-<n>.json` gives its name `S` (a uuid).
+   `not approved`: record the verdict first. `already on the list` or `already posted`: say so and leave it.
+2. `$G put S "<mp4>" --cover "<cover>" --days 7 --key-file ~/.ig-key --out $H/urls-<n>.json` (`<cover>` is `$D-reel <n>-cover.jpg`). It prints only
+   `uploaded`; the file it writes holds private links: never print or quote it. Exit 5 (it kept failing): run it once more. Exit 4
+   (refused), a second exit 5, or exit 6 (the environment doesn't allow `dtyiuknezuzqohdxicbg.supabase.co`: tell Armaan to add it): leave
+   this reel out and say why.
+3. `$Q files-sql S $H/urls-<n>.json`
 
-**The steps for each reel**, `<n>` its number:
-1. `$G reserve-sql --bot outreach --date $D --post <n> --slug <slug> --caption-file $H/ig-<n>.txt` gives `S`.
-2. `$G put S "<mp4>" --cover "<cover>" --key-file ~/.ig-key --out $H/ig-urls-<n>.json` (`<cover>` is `$D-reel <n>-cover.jpg`)
-3. `$G start-sql S $H/ig-urls-<n>.json`, wait, delete the staged files, publish.
+**Then all of them at once:** `$Q go-sql <S> <S> …`, the names in `post_order`. It gives back when each one `goes_out`. The first starts within
+a few minutes if nothing else is waiting or went out in the last 5 hours.
 
-**Last:** `$G leftovers-sql`. If it lists any names (other than `.emptyFolderPlaceholder`), ask Armaan to delete them from the `ig-staging` bucket in the
-Supabase dashboard. Then one line per post in the chat, in the order posted: *Posted to Instagram: <permalink>*, *Dropped: over today's
-limit of 12*, or *Instagram failed: <reason>; nothing was posted* (add *a staged file
-was left over* where it's true). A failed reel can be posted by hand with "AI info" on. A dropped post isn't posted by hand unless Armaan decides to.
+**Last:** `$G leftovers-sql`. If it lists any names (other than `.emptyFolderPlaceholder`), ask Armaan to delete them from the `ig-staging`
+bucket in the Supabase dashboard. Then one line per reel in the chat, in the order they go out: *Reel <n>: goes out <time> on Instagram and
+YouTube*, or why it isn't on the list. You're done: don't wait for them.
+
+**If Armaan asks later:** `$Q list-sql` says what went out, with links, and what is waiting. `$Q drop-sql --date $D --post <n>` takes one out
+until it has started; delete its files as above. To change its text, take it out, then do its steps again; it goes to the end of the
+list. Never put a reel that failed on one side back on the list, and never post it another way: say which side failed and why, and Armaan
+decides.
 
 ## Hard limits
 - **Repositories.** Never edit, commit or push `memora-outreach-bot` or `memora-web` (`plan.sh` changes memora-web's
   working copy for the recording and the drawing writes its own ignored folders; that's expected and never committed). The only push
   allowed is stage 7's fallback branch of `memora-reels`, when no file-sending tool exists. Your own files live in `~/reels-run`.
-- **Database.** Only `get_project` and `get_publishable_keys`, stage 3's three `select`s, and the SQL that `reel_sql.py`, `yt_upload.py` and `ig_post.py`
+- **Database.** Only `get_project` and `get_publishable_keys`, stage 3's three `select`s, and the SQL that `reel_sql.py`, `reel_queue.py` and `ig_post.py`
   print. No other SQL, ever:
   no DDL, no DELETE, nothing on any other table or project. Never apply the files under `reels/supabase/`: Armaan runs those himself.
 - **Secrets.** Never read the Vault, never write a secret to disk, never print the environment, the publishable key, an upload link or a
   file of signed links.
-- **Posting.** Nothing except: approved reels as public Shorts on YouTube, and approved reels on Instagram. Never an
-  unlisted YouTube video, never one post twice, nothing Armaan didn't approve in this chat, nothing the database dropped.
+- **Posting.** Nothing yourself: approved reels go on the list, and the database sends them. Never one reel twice, nothing Armaan
+  didn't approve in this chat.
 - **Subagents.** One fresh Sonnet subagent per reel for its facts. Never one subagent for two reels.
 - **Shell.** The commands in this file, plus `cd`, `cp`, `ls`, `mkdir`, `cat`, `head`, `tail`, `sleep`, `rm` in your own
   folder. No curl, no wget, no package installs, none of the pipeline's inner scripts by hand. Write files with the file tools.

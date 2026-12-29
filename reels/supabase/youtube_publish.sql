@@ -2,7 +2,7 @@
 -- Tested locally against reels/supabase/tests/stubs.sql (reels/supabase/tests/test_youtube_publish_sql.py).
 --
 -- Publishing approved Shorts (docs/superpowers/specs/2026-12-19-youtube-publish-helper-design.md). The bot uploads each
--- approved Short as PUBLIC (since 2026-12-29; until then as private) and keeps it on a list. /publish-shorts on Armaan's
+-- approved Short as PUBLIC, when it is due (since 2026-12-29, going_out.sql; before that as private), and it is kept on a list. /publish-shorts on Armaan's
 -- Mac adds the related video and the thumbnail, and publishes a Short that YouTube itself held back as private.
 --
 -- Built like public.youtube_weekly_stats() and memora-improvement-bot's youtube_uploads(): SECURITY DEFINER, empty

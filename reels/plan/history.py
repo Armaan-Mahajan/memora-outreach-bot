@@ -164,9 +164,9 @@ def assign(a):
 
     recent = sorted(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), reverse=True); feedback = feedback_lines()
     tilt = {d: t for d, w in where.items() if (t := {k: v for k, v in w.items() if v != 1})}
-    order = [r['reel_no'] for r in sorted(out, key=lambda r: 0 if r['kind'] == 'music' else 2 if r['shape'] == STORY else 1)]      # Armaan, 29 December 2026: no voice, then ours, then people
+    order = [r['reel_no'] for r in sorted(out, key=lambda r: 0 if r['shape'] == STORY else 2 if r['kind'] == 'music' else 1)]      # Armaan, 29 December 2026: people, then ours, then no voice
     result = {'date': a.date, 'reels': out, 'problems': problems,
-              'post_order': order,                       # how the approved ones go out, on Instagram and YouTube; they are made in the order of their numbers
+              'post_order': order,                       # how the approved ones go out, one every 5 hours, on Instagram and YouTube; they are made in the order of their numbers
               'feedback': feedback,                      # read before writing: measured on earlier reels
               'steering': tilt,                          # weights other than 1 behind today's picks
               'recent': [{'run_date': r.get('run_date'), 'topic': r.get('topic'), 'hook': r.get('hook'), 'shape': shape_of(r), 'status': r.get('status')} for r in recent[:RECENT]],      # take another angle than these

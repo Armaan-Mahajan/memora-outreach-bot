@@ -15,7 +15,7 @@
 -- The bot's machine only moves bytes: it uploads <staging>.mp4 (and <staging>.jpg, the cover) to the private ig-staging
 -- bucket with the project's publishable (anon) key, then hands instagram_start 1-hour signed URLs. The Storage policies
 -- at the end let that key insert, read (to sign) and delete only the two objects of an open reservation; nothing else,
--- and no listing.
+-- and no listing. going_out.sql replaces ig_gate.slot_open and instagram_staging_leftovers: run it again after this file.
 --
 --   public.instagram_posts                               one row per Instagram post (new posts and the backlog)
 --   public.instagram_reserve(bot, run_date, post_no, slug, caption, youtube_video_id, kind)

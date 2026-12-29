@@ -177,7 +177,7 @@ def fake():
                 return
             m = re.fullmatch(r'/storage/v1/object/sign/ig-staging/([^/?]+)', self.path)
             if m:
-                assert json.loads(body) == {'expiresIn': 3600}
+                assert json.loads(body) == {'expiresIn': f.expires}
                 return self._answer(200, {'signedURL': f'/object/sign/ig-staging/{m.group(1)}?token=TOK.{m.group(1)}'})
             m = re.fullmatch(r'/storage/v1/object/ig-staging/([^/?]+)', self.path)
             if m:
@@ -198,6 +198,7 @@ def fake():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     f.base = f'http://127.0.0.1:{srv.server_address[1]}'
     f.env = {'IG_STORAGE_BASE': f.base}
+    f.expires = 3600
     yield f
     srv.shutdown()
 
@@ -217,6 +218,12 @@ def test_put_uploads_both_and_signs(files, fake):
     assert urls['video_url'] == sign + f'mp4?token=TOK.{S}.mp4'
     assert urls['cover_url'] == sign + f'jpg?token=TOK.{S}.jpg'
     assert stat.S_IMODE(out.stat().st_mode) == 0o600
+
+
+def test_a_reel_that_waits_its_turn_gets_links_for_days(files, fake):
+    tmp, cap, mp4, jpg, key = files; fake.expires = 7 * 86400; args = ('put', S, mp4, '--cover', jpg, '--key-file', key, '--out', tmp / 'urls.json')
+    p = run(*args, '--days', 7, env=fake.env); assert p.returncode == 0, p.stderr
+    assert run(*args, '--days', 8, env=fake.env).returncode == 2
 
 
 def test_put_without_cover(files, fake):
