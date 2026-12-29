@@ -2,7 +2,7 @@
 -- instagram_publish.sql (and again after either of them is ever run again). Running it twice is harmless.
 -- Tested locally: reels/supabase/tests/test_going_out_sql.py.
 --
--- Approved reels go out one every 5 hours, on Instagram and on YouTube at the same time, in the order they were put on the
+-- Approved reels go out one every 4 hours 45 minutes, on Instagram and on YouTube at the same time, in the order they were put on the
 -- list (Armaan, 29 December 2026: the story reels first, then the current ones, then the ones without a voice).
 --
 -- After the verdict the bot puts each reel's file in the private ig-staging bucket and its texts on public.reel_queue, and it
@@ -71,7 +71,7 @@ revoke all on table public.reel_queue from public, anon, authenticated;
 grant all on table public.reel_queue to service_role;
 
 create or replace function private.reel_gap() returns interval language sql immutable set search_path = ''
-as $$ select interval '5 hours' $$;
+as $$ select interval '4 hours 45 minutes' $$;
 
 create or replace function public.reel_queue_add(run_date date, post_no int, slug text, bytes bigint, ig_caption text, yt jsonb)
 returns text
@@ -208,7 +208,7 @@ as $$
    where q.done_at is null and q.ig in ('published', 'failed', 'dropped') and q.youtube in ('public', 'private', 'failed', 'dropped')
 $$;
 
--- Starts the next reel whose time has come, never two within 5 hours: if it's late (the database was off), the rest move too.
+-- Starts the next reel whose time has come, never two within 4 hours 45 minutes: if it's late (the database was off), the rest move too.
 create or replace function private.reel_due()
 returns void
 language plpgsql

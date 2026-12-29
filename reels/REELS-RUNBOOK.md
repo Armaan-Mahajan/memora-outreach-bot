@@ -28,7 +28,7 @@ assignment says) with `-cover.jpg` (the cover on Instagram; on YouTube, `/publis
 
 Everything goes to Armaan in this session's chat. **Nothing is posted anywhere before his verdict.** Later in the same session he
 says what is approved; then you write the texts, record the verdict and put the
-approved reels on the list the database sends out: one every 5 hours, on Instagram and YouTube (see "After review").
+approved reels on the list the database sends out: one every 4 hours 45 minutes, on Instagram and YouTube (see "After review").
 
 ## The reels
 `history.py assign` says which reel is which:
@@ -235,7 +235,7 @@ Read that file and run it with `execute_sql` exactly as printed (never write suc
   statement fails because the function doesn't exist, tell Armaan that `reels/supabase/going_out.sql` still has to be run: until then nothing can go out.
 
 End it with: "Tell me which are approved (for example "reels 1, 2, 4 and 5"). I'll write the texts
-and they go out one every 5 hours."
+and they go out one every 4 hours 45 minutes."
 
 ## After review
 Armaan replies in this session. Every reel sent today is approved or rejected; one he doesn't name is rejected. If the reply is
@@ -329,7 +329,7 @@ hyperboloid, curved surface, math, memora
 Anything else you want to say goes outside the blocks. If the reels went out by branch (stage 7, step 2), also commit the texts as `<date>/captions.md` on that branch and push it.
 
 ### Put them on the list
-The approved reels go out **one every 5 hours**, each on Instagram and YouTube at the same time, in the assignment's `post_order`: the
+The approved reels go out **one every 4 hours 45 minutes**, each on Instagram and YouTube at the same time, in the assignment's `post_order`: the
 people reels first, then the app reel, and the reels without a voice last (Armaan, 29 December 2026). You don't post them. You put them on
 a list, and the database sends each one when it is due; a Short goes up already public. They keep their numbers; a reel that isn't approved
 is left out. If reels from before are still waiting, today's come after them.
@@ -353,7 +353,7 @@ each, `$G delete S --key-file ~/.ig-key` (it prints `deleted`; if it fails, carr
 3. `$Q files-sql S $H/urls-<n>.json`
 
 **Then all of them at once:** `$Q go-sql <S> <S> …`, the names in `post_order`. It gives back when each one `goes_out`. The first starts within
-a few minutes if nothing else is waiting or went out in the last 5 hours.
+a few minutes if nothing else is waiting or went out in the last 4 hours 45 minutes.
 
 **Last:** `$G leftovers-sql`. If it lists any names (other than `.emptyFolderPlaceholder`), ask Armaan to delete them from the `ig-staging`
 bucket in the Supabase dashboard. Then one line per reel in the chat, in the order they go out: *Reel <n>: goes out <time> on Instagram and

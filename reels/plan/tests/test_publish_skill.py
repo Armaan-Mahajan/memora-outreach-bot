@@ -106,10 +106,10 @@ OUT = 'Put them on the list'
 def flat(title): return re.sub(r'\s+', ' ', section(runbook(), title))
 
 
-def test_reels_go_out_one_every_five_hours_people_first():
-    """Armaan, 29 December 2026: one each on both, every 5 hours, story, then current, then voiceless; the database sends them"""
+def test_reels_go_out_one_at_a_time_people_first():
+    """Armaan, 29 December 2026: one each on both, every 4 hours 45 minutes, story, then current, then voiceless; the database sends them"""
     s = flat(OUT); pos = [s.index(x) for x in ('the people reels first', 'then the app reel', 'the reels without a voice last')]; assert pos == sorted(pos)
-    assert 'every 5 hours' in s and 'post_order' in s and 'the same time' in s and 'already public' in s
+    assert 'every 4 hours 45 minutes' in s and '5 hours' not in runbook() and 'post_order' in s and 'the same time' in s and 'already public' in s
 
 
 def test_runbook_puts_reels_on_the_list_after_the_verdict():

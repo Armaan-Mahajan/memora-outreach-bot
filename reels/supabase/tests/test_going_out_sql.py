@@ -1,4 +1,4 @@
-"""going_out.sql against a throwaway local Postgres: approved reels go out one every 5 hours, by the database itself. stubs.sql
+"""going_out.sql against a throwaway local Postgres: approved reels go out one every 4 hours 45 minutes, by the database itself. stubs.sql
 answers for Instagram, YouTube, Storage and the timer. Skipped when no Postgres binaries are installed."""
 import json
 import os
@@ -47,7 +47,7 @@ def answer(db, *rs):
 def tick(db, *what):
     for w in what: db.run(RUN[w])
 def requests(db): return db.json("select coalesce(json_agg(json_build_object('method', (req).method, 'uri', (req).uri, 'size', octet_length((req).content), 'headers', (req).headers) order by id), '[]') from stub.requests")
-def hours(db, s): return round(float(db.one(f"select extract(epoch from due_at - now()) / 3600 from public.reel_queue where staging = '{s}'")), 1)
+def hours(db, s): return round(float(db.one(f"select extract(epoch from due_at - now()) / 3600 from public.reel_queue where staging = '{s}'")), 2)
 IG_START = [(200, ACCOUNTS), (200, QUOTA_OK), (200, '{"id": "C1"}')]
 IG_DONE = [(200, '{"status_code": "FINISHED"}')] * 2 + [(200, '{"id": "M1"}'), (200, '{"permalink": "https://www.instagram.com/reel/x/"}')]
 def state(privacy='public', processing='succeeded', **status): return json.dumps({'items': [{'id': VID, 'snippet': {'title': 'T'}, 'status': {'uploadStatus': 'processed', 'privacyStatus': privacy, **status}, 'processingDetails': {'processingStatus': processing}, 'contentDetails': {'licensedContent': False}}]})
@@ -55,13 +55,18 @@ def video(privacy='public'): return json.dumps({'id': VID, 'status': {'privacySt
 
 
 # ── the list and its times ─────────────────────────────────────────────────────────────────────────────────────────────
-def test_reels_go_out_five_hours_apart_in_the_order_given(db):
+def test_reels_go_out_four_hours_45_apart_in_the_order_given(db):
     (a, b, c), said = ready(db, 1, 2, 4)
-    assert [hours(db, s) for s in (a, b, c)] == [0, 5, 10] and [x['post_no'] for x in said] == [1, 2, 4] and 'IST' in said[0]['goes_out']
+    assert [hours(db, s) for s in (a, b, c)] == [0, 4.75, 9.5] and [x['post_no'] for x in said] == [1, 2, 4] and 'IST' in said[0]['goes_out']
+
+
+def test_five_reels_fit_in_a_day(db):
+    """Armaan, 29 December 2026: 4h45, so that a full day doesn't start later than the one before"""
+    assert db.one("select 5 * private.reel_gap() < interval '24 hours'") == 't'
 
 
 def test_the_next_days_reels_wait_for_the_ones_before(db):
-    ready(db, 1, 2); (c, d), _ = ready(db, 1, 3, date='2027-01-11'); assert [hours(db, s) for s in (c, d)] == [10, 15]
+    ready(db, 1, 2); (c, d), _ = ready(db, 1, 3, date='2027-01-11'); assert [hours(db, s) for s in (c, d)] == [9.5, 14.25]
 
 
 def test_only_approved_reels_with_their_files_get_a_time(db):
@@ -85,7 +90,7 @@ def test_bad_texts_are_refused_while_armaan_is_still_there(db):
 def test_a_reel_can_be_taken_out_until_it_starts(db):
     (a, b, c), _ = ready(db, 1, 2, 3); db.run(f"select public.reel_queue_drop('{DAY}', 3)"); assert row(db, c)['ig'] == row(db, c)['youtube'] == 'dropped' and row(db, c)['done_at']
     again = add(db, 3, ok=False); assert again != c and row(db, again)['ig'] == 'waiting' and not row(db, again)['done_at'], 'back with another text'
-    (d,), _ = ready(db, 4); assert hours(db, d) == 10, 'a dropped one holds no place'
+    (d,), _ = ready(db, 4); assert hours(db, d) == 9.5, 'a dropped one holds no place'
     tick(db, 'due'); assert 'started' in db.err(f"select public.reel_queue_drop('{DAY}', 1)")
 
 
@@ -93,10 +98,10 @@ def test_nothing_happens_before_its_time(db):
     ss, _ = ready(db, 1); db.run("update public.reel_queue set due_at = now() + interval '1 minute'"); tick(db, 'due', 'ig', 'yt'); assert requests(db) == [] and row(db, ss[0])['started_at'] is None
 
 
-def test_after_a_break_they_still_go_out_five_hours_apart(db):
+def test_after_a_break_they_still_keep_their_distance(db):
     """the database was off, or paused: not all the late ones at once"""
     (a, b, c), _ = ready(db, 1, 2, 3); db.run("update public.reel_queue set due_at = due_at - interval '12 hours'"); tick(db, 'due', 'due')
-    assert row(db, a)['started_at'] and not row(db, b)['started_at'] and [hours(db, s) for s in (b, c)] == [5, 10]
+    assert row(db, a)['started_at'] and not row(db, b)['started_at'] and [hours(db, s) for s in (b, c)] == [4.75, 9.5]
 
 
 # ── Instagram ──────────────────────────────────────────────────────────────────────────────────────────────────────────

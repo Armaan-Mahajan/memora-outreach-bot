@@ -5,7 +5,7 @@ description: Finish the Memora Shorts the bot uploaded to YouTube - run by Armaa
 
 # /publish-shorts
 
-Approved Shorts go up on YouTube one every 5 hours, already **public** (Armaan, 29 December 2026: never private first and public later),
+Approved Shorts go up on YouTube one every 4 hours 45 minutes, already **public** (Armaan, 29 December 2026: never private first and public later),
 and are kept on a list (`public.youtube_publish_queue` in the memora-outreach Supabase project, `dtyiuknezuzqohdxicbg`). This skill
 finishes each one in YouTube Studio: checks clean, audience right, related video and thumbnail set. A Short that is still private
 (YouTube held it back, or it was uploaded before the change) is also made public here.

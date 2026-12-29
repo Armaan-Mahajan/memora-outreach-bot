@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Put approved reels on the list the database sends out: one every 5 hours, on Instagram and YouTube together
+Put approved reels on the list the database sends out: one every 4 hours 45 minutes, on Instagram and YouTube together
 (reels/supabase/going_out.sql). Every command prints one SQL statement: run it with the Supabase connector (execute_sql).
 
   reel_queue.py add-sql MP4 --date YYYY-MM-DD --post N --slug S --caption-file F --yt YT_JSON   -> the staging name (a uuid)
