@@ -1,6 +1,6 @@
 ---
 name: publish-shorts
-description: Publish the Memora Shorts waiting on the YouTube list - run by Armaan on his Mac, in a local session with the built-in browser. Waits for Studio's checks, checks the audience, links the Short posted before it as the related video, picks a frame as the thumbnail and makes each Short public; then turns comments off on every Instagram post.
+description: Publish the Memora Shorts waiting on the YouTube list - run by Armaan on his Mac, in a local session with the built-in browser. Waits for Studio's checks, checks the audience, links the Short posted before it as the related video, picks a frame as the thumbnail and makes each Short public.
 ---
 
 # /publish-shorts
@@ -26,7 +26,7 @@ until the read-back says so.
 select video_id, bot, run_date, post_no, title, queued_at
 from public.youtube_publish_queue where status = 'waiting' order by queued_at, post_no;
 ```
-Nothing waiting: say so and go to **Instagram comments** below. Otherwise take them **oldest first**, one at a time, to the end of the steps below before
+Nothing waiting: say so and go to **Instagram leftovers** below. Otherwise take them **oldest first**, one at a time, to the end of the steps below before
 the next (so a later Short can link to the one published just before it). Then get YouTube's own view of all of them:
 `select public.youtube_video_state(array['<id>', …]);`
 
@@ -68,18 +68,16 @@ The next run tries again; Shorts already public stay as they are. Never start a 
 
 Notes go in dollar quotes (`$n$…$n$`), so apostrophes in Studio's words are safe.
 
-When every Short on the list has been handled (or left waiting), go to **Instagram comments**.
+When every Short on the list has been handled (or left waiting), go to **Instagram leftovers**.
 
-## Instagram comments
+## Instagram leftovers
 This skill posts nothing to Instagram: the bot posts new reels at approval, and older Shorts are not posted there (Armaan,
 28 December 2026). `G` is `python3 reels/plan/ig_post.py` (in this repo). Run the SQL it prints with `execute_sql` exactly as
 printed.
 
-1. `$G comments-off-sql`, once: it turns comments off on every post on the account, hand-made ones included
-   (Instagram comments stay off; YouTube keeps them). Report `turned_off` and `failed`. If `failed` isn't 0 and `error`
-   mentions a permission, tell Armaan the Instagram token needs `instagram_manage_comments` (and `pages_read_engagement`).
-2. `$G leftovers-sql`: any names it lists (other than `.emptyFolderPlaceholder`, which the dashboard leaves; ignore it) are
-   staged files left behind; tell Armaan to delete them from the `ig-staging` bucket in the Supabase dashboard.
+`$G leftovers-sql`, once: any names it lists (other than `.emptyFolderPlaceholder`, which the dashboard leaves; ignore it) are
+staged files left behind; tell Armaan to delete them from the `ig-staging` bucket in the Supabase dashboard. Leave the comments
+on Instagram and YouTube alone.
 
 ## Stop rules
 Do nothing more, mark nothing further, and report, when:
@@ -95,7 +93,7 @@ Do nothing more, mark nothing further, and report, when:
 ## Never
 - Change a Short's title, description, tags or anything this file doesn't name; delete or unlist anything.
 - Make a Short public before steps 1-4 have read back clean.
-- Run SQL other than the statements above and what those two `ig_post.py` commands print; print the environment or any secret.
+- Run SQL other than the statements above and what that `ig_post.py` command prints; print the environment or any secret.
 - Post anything to Instagram.
 
 ## Browser
@@ -107,4 +105,4 @@ One line per Short: **published** (title, link `https://youtube.com/shorts/<id>`
 thumbnail: what the frame shows, or that Studio gave no choice), **waiting** (what
 it's waiting for), or **stuck** (Studio's words). Then the total. If a step was skipped because the
 channel is not verified, say which one, and what Studio says Armaan has to do to unlock it.
-Then the comments sweep: how many Instagram posts had comments turned off, and any that failed.
+Then the staged Instagram files left over, if any.

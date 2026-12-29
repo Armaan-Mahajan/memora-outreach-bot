@@ -61,6 +61,13 @@ def test_a_day_is_two_reels_with_people_one_of_ours_and_two_with_only_music(tmp_
     c = json.loads((REPO / 'reels/config.json').read_text()); count = lambda *k: sum(told(r) in k for r in a); assert (count('people'), count('app', 'line'), count('music')) == (c['daily_people_reels'], c['daily_reels'], c['daily_music_reels']) == (2, 1, 2)
 
 
+def test_what_goes_out_first_has_no_voice_then_ours_then_people(tmp_path):
+    """Armaan, 29 December 2026. The numbers stay: the people reels are still made first."""
+    assert run(tmp_path, **FULL)['post_order'] == [4, 5, 2, 1, 3] and run(tmp_path)['post_order'] == [1, 2, 3, 4]
+    a = run(tmp_path, reels=[USED('a', DAY, 'sent', reel_no=1), USED('b', DAY, 'sent', reel_no=2)], **{**FULL, 'n': 2}); kind = {r['reel_no']: told(r) for r in a['reels']}
+    assert [kind[n] for n in a['post_order']] == ['music', 'music', 'line', 'app', 'people', 'people'] and sorted(a['post_order']) == sorted(kind)
+
+
 def test_a_reel_with_people_is_a_story_and_says_the_memora_line(tmp_path):
     a = run(tmp_path, **FULL); r = a['reels'][0]; assert (r['kind'], r['shape'], r['shape_alt'], r['feature']) == ('line', 'story', None, None) and r['track'] in TRACKS
     assert check(tmp_path, a, plan_for(r))[0] == 0; code, out = check(tmp_path, a, plan_for(r, shape='puzzle')); assert code == 1 and 'story' in out and 'None' not in out

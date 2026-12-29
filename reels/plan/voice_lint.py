@@ -112,13 +112,10 @@ def lint(texts, spoken=True, label=lambda i: f"line {i + 1}"):
 # ── Instagram captions (Armaan, 2026-12-23) ──────────────────────────────────────────────────────────────────────────
 # What people see before "… more". Meta gives no figure for ordinary posts; these are its ad guides' for feed images and Reels.
 FEED_CUT, REEL_CUT = 125, 44
-# Comments are off on every Instagram post, so nothing may ask for one. A question to think about is fine, and so is
-# "what starlight can tell us": "tell us" only counts at the start of a clause, or with a "you" after it.
-ASKS = re.compile(r"(?:^\W*|[,;:]\s+|\b(?:so|please|just)\s+)tell us\b|\btell us\b.*\byou(?:['’]\w+|rs?)?\b"
-                  r"|\btell me (?:which|what|how|if|your|when|where|why)\b|\blet (?:us|me) know\b|\bcomments?\b"
-                  r"|\b(?:drop|share) your (?:answers?|guess|scores?|thoughts|picks?)\b"
-                  r"|\b(?:answers?|guess(?:es)?|scores?|thoughts|votes?|picks?) below\b"
-                  r"|\btag (?:a|your|that|some)\s?(?:one|friend|mate|classmate|buddy|lab partner|teacher)\b|\bwhat do you think\?", re.I)
+# Comments are on (Armaan, 2026-12-29), so a caption may ask what people think or got. Instagram shows a post to fewer people
+# when it begs: "comment YES", "leave a comment if…", "comment below to get…", "tag a friend".
+BAIT = re.compile(r"\bcomment\s+[\"“'‘]?(?:yes|no|me|more|this|the word)\b|\bcomments?\b(?: below)?,? (?:if|for|to (?:get|see|win)|and (?:i|we)(?:['’]ll)?)\b"
+                  r"|\btag (?:a|your|that|some)\s?(?:one|friend|mate|classmate|buddy|lab partner|teacher)\b", re.I)
 
 
 def name_words(text):
@@ -129,7 +126,7 @@ def name_words(text):
 
 
 def caption_problems(text, kind, topic):
-    """What an Instagram caption needs besides the shared rules. Never for YouTube text: comments are on there."""
+    """What an Instagram caption needs besides the shared rules. Never for YouTube text."""
     p, lines = [], [l.strip() for l in text.strip().splitlines()]
     first = lines[0] if lines else ""
     if len(first) > FEED_CUT:
@@ -143,7 +140,7 @@ def caption_problems(text, kind, topic):
     if f" {name} " not in f" {' '.join(name_words(re.sub(r'#[^\s#]+', ' ', text)))} ":
         p.append(f'"{topic}" is nowhere in the words (a hashtag doesn\'t count): Instagram search reads the caption, so call it by its name')
     for s in sentences(text):
-        if ASKS.search(s): p.append(f'"{" ".join(s.split())[:90]}": comments are off on Instagram, so don\'t ask people to answer')
+        if BAIT.search(s): p.append(f'"{" ".join(s.split())[:90]}": engagement bait, which Instagram holds back: ask a real question about the topic, or nothing')
     return p
 
 

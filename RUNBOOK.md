@@ -130,8 +130,7 @@ changed once the draft is queued. Three things matter besides the voice:
 - **The first line is at most 125 characters.** The feed cuts a caption there, so that line has to stand on its own.
 - **What the post is about is named in the words**, once is enough: the name a student would type into search ("Le
   Chatelier's principle", "active recall", "flashcards"). Instagram search reads the caption; a hashtag alone doesn't count.
-- **It never asks for an answer** ("tell us…", "comment…", "what do you think?"). Comments are off on every Instagram post,
-  so "we're still early, tell us what you'd change" goes nowhere. A question to think about is fine.
+- **It never begs** ("comment YES", "tag a friend"). One real question about the topic is fine.
 
 So before Stage 3, write the caption alone (no hashtags) to `~/work/post-<n>/caption.txt` with the file tool and run
 `python3 reels/plan/voice_lint.py caption ~/work/post-<n>/caption.txt --kind <image|carousel> --topic "<that name>"` (those three

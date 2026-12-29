@@ -89,11 +89,17 @@ def test_skill_posts_nothing_to_instagram():
     assert '- Post anything to Instagram.' in section(s, 'Never')
 
 
-def test_skill_sweeps_instagram_comments_even_when_nothing_waits_on_youtube():
-    assert 'Instagram comments' in section(text(), 'Read the list')
-    s = section(text(), 'Instagram comments')
-    assert s.index('comments-off-sql') < s.index('leftovers-sql')
-    assert 'instagram_manage_comments' in s
+def test_skill_leaves_instagram_comments_alone():
+    """comments are on on Instagram (Armaan, 29 December 2026): only the staged files are looked at, waiting Shorts or not"""
+    s = text(); assert 'comments-off' not in s and 'turns comments off' not in s and 'turned_off' not in s
+    assert 'Instagram leftovers' in section(s, 'Read the list') and 'leftovers-sql' in section(s, 'Instagram leftovers')
+
+
+def test_reels_go_out_without_a_voice_first_and_people_last():
+    """Armaan, 29 December 2026: soundless, then learning, then story, on Instagram and on YouTube"""
+    for title in ('Upload to YouTube, private', 'Post to Instagram'):
+        s = re.sub(r'\s+', ' ', section(runbook(), title)); assert 'post_order' in s and 'order of their numbers' not in s, title
+    s = re.sub(r'\s+', ' ', section(runbook(), 'Post to Instagram')); pos = [s.index(x) for x in ('without a voice first', 'then the app reel', 'the people reels last')]; assert pos == sorted(pos)
 
 
 def part(title, until):
@@ -111,7 +117,7 @@ def test_runbook_posts_to_instagram_after_the_verdict():
     pos = [reels.index(x) for x in order]; assert pos == sorted(pos), dict(zip(order, pos))
     assert '-cover.jpg' in reels and '$H/ig-<n>.txt' in reels
     assert 'Posted to Instagram' in s and 'Instagram failed' in s and 'check the profile' in s
-    assert 'comments_off' in s and 'comments still on' in s.lower()
+    assert 'comments still on' not in s.lower() and 'comments stay on' in s.lower()
     assert re.search(r'delete S[^\n]*\*\*always\*\*', s, re.I)
 
 

@@ -49,14 +49,19 @@ def test_a_longer_word_is_not_the_topic():
 
 
 @pytest.mark.parametrize("ask", [
-    "We're still early and building this with students in mind, so tell us what you'd change. 💬",
-    "We're still early, so tell us which topic you'd make a deck for first. 💬",
-    "Memora built it. Tell us which genetics idea you'd want a deck on.", "Try both and tell us which one you got.",
-    "Let us know how you did.", "What did you get? Answer in the comments.", "Comment your score.", "Drop your answer below.",
-    "Leave a comment if you got it.", "Tag a friend who mixes these up.", "What do you think?", "Got it wrong? Tell me how."])
-def test_nothing_that_needs_a_comment(ask):
+    "Leave a comment if you got it.", "Tag a friend who mixes these up.", "Comment YES if you got it.", "Comment “more” for part two.",
+    "Tag your teacher.", "Drop a comment and we'll send you the deck.", "Comment below to get the notes."])
+def test_no_begging_for_comments_or_tags(ask):
     p = problems("Short.", rest="\n\nNewton's third law. " + ask)
-    assert len(p) == 1 and "comments are off" in p[0], p
+    assert len(p) == 1 and "engagement bait" in p[0], p
+
+
+@pytest.mark.parametrize("ask", [
+    "Tell us which one you got.", "What did you get? Answer in the comments.", "Drop your answer below.", "What do you think?",
+    "What was your first guess?", "Let us know how you did.", "Which one would you comment on first?"])
+def test_a_real_question_may_ask_for_an_answer(ask):
+    """comments are on on Instagram (Armaan, 29 December 2026)"""
+    assert problems("Short.", rest="\n\nNewton's third law. " + ask) == []
 
 
 @pytest.mark.parametrize("fine", [
@@ -80,8 +85,8 @@ def test_command_line(tmp_path):
     good = "Push a cart. 🛒\n\nIt pushes back: Newton's third law.\n\nLink in bio."
     r = run(tmp_path, good, "--kind", "reel", "--topic", "Newton's third law")
     assert r.returncode == 0 and "voice lint ok" in r.stdout, r.stdout + r.stderr
-    r = run(tmp_path, good + " Tell us what you'd push.", "--kind", "reel", "--topic", "momentum")
-    assert r.returncode == 1 and "comments are off" in r.stdout and "momentum" in r.stdout
+    r = run(tmp_path, good + " Tag a friend.", "--kind", "reel", "--topic", "momentum")
+    assert r.returncode == 1 and "engagement bait" in r.stdout and "momentum" in r.stdout
     r = run(tmp_path, "Not just a cart. Newton's third law.", "--kind", "image", "--topic", "Newton's third law")
     assert r.returncode == 1 and "contrast framing" in r.stdout, "the shared voice rules still apply"
 

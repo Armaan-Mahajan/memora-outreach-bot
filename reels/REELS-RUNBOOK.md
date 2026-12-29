@@ -250,8 +250,9 @@ rules and says only what the reel itself shows. For the caption style read `clau
     within 125.
   - **Call the topic by its name in the words**, once is enough: the name a student would type into search. Instagram search reads the
     caption; a hashtag alone doesn't count.
-  - **Never ask for an answer** ("tell us…", "comment…", "what do you think?"): comments are off on every Instagram post. A question
-    to think about is fine.
+  - **It may ask one real question** about the topic that people can answer in the comments ("What was your first guess?"), just before
+    "Link in bio." Not every caption needs one. Never beg ("comment YES", "tag a friend", "comment to get…"), and never ask
+    for anything about the person: age, school, grades, where they live.
 - *Hashtags*: exactly 5. Four tied to the content and the audience (one for the subject, one for study culture, one broader), then `#memora`.
 
 **YouTube**
@@ -290,7 +291,7 @@ chat, and write the files again. Without the MP4 a reel can't go up from here: s
 
 ### Upload to YouTube, private
 For each approved reel, once its `yt-<n>.json` passes, upload it and put it on the waiting list; Armaan's `/publish-shorts` (on his Mac)
-makes it public. `D` is the date in the file names, `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` (quote it: it has a space),
+makes it public, in the order you put them there. So take them in the assignment's `post_order` (see "Post to Instagram"). `D` is the date in the file names, `<mp4>` is `~/reels-run/out/deliver/$D-reel <n>.mp4` (quote it: it has a space),
 and `U` is `python3 ~/ob/reels/plan/yt_upload.py`:
 1. If `$H/video-<n>.json` already exists, this reel is uploaded: go to step 5.
 2. `$U start-sql $H/yt-<n>.json "<mp4>" --bot outreach --date $D --post <n>`, run the printed SQL with `execute_sql` exactly as printed, and
@@ -346,8 +347,9 @@ Anything else you want to say goes outside the blocks. If the reels went out by 
 
 ### Post to Instagram
 You post what is approved now, once the verdict is recorded (the database refuses anything that isn't approved), one reel at a time,
-in the order of their numbers. Instagram takes 12 posts a day (the calendar day in India), counted as each is reserved. The database holds the Instagram key and makes every call to
-Instagram. It also turns comments off on each post and puts the AI label on reels; that's fixed there, not up to you.
+in the assignment's `post_order`: the reels without a voice first, then the app reel, and the people reels last (Armaan, 29 December
+2026). They keep their numbers; a reel that isn't approved is left out. Instagram takes 12 posts a day (the calendar day in India), counted as each is reserved. The database holds the Instagram key and makes every call to
+Instagram. It also puts the AI label on reels; that's fixed there, not up to you. Comments stay on. Never write, answer, hide or delete one.
 
 `G` is `python3 ~/ob/reels/plan/ig_post.py`, `$H` is `~/reels-run/history`, `D` is the date in the file names, `<slug>` is the reel's plan
 folder. Every command that ends in `-sql` prints one statement: run it with `execute_sql` exactly as printed. The files are in
@@ -366,8 +368,7 @@ folder. Every command that ends in `-sql` prints one statement: run it with `exe
     instagram.com/get_memora.
   - `not approved`: record the verdict first. Any other error: don't post it; say why.
 - *Waiting*: after starting, `$G status-sql S` about once a minute (`sleep 60` between), at most 5 times, until `status_code` is `FINISHED` or `ERROR`.
-- *Publishing*, when `FINISHED`: `$G publish-sql S` returns `{media_id, permalink, comments_off}`. `comments_off` false: it's live, but say
-  *comments still on* in its line. If publishing errors, it may be live, so **don't** run `fail-sql`: `sleep 60`, then `$G status-sql S`. `PUBLISHED`
+- *Publishing*, when `FINISHED`: `$G publish-sql S` returns `{media_id, permalink}`. If publishing errors, it may be live, so **don't** run `fail-sql`: `sleep 60`, then `$G status-sql S`. `PUBLISHED`
   or `FINISHED`: run `$G publish-sql S` once more (if the first try went live, the database records that post instead of posting again).
   Anything else, or a second error: stop for this post and ask Armaan to check the profile.
 - *Failed* (`ERROR`, not finished after 5 looks, or a start that errors): delete its staged files first (below), then
@@ -385,8 +386,8 @@ folder. Every command that ends in `-sql` prints one statement: run it with `exe
 
 **Last:** `$G leftovers-sql`. If it lists any names (other than `.emptyFolderPlaceholder`), ask Armaan to delete them from the `ig-staging` bucket in the
 Supabase dashboard. Then one line per post in the chat, in the order posted: *Posted to Instagram: <permalink>*, *Dropped: over today's
-limit of 12*, or *Instagram failed: <reason>; nothing was posted* (add *comments still on: turn them off in the app* or *a staged file
-was left over* where it's true). A failed reel can be posted by hand with "AI info" on and comments off. A dropped post isn't posted by hand unless Armaan decides to.
+limit of 12*, or *Instagram failed: <reason>; nothing was posted* (add *a staged file
+was left over* where it's true). A failed reel can be posted by hand with "AI info" on. A dropped post isn't posted by hand unless Armaan decides to.
 
 ## Hard limits
 - **Repositories.** Never edit, commit or push `memora-outreach-bot` or `memora-web` (`plan.sh` changes memora-web's

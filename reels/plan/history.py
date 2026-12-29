@@ -164,7 +164,9 @@ def assign(a):
 
     recent = sorted(every, key=lambda r: (str(r.get('run_date') or ''), str(r.get('created_at') or '')), reverse=True); feedback = feedback_lines()
     tilt = {d: t for d, w in where.items() if (t := {k: v for k, v in w.items() if v != 1})}
+    order = [r['reel_no'] for r in sorted(out, key=lambda r: 0 if r['kind'] == 'music' else 2 if r['shape'] == STORY else 1)]      # Armaan, 29 December 2026: no voice, then ours, then people
     result = {'date': a.date, 'reels': out, 'problems': problems,
+              'post_order': order,                       # how the approved ones go out, on Instagram and YouTube; they are made in the order of their numbers
               'feedback': feedback,                      # read before writing: measured on earlier reels
               'steering': tilt,                          # weights other than 1 behind today's picks
               'recent': [{'run_date': r.get('run_date'), 'topic': r.get('topic'), 'hook': r.get('hook'), 'shape': shape_of(r), 'status': r.get('status')} for r in recent[:RECENT]],      # take another angle than these
@@ -173,6 +175,7 @@ def assign(a):
     json.dump(result, sys.stdout, indent=1, ensure_ascii=False, default=str); say = lambda s: print(s, file=sys.stderr)
     for r in out:
         t = r['topic']; say(f'  reel {r["reel_no"]}: {"people" if r["shape"] == STORY else r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["shape"] or "no voice"}, {r["track"]}' + (f': {t["topic"]} ({t["subject"]}, {t["level"]}{", from popular videos" if t.get("research") else ""})' if t else ''))
+    if order: say('  to post: ' + ', '.join(map(str, order)))
     if tilt: say('  steering: ' + '; '.join(f'{d} ' + ', '.join(f'{k} ×{v:g}' for k, v in w.items()) for d, w in tilt.items()))
     if feedback: say(f'  feedback.md: {len(feedback)} line(s) in "feedback": read them before you write')
     for p in problems: say('  PROBLEM: ' + p)

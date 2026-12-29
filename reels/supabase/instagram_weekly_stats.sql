@@ -13,7 +13,7 @@
 --   removed_from_profile  posts we published in those 14 days that are no longer on the profile (null: unknown)
 --   insights_available    whether the token has instagram_manage_insights
 --   insights_not_read     posts left without insights because the time budget (60 s) ran out
--- Comments are off on every post on purpose, so they are not reported.
+-- It doesn't read comments: they were off until Dec 29, 2026.
 begin;
 
 create or replace function private.ig_try_get(path text, tok text)
