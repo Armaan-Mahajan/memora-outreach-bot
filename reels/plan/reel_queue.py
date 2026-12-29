@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Put approved reels on the list the database sends out: one every 4 hours 45 minutes, on Instagram and YouTube together
-(reels/supabase/going_out.sql). Every command prints one SQL statement: run it with the Supabase connector (execute_sql).
+(reels/supabase/going_out.sql). Every command prints SQL: run it whole with the Supabase connector (execute_sql).
 
   reel_queue.py add-sql MP4 --date YYYY-MM-DD --post N --slug S --caption-file F --yt YT_JSON   -> the staging name (a uuid)
   reel_queue.py files-sql STAGING URLS_JSON     the signed links `ig_post.py put --days 7` wrote (never print the file)
@@ -9,6 +9,8 @@ Put approved reels on the list the database sends out: one every 4 hours 45 minu
   reel_queue.py list-sql                        what went out in the last days, what is waiting, what failed and why
   reel_queue.py drop-sql --date --post          takes one out, until it has started
   reel_queue.py clean-sql                       names whose files can be deleted (`ig_post.py delete`)
+
+While "youtube" is false in reels/config.json, go-sql leaves YouTube out and the reels go out on Instagram only.
 
 Exit 2: bad input (nothing printed on stdout).
 """
@@ -21,6 +23,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ig_post import date, die, read_caption, read_urls, staging  # noqa: E402
 from reel_sql import q  # noqa: E402
 from yt_upload import load_yt, video_size  # noqa: E402
+
+
+def youtube_on():
+    v = os.environ.get('REELS_YOUTUBE')                        # the tests set it; the daily run goes by config.json
+    if v in ('on', 'off'):
+        return v == 'on'
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'config.json'), encoding='utf-8') as f:
+        return json.load(f)['youtube']
 
 
 def add_sql(a):
@@ -43,6 +53,10 @@ def files_sql(a):
 def go_sql(a):
     if len(set(a.staging)) != len(a.staging):
         die('the same reel twice')
+    if not youtube_on():
+        # 'failed', not 'dropped': a dropped reel no longer counts for the distance between two reels
+        print("update public.reel_queue set youtube = 'failed', yt_note = 'left out: YouTube is off in config.json' where staging in ("
+              + ', '.join(f"'{s}'" for s in a.staging) + ") and due_at is null;")
     print("select public.reel_queue_go(ARRAY[" + ', '.join(f"'{s}'" for s in a.staging) + "]::text[]);")
 
 

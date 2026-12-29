@@ -119,6 +119,10 @@ def test_runbook_puts_reels_on_the_list_after_the_verdict():
     for gone in ('reserve-sql', 'start-sql', 'publish-sql', 'yt_upload.py'): assert gone not in s, gone
 
 
+def test_runbook_says_when_youtube_is_off():
+    s = flat(OUT); assert '`youtube` in `~/ob/reels/config.json`' in s and 'on Instagram only' in s and 'left out' in flat('7. Deliver')
+
+
 def test_what_went_out_is_said_and_its_files_are_deleted_the_next_day():
     s = flat(OUT); assert '$Q list-sql' in s and '$Q clean-sql' in s and '$G delete S' in s and '$G leftovers-sql' in s and '$Q drop-sql' in s
     assert 'list-sql' in flat('7. Deliver'), 'the morning message says how the last ones went'

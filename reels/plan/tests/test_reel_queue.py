@@ -11,7 +11,9 @@ PLAN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S, S2 = '0b0c7a52-1111-4222-8333-444455556666', '0b0c7a52-1111-4222-8333-444455557777'
 
 
-def run(*a): return subprocess.run([sys.executable, os.path.join(PLAN, 'reel_queue.py'), *map(str, a)], capture_output=True, text=True)
+def run(*a, youtube=True):
+    env = {**os.environ, 'REELS_YOUTUBE': 'on' if youtube else 'off'}
+    return subprocess.run([sys.executable, os.path.join(PLAN, 'reel_queue.py'), *map(str, a)], capture_output=True, text=True, env=env)
 
 
 @pytest.fixture
@@ -43,3 +45,16 @@ def test_files_go_and_the_rest(tmp_path):
     assert run('go-sql', S, S2).stdout.strip() == f"select public.reel_queue_go(ARRAY['{S}', '{S2}']::text[]);"
     assert run('drop-sql', '--date', '2027-01-10', '--post', 3).stdout.strip() == "select public.reel_queue_drop('2027-01-10', 3);"
     assert run('list-sql').stdout.strip() == 'select public.reel_queue_list();' and run('clean-sql').stdout.strip() == 'select public.reel_queue_clean();'
+
+
+def test_with_youtube_off_they_go_out_on_instagram_only():
+    """Armaan, 29 December 2026: nothing on YouTube until the channel is verified. One call, so none can start in between."""
+    out = run('go-sql', S, S2, youtube=False).stdout.strip(); first, second = out.split('\n')
+    assert first.startswith("update public.reel_queue set youtube = 'failed', yt_note = 'left out: YouTube is off") and f"staging in ('{S}', '{S2}') and due_at is null;" in first
+    assert second == run('go-sql', S, S2).stdout.strip()
+
+
+def test_the_switch_is_in_the_config():
+    c = json.load(open(os.path.join(PLAN, '..', 'config.json'))); assert isinstance(c['youtube'], bool)
+    env = {k: v for k, v in os.environ.items() if k != 'REELS_YOUTUBE'}; out = subprocess.run([sys.executable, os.path.join(PLAN, 'reel_queue.py'), 'go-sql', S], capture_output=True, text=True, env=env).stdout
+    assert ('left out' in out) == (not c['youtube'])

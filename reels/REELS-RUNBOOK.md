@@ -231,7 +231,8 @@ Read that file and run it with `execute_sql` exactly as printed (never write suc
 - The machine (`hardware` in summary.json), the total time, and every retry (`retries` in summary.json, and yours), or "no retries".
 - What went out since the last run: `python3 ~/ob/reels/plan/reel_queue.py list-sql`, run with `execute_sql` as printed. One line for each reel
   with its links, or in the note's words what failed and on which side, and one line for what is still waiting. `private` on YouTube means it is
-  up but YouTube held it back: `/publish-shorts` on his Mac publishes it. If the
+  up but YouTube held it back: `/publish-shorts` on his Mac publishes it. `failed` with the note `left out` is not a failure: YouTube
+  was off, so say the reel went out on Instagram only. If the
   statement fails because the function doesn't exist, tell Armaan that `reels/supabase/going_out.sql` still has to be run: until then nothing can go out.
 
 End it with: "Tell me which are approved (for example "reels 1, 2, 4 and 5"). I'll write the texts
@@ -334,8 +335,11 @@ people reels first, then the app reel, and the reels without a voice last (Armaa
 a list, and the database sends each one when it is due; a Short goes up already public. They keep their numbers; a reel that isn't approved
 is left out. If reels from before are still waiting, today's come after them.
 
+**YouTube can be off:** while `youtube` in `~/ob/reels/config.json` is `false`, the reels go out on Instagram only. Do every step the same
+way, YouTube texts included: `go-sql` leaves YouTube out by itself. Say *on Instagram only* in the chat. Only Armaan turns it back on.
+
 `Q` is `python3 ~/ob/reels/plan/reel_queue.py`, `G` is `python3 ~/ob/reels/plan/ig_post.py`, `$H` is `~/reels-run/history`, `D` is the date in
-the file names, `<slug>` is the reel's plan folder. Every command that ends in `-sql` prints one statement: run it with `execute_sql` exactly as
+the file names, `<slug>` is the reel's plan folder. Run everything that a command ending in `-sql` prints with `execute_sql`, in one call, exactly as
 printed. The files are in `~/reels-run/out/deliver/`; quote their names, they have spaces.
 
 **First, once:** get the project's publishable key with the Supabase connector (`get_publishable_keys`, project `dtyiuknezuzqohdxicbg`; the
@@ -357,7 +361,7 @@ a few minutes if nothing else is waiting or went out in the last 4 hours 45 minu
 
 **Last:** `$G leftovers-sql`. If it lists any names (other than `.emptyFolderPlaceholder`), ask Armaan to delete them from the `ig-staging`
 bucket in the Supabase dashboard. Then one line per reel in the chat, in the order they go out: *Reel <n>: goes out <time> on Instagram and
-YouTube*, or why it isn't on the list. You're done: don't wait for them.
+YouTube* (or *on Instagram only*), or why it isn't on the list. You're done: don't wait for them.
 
 **If Armaan asks later:** `$Q list-sql` says what went out, with links, and what is waiting. `$Q drop-sql --date $D --post <n>` takes one out
 until it has started; delete its files as above. To change its text, take it out, then do its steps again; it goes to the end of the

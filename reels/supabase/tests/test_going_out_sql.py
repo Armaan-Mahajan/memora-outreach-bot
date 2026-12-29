@@ -2,6 +2,8 @@
 answers for Instagram, YouTube, Storage and the timer. Skipped when no Postgres binaries are installed."""
 import json
 import os
+import subprocess
+import sys
 
 import pytest
 
@@ -159,6 +161,14 @@ def test_one_side_failing_does_not_stop_the_other_and_three_hours_is_the_end(db)
     (s,), _ = ready(db, 1); tick(db, 'due'); answer(db, *IG_START, *IG_DONE); tick(db, 'ig', 'ig'); assert row(db, s)['done_at'] is None
     db.run("update public.reel_queue set started_at = now() - interval '181 minutes'"); n = len(requests(db)); tick(db, 'yt'); r = row(db, s)
     assert len(requests(db)) == n and r['youtube'] == 'failed' and '3 hours' in r['yt_note'] and r['ig'] == 'published' and r['done_at'] and r['video_url'] is None and r['yt_url'] is None
+
+
+def test_with_youtube_off_a_reel_goes_to_instagram_only(db):
+    """what reel_queue.py prints while the switch in config.json is off"""
+    s = add(db, 1); db.run(files(s)); out = subprocess.run([sys.executable, os.path.join(HERE, '..', '..', 'plan', 'reel_queue.py'), 'go-sql', s], capture_output=True, text=True, env={**os.environ, 'REELS_YOUTUBE': 'off'}).stdout
+    assert 'left out' in out; db.run(out); tick(db, 'due', 'yt'); assert requests(db) == [] and row(db, s)['due_at']
+    answer(db, *IG_START, *IG_DONE); tick(db, 'ig', 'ig', 'yt'); r = row(db, s); assert r['ig'] == 'published' and r['done_at'] and 'left out' in r['yt_note'] and db.one('select count(*) from public.youtube_publish_queue') == '0'
+    (n,), _ = ready(db, 1, date='2027-01-11'); assert hours(db, n) == 4.75, 'the next one keeps its distance'
 
 
 # ── files, and who may do what ─────────────────────────────────────────────────────────────────────────────────────────
