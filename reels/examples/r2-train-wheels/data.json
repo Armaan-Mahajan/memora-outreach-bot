@@ -1,0 +1,15 @@
+{
+ "real_slide_mm": 6.9,
+ "R0": 1.6,
+ "half": 2.4,
+ "cone": 0.34,
+ "slide": 0.42,
+ "bend": 26.891,
+ "wide": 1.7428,
+ "narrow": 1.4572,
+ "claims": [
+  "both wheels of a railway axle are fixed to it and turn together",
+  "the running surface of a wheel is slightly cone-shaped, wider on the inner side (Wikipedia: Train wheel; Feynman, Fun to Imagine)",
+  "in a gentle bend the wheels move outwards, so the outer one rolls on a larger circle; the rims only touch in tight bends"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "made_up": {
+  "ships": 2,
+  "age": 90
+ },
+ "wavelength_m": 51.9,
+ "second": 0.86,
+ "left": 0.14,
+ "claims": [
+  "at low speed the bulb adds drag, at cruising speed large ships with one use 12 to 15 percent less fuel (Wikipedia: Bulbous bow)",
+  "the bulb makes a trough where the bow wave has its crest"
+ ]
+}

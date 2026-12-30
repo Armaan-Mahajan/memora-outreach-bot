@@ -84,6 +84,14 @@ def snap(): t = T(.35); n = flt(noise(.35)[:, 0], 'band', [900, 9000]) * (np.exp
 def engine(): d = 1.8; t = T(d); f = 46 * (1 + 1.5 * np.clip(t / 1.1, 0, 1) ** 1.3); p = pi2 * np.cumsum(f) / SR; x = sum(np.sin(k * p + k) / k ** .8 for k in range(1, 14)); return wide(norm(np.tanh(1.3 * flt(x, 'low', 1100)) * np.clip(t / .15, 0, 1) * np.clip((d - t) / .5, 0, 1) + .1 * flt(noise(d)[:, 0], 'low', 900) * np.clip((d - t) / .5, 0, 1)))
 def swell(): d = 1.6; t = T(d); k = t / d; x = sum(np.sin(pi2 * hz(60 + n) * t * (1 + dt)) for n in (0, 7, 12, 16) for dt in (-.0016, .0017)); return wide(norm(flt(x, 'low', 2600) * k ** 2.4 * np.clip((1 - k) / .02, 0, 1)), .017)
 
+def _hold(d, a, r): t = T(d); return np.minimum(1, t / a) * np.minimum(1, np.maximum(0, (d - t) / r))
+def horn(): d = 1.1; t = T(d); x = sum(np.sign(np.sin(pi2 * q * t + .3 * i)) * .3 + np.sin(pi2 * q * t) for i, q in enumerate((92, 116, 138))); return wide(norm(flt(x * _hold(d, .06, .25), 'low', 620)))
+def gull():
+    out = np.zeros(S(.75))
+    for at, f, g in ((0, 1500, 1), (.27, 1420, .8), (.5, 1350, .55)): d = .24; k = np.arange(S(d)) / S(d); p = pi2 * np.cumsum(f * (1 + .55 * np.sin(np.pi * k ** .6))) / SR; v = (np.sin(p) + .5 * np.sin(2 * p) + .3 * np.sin(3 * p)) * _hold(d, .02, .1) * (1 + .3 * np.sin(pi2 * 34 * k * d)) * g; out[S(at):S(at) + len(v)] += v
+    return wide(norm(out))
+def quack(): d = .17; k = np.arange(S(d)) / S(d); p = pi2 * np.cumsum(230 - 60 * k) / SR; return wide(norm(sum(np.sin(p * i) * (1 if 4 <= i <= 7 else .35) for i in range(1, 14)) * _hold(d, .008, .09)), .004)
+
 
 # name: (how, about, level in the mix in dB, hit in s or None = its loudest moment, tuned on this note)
 ALL = {
@@ -95,6 +103,7 @@ ALL = {
     'bell': (bell, 'a clear bell in the key of the music: a label, a right answer (note 0 to 6 = low to high, 3 is usual)', -18, 0, 72), 'sparkle': (sparkle, 'a quick run of small bells upwards: many things light up', -21, None, 72), 'coin': (coin, 'a coin, a point won', -20, .075, None),
     'spring': (spring, 'boing', -17, 0, None), 'creak': (creak, 'wood, rope or a door turning slowly, 1.2 s', -18, None, None), 'ratchet': (ratchet, 'a gear or a winder, nine clicks', -17, 0, None), 'splash': (splash, 'something falls into water', -15, 0, None), 'drop': (drop, 'one drop of water', -15, 0, None),
     'zap': (zap, 'electricity', -20, 0, None), 'rumble': (rumble, 'a rocket, an earthquake, a landslide, 2.6 s', -12, None, None), 'engine': (engine, 'a motor speeds up, 1.8 s', -19, None, None), 'ticktock': (ticktock, 'a clock, tick and tock half a second apart', -18, 0, None), 'heart': (heart, 'one heartbeat', -10, 0, None),
+    'horn': (horn, 'a ship\'s horn, 1.1 s', -17, 0, None), 'gull': (gull, 'a seagull, three cries', -21, .1, None), 'quack': (quack, 'a duck, or somebody made to look silly', -21, .06, None),
     'shutter': (shutter, 'a camera, or a still picture', -17, 0, None), 'typing': (typing, 'keys, 1.5 s (for the app window)', -24, 0, None), 'click': (click, 'a mouse click (for the app window)', -18, 0, None)}
 
 

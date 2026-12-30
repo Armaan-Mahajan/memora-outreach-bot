@@ -2,8 +2,9 @@
 (KIT.md "The plan"). The script itself is in script_rules.py, phrases in voice_lint.py."""
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from script_rules import FEATURES, STORY, plain, script_problems
+from script_rules import FEATURES, NEW, STORY, plain, script_problems
 from tone import tone_problems
+from two_kinds import GOES_BACK, RULES, thinking_problems
 from voice_lint import alt_problems, lint
 REELS = os.path.join(HERE, '..')
 TRACKS = list(json.load(open(os.path.join(REELS, 'sound/tracks/tracks.json'))))
@@ -22,8 +23,10 @@ bare = lambda w: re.sub(r'[^\w]', '', w.lower())
 
 def shot_problems(p, ids, T):
     """shots, sounds and the cover hang on lines and words of the script"""
-    music, story = p.get('kind') == 'music', p.get('shape') == STORY; many, stay, loud = (MUSIC_SHOTS, MUSIC_STAY, 0) if music else (STORY_SHOTS, STORY_STAY, STORY_SOUNDS) if story else (SHOTS, STAY, SOUNDS); out, W = [], {k: [bare(w) for w in t.split()] for k, t in zip(ids, T)}; start, n = {}, 0
+    music, story = p.get('kind') == 'music', p.get('shape') == STORY; many, stay, loud = (MUSIC_SHOTS, MUSIC_STAY, 0) if music else (STORY_SHOTS, STORY_STAY, STORY_SOUNDS) if story else (SHOTS, STAY, SOUNDS); new = p.get('kind') in NEW; out, W = [], {k: [bare(w) for w in t.split()] for k, t in zip(ids, T)}; start, n = {}, 0
     for k in ids: start[k] = n; n += len(W[k])
+
+    if new: N = RULES[p['kind']]; many, stay, loud = N['shots'], N['stay'], N['sounds']
 
     def place(x, who):
         """how many words into the script something starts, or None with a problem"""
@@ -35,7 +38,7 @@ def shot_problems(p, ids, T):
         return start[on] + hit[k - 1]
 
     S = [s for s in p.get('shots') or [] if isinstance(s, dict)]; names = [s.get('id') for s in S]
-    if not many[0] <= len(S) <= many[1]: out.append(f'{len(S)} shots, {many[0]} to {many[1]}: {"a new picture every second and a half" if story else "a new picture for almost every line"}')
+    if not many[0] <= len(S) <= many[1]: out.append(f'{len(S)} shots, {many[0]} to {many[1]}: {"a new picture every two seconds or so" if new else "a new picture every second and a half" if story else "a new picture for almost every line"}')
     for x in names:
         if not (isinstance(x, str) and re.fullmatch(r'[a-z][A-Za-z0-9_]*', x)): out.append(f'shot "{x}": an id is one word, like inside or top_view (scene.ts has the same name)')
     if len(set(names)) < len(names): out.append('two shots have the same id')
@@ -43,19 +46,20 @@ def shot_problems(p, ids, T):
     at = []
     for s in S:
         who = f'shot "{s.get("id")}"'; a = place(s, who); at.append(a)
-        if s.get('on') == ids[-1]: out.append(f'{who}: the last line is the end card, over the last picture: no shot of its own')
+        if s.get('on') == ids[-1] and not new: out.append(f'{who}: the last line is the end card, over the last picture: no shot of its own')
         if s.get('place') not in PLACES: out.append(f'{who}: there is no place "{s.get("place")}". Places: {", ".join(PLACES)}')
     for i in range(1, len(S)):
         if None not in (at[i - 1], at[i]) and at[i] <= at[i - 1]: out.append(f'shot "{S[i].get("id")}" starts before or with "{S[i - 1].get("id")}": put the shots in the order they are said')
-    if len({s.get('place') for s in S}) < 2: out.append('a reel is set in at least two different places')
+    if len({s.get('place') for s in S}) < 2 and not new: out.append('a reel is set in at least two different places')
     pay = p.get('payoff')
     if pay in W and start[pay] not in at: out.append(f'the answer (line "{pay}") needs a picture of its own: a shot that starts with that line')
     a = p.get('app') if p.get('kind') == 'app' and isinstance(p.get('app'), dict) else {}; under = [k for k in (a.get('on'),) if k in W]
-    lo, hi = (start[under[0]], start[under[-1]] + len(W[under[-1]])) if under else (0, 0); end = start[ids[-1]]
+    lo, hi = (start[under[0]], start[under[-1]] + len(W[under[-1]])) if under else (0, 0); end = n if new else start[ids[-1]]
     for s, x, y in zip(S, at, at[1:] + [end]):
         if None in (x, y): continue
         long = (y - x) - max(0, min(y, hi) - max(x, lo))         # the window over it is something to look at too
-        if long > stay: out.append(f'shot "{s.get("id")}" stays for {long} words (about {long / 2.8:.0f} s), {stay} at most: cut to another picture on the way')
+        most = GOES_BACK if new and s is S[-1] else stay
+        if long > most: out.append(f'shot "{s.get("id")}" stays for {long} words (about {long / 2.8:.0f} s), {most} at most: cut to another picture on the way')
     stays = {x: S[i - 1].get('id') for i, x in enumerate(at) if i and x is not None and S[i].get('place') == S[i - 1].get('place')}; cuts = {n: x for n, x in zip(names, at)}
     for i, s in enumerate(p.get('sounds') or [], 1):
         who = f'sound {i} ({s.get("play")})'
@@ -64,16 +68,19 @@ def shot_problems(p, ids, T):
         if ('on' in s) == ('shot' in s): out.append(f'{who}: hang it on a line ("on", and "word" if you like) or on the start of a "shot"')
         elif 'shot' in s and s['shot'] not in names: out.append(f'{who}: there is no shot "{s["shot"]}". Shots: {", ".join(map(str, names))}')
         else:
-            x = cuts[s['shot']] if 'shot' in s else place(s, who); between = 'shot' in s or x == start.get(s['on'])
+            x = cuts[s['shot']] if 'shot' in s else place(s, who); between = ('shot' in s or x == start.get(s['on'])) and not (new and float(s.get('after', 0)) >= .1)
             if s.get('play') in AIR and between and (x in stays or (x and x not in cuts.values())): out.append(f'{who}: it comes between two lines while the picture stays in the same place. Air moves only into another place, or on the word for something that moves in the picture')
     if music and p.get('sounds'): out.append('sounds: a music reel has only its track, no sounds')
     if 'hush' in p:                              # the music stops from one word to another, so that the punchline lands in silence
         h = p['hush'] if isinstance(p['hush'], dict) else {}; ends = [place(h[k], f'hush.{k}') if isinstance(h.get(k), dict) else out.append(f'hush.{k}: where the music {"stops" if k == "from" else "comes back"} is missing: {{"on": "<line>", "word": "<word>"}}') for k in ('from', 'to')]
-        if not story: out.append('hush: only a story with people has a silence, the music of the other reels stays at one level')
+        if not story and not new: out.append('hush: only a story with people has a silence, the music of the other reels stays at one level')
         elif None not in ends and ends[0] >= ends[1]: out.append('hush: "from" has to come before "to"')
     if len(p.get('sounds') or []) < loud: out.append(f'{len(p.get("sounds") or [])} sounds, at least {loud}: what moves in the pictures makes a sound (cuts, the answer and the end card have theirs already)')
     spans = {s.get('id'): (x, y) for s, x, y in zip(S, at, at[1:] + [end])}; words = [w for k in ids for w in W[k]]; cover = p.get('cover'); out += picture_problems(cover, 'cover', spans, words)
     if isinstance(cover, dict): out += [f'cover: alt {x}' for x in alt_problems([cover.get('alt') or ''])]
+    if new:
+        g = p.get('sign') if isinstance(p.get('sign'), dict) else {}
+        if g.get('shot') not in names or len(str(g.get('on') or '').split()) < 2: out.append('sign: the name Memora stands on something in one picture (a ship, a van, a mug, a shop): {"shot": "<which one>", "on": "<on what>"}')
     return out + (['carousel: there are reels only now, leave it out'] if 'carousel' in p else [])
 
 
@@ -123,8 +130,8 @@ def plan_problems(p, d, cfg):
     t = p.get('topic')
     if not (isinstance(t, dict) and all(isinstance(t.get(k), str) and t[k].strip() for k in ('slug', 'topic', 'subject', 'level'))): out.append('topic: {"slug", "topic", "subject", "level"} from today\'s assignment')
     h = plain(p.get('hook') or '')
-    if not h: out.append('hook: the cover\'s title is missing: the claim in a few words, its key word marked (Built to *sway*)')
-    elif '?' in h: out.append('hook: the cover makes the claim, it never asks a question')
+    if not h: out.append('hook: the cover\'s title is missing: a few words, the key word marked (Built to *sway*)')
+    elif '?' in h and p.get('kind') not in NEW: out.append('hook: the cover makes the claim, it never asks a question')
     elif len(h) > TITLE: out.append(f'hook: {len(h)} letters, {TITLE} at most fit the cover')
     if p.get('track') not in TRACKS: out.append(f'track "{p.get("track")}" must be one of {", ".join(TRACKS)} (today\'s assignment names it)')
     vo = p.get('vo') or {}; names = [v['name'] for v in cfg.get('voices', [])]
@@ -136,10 +143,14 @@ def plan_problems(p, d, cfg):
         if b is None: continue
         if not music: out.append(f'line "{l.get("id")}": beats belong to a music reel; here the voice says how long a line takes')
         elif type(b) is not int or b % 2 or not BEATS[0] <= b <= BEATS[1]: out.append(f'line "{l.get("id")}": beats is an even number from {BEATS[0]} to {BEATS[1]} (two are a second)')
-    out += tone_problems(vo, story=p.get('shape') == STORY); script = script_problems(p, data); out += script; lines = [l for l in vo.get('lines') or [] if isinstance(l, dict)]
+    new = p.get('kind') in NEW; out += tone_problems(vo, story=p.get('shape') == STORY, free=new); script = script_problems(p, data); out += script; lines = [l for l in vo.get('lines') or [] if isinstance(l, dict)]
     T = [plain(l.get('text', '')) for l in lines]; ids = [l.get('id') for l in lines]
-    out += lint([l.get('text', '') for l in lines], label=lambda i: f'line "{ids[i]}"') + (lint([h], spoken=False, label=lambda i: 'hook') if h else [])
+    out += lint([l.get('text', '') for l in lines], label=lambda i: f'line "{ids[i]}"', free=new) + (lint([h], spoken=False, label=lambda i: 'hook') if h else [])
     if T and all(isinstance(k, str) for k in ids) and len(set(ids)) == len(ids): out += shot_problems(p, ids, T) + app_problems(p, d, ids)
+    if new:
+        f = os.path.join(d, 'thinking.md'); out += thinking_problems(open(f, encoding='utf-8').read() if os.path.exists(f) else '', p)
+        if p.get('shape'): out.append('shape: a story or an education reel has none, leave it out: "told" says in your own words how it goes')
+        if not any(re.search('memora', open(os.path.join(d, x), encoding='utf-8').read(), re.I) for x in os.listdir(d) if x.endswith('.ts')): out.append('sign: no scene file writes "Memora" on anything')
     return out
 
 

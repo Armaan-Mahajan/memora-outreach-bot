@@ -27,6 +27,9 @@
   "engine": {"about": "a motor speeds up, 1.8 s", "level": -19, "hit": 0.195, "long": 1.8},
   "ticktock": {"about": "a clock, tick and tock half a second apart", "level": -18, "hit": 0, "long": 1.0},
   "heart": {"about": "one heartbeat", "level": -10, "hit": 0, "long": 0.8},
+  "horn": {"about": "a ship's horn, 1.1 s", "level": -17, "hit": 0, "slack": 0.14, "long": 1.1},
+  "gull": {"about": "a seagull, three cries", "level": -21, "hit": 0.1, "slack": 0.13, "long": 0.75},
+  "quack": {"about": "a duck, or somebody made to look silly", "level": -21, "hit": 0.06, "long": 0.17},
   "shutter": {"about": "a camera, or a still picture", "level": -17, "hit": 0, "long": 0.3},
   "typing": {"about": "keys, 1.5 s (for the app window)", "level": -24, "hit": 0, "slack": 0.97, "long": 1.6},
   "click": {"about": "a mouse click (for the app window)", "level": -18, "hit": 0, "long": 0.07}

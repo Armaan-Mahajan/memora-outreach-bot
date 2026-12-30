@@ -40,9 +40,9 @@ blob = lambda d: q(json.dumps(d, ensure_ascii=False)) + '::jsonb'
 
 def reel_type(kind, feature):
     """what an app reel makes in the app, or 'line'. Until Armaan has run reels/supabase/2026-12-one-bot.sql the table takes neither
-    'course' nor 'line': they go in as 'agent' and 'overview' (history.py reads both). A music reel goes in as 'line' too, a name the
+    'course' nor 'line': they go in as 'agent' and 'overview' (history.py reads both). A music, story or education reel goes in as 'line' too, a name the
     table takes. The kind itself is in timeline."""
-    now, until = ('line', 'overview') if kind in ('line', 'music') else (feature, 'agent' if feature == 'course' else feature)
+    now, until = ('line', 'overview') if kind in ('line', 'music', 'story', 'education') else (feature, 'agent' if feature == 'course' else feature)
     if now == until: return q(now)
     return ("(case when exists (select 1 from pg_constraint where conname = 'outreach_reels_reel_type_check' and "
             f"pg_get_constraintdef(oid) like '%''{now}''%') then '{now}' else '{until}' end)")
@@ -53,7 +53,7 @@ def sent(summary):
     if not S.get('date') or not S.get('reels'): sys.exit(f'{summary} holds no delivered reel (run plan.sh finish first)')
     columns = 'run_date reel_no file_name slug reel_type topic topic_subject topic_level voice hook format_summary vo_text seconds timeline'.split(); rows = []
     for r in S['reels']:
-        t = r['topic']; about = f'[{r["shape"] or r["kind"]}] {r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["track"]}, {r["shots"]} shots'
+        t = r['topic']; about = f'[{r["kind"]}] told: {r["told"]} | {r["track"]}, {r["shots"]} shots' if r.get('told') else f'[{r["shape"] or r["kind"]}] {r["kind"]}{" (" + r["feature"] + ")" if r["feature"] else ""}, {r["track"]}, {r["shots"]} shots'
         rows.append('(' + ', '.join([q(S['date']), str(int(r['n'])), q(r['files']['reel']), q(r['reel']), reel_type(r['kind'], r['feature']), q(t.get('slug')), q(t.get('subject')), q(t.get('level')),
                                      q(r['voice']), q(r['hook']), q(about), q(r['script']), str(float(r['seconds'])), blob(r['timeline'])]) + ')')
     print(f'insert into public.outreach_reels ({", ".join(columns)})\nvalues\n  ' + ',\n  '.join(rows) + '\non conflict (run_date, reel_no) do update set '

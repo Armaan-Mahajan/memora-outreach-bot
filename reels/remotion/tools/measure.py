@@ -5,7 +5,7 @@ Reads what `draw.mjs <reel> <out> look` left: <out>/strip (a picture every half 
 of it no words cover, how long a frame takes to draw). Refuses, naming the shot:
 - a shot where less than STILL % of the picture changes in half a second (the reel Armaan liked: 55 %, the old ones: 1 %)
 - a shot that is nearly black or white, or one whose things are mostly behind the captions or the mark, or outside the picture
-- a reel that would take more than 45 minutes to draw
+- a reel that would take more than 45 minutes to draw, a story 80
 What the app window covers is not judged. Prints a table; exit 1 if something is refused."""
 import json, sys
 import numpy as np
@@ -14,7 +14,7 @@ from PIL import Image
 CHANGE = 16                                   # a pixel has changed when it is this much lighter or darker (of 255), on a picture 96 px wide
 STILL, SLOW, DARK, BRIGHT = 1.5, 6., 14, 215   # % of the picture that changes per half second · mean brightness
 HIDDEN, EDGE = .3, .5                         # share of what a shot draws that is in the free part of the picture
-MINUTES, PAGES, SPARE = 45, 4, 1.25           # drawing time a reel may take · frames drawn side by side · what joining up costs on top
+MINUTES, LONG, PAGES, SPARE = 45, 80, 4, 1.25     # (LONG: a story) drawing time a reel may take · frames drawn side by side · what joining up costs on top
 
 
 def measure(R, out):
@@ -34,7 +34,8 @@ def measure(R, out):
         if row['inside'] is not None and row['inside'] < HIDDEN: bad.append(f'{who}: only {row["inside"]:.0%} of what it draws is in the free part of the picture (y 430 to 1490); the rest is behind the captions or the mark, or outside. Check its camera: the look point lands in the middle')
         elif row['inside'] is not None and row['inside'] < EDGE: warn.append(f'{who}: {row["inside"]:.0%} of what it draws is in the free part of the picture (y 430 to 1490): is the subject behind the captions?')
     total = sum(r['minutes'] for r in rows)
-    if total > MINUTES: w = max(rows, key=lambda r: r['minutes']); bad.append(f'about {total:.0f} min to draw, {MINUTES} min at most: shot "{w["id"]}" alone takes {w["minutes"]:.0f} min. Fewer things in it, less blur, or simpler shapes')
+    most = LONG if R.get('kind') == 'story' else MINUTES
+    if total > most: w = max(rows, key=lambda r: r['minutes']); bad.append(f'about {total:.0f} min to draw, {most} min at most: shot "{w["id"]}" alone takes {w["minutes"]:.0f} min. Fewer things in it, less blur, or simpler shapes')
     return bad, warn, rows
 
 

@@ -19,8 +19,8 @@ export type Who = { skin?: string; /** the shape of the head */ face?: FaceShape
 /** what there is to choose from */
 export const WARDROBE = { face: Object.keys(FACES) as FaceShape[], hair: ['messy', 'short', 'swept', 'curly', 'afro', 'long', 'bun', 'pony', 'sides', 'wild', 'none'] as Hair[], hat: ['straw', 'hard', 'cap', 'top', 'crown', 'captain', 'flat', 'chef', 'beanie', 'laurel'] as Hat[],
   over: ['overalls', 'suit', 'tails', 'coat', 'apron', 'tools', 'hoodie', 'puffer', 'robe'] as NonNullable<Who['over']>[], neck: ['tie', 'bow', 'scarf', 'headphones'] as NonNullable<Who['neck']>[], moustache: ['curled', 'bushy'] as const, beard: ['short', 'long'] as const };
-/** the main character, the same in every story: goggles in the hair, rolled sleeves, a tool apron, and a lantern that is always there */
-export const HERO: Who = { skin: '#d8a478', face: 'soft', eyes: '#3f8f6a', freckles: true, hair: 'messy', hairColor: '#7c3a1b', goggles: true, top: '#1f7f80', bottom: '#2b3350', shoes: '#6a3d22', over: 'tools', overColor: '#8a5530', neck: 'scarf', neckColor: '#f0b32e', rolled: true, lantern: true, build: .1, tall: .9, seed: 0 };
+/** the main character, the same in every story: a green cap, freckles, a red scarf, rolled sleeves, a tool apron, and a lantern that is always there */
+export const HERO: Who = { skin: '#d8a478', face: 'soft', eyes: '#3f8f6a', freckles: true, hair: 'messy', hairColor: '#7c3a1b', hat: 'flat', hatColor: '#3d7a55', top: '#f0a92b', bottom: '#2b3350', shoes: '#6a3d22', over: 'tools', overColor: '#8a5530', neck: 'scarf', neckColor: '#d8382c', rolled: true, lantern: true, build: .1, tall: .9, seed: 0 };
 /** ready-made people to start from: change the face, the hair, the colours, the clothes and the seed, and they are somebody else */
 export const CAST = {
   showman: { skin: '#dca583', face: 'long', hair: 'swept', hairColor: '#3b2219', moustache: 'curled', over: 'tails', overColor: '#6a2447', top: '#f3ead8', bottom: '#2c2a3a', shoes: '#1b1718', neck: 'bow', neckColor: '#e8b22e', medal: true, build: .55, tall: 1.06, seed: 1 },

@@ -121,3 +121,13 @@ def test_the_peak_between_samples_is_found_fast_at_any_length():
     import time
     n = 1834087; x = np.sin(2 * np.pi * np.arange(n) / 4 + np.pi / 4)[:, None] * .5 * np.minimum(1, np.minimum(np.arange(n), n - 1 - np.arange(n)) / 4800)[:, None]; t = time.time(); p = S.true_peak(np.repeat(x, 2, 1)); took = time.time() - t
     assert abs(p - 20 * np.log10(.5)) < .02 and abs(x).max() < .36 and took < 2.5, (p, took)
+
+
+def test_a_reel_that_runs_round_does_not_fade_or_end(reel):
+    """its last moment leads into its first: the music goes on, there is no closing hit, and what rings past the end rings on at the start"""
+    d, R = reel; dur = 2 * int(R['lines'][-1]['at'] // 2) + 4; Q = {**R, 'dur': float(dur), 'end_card': dur + .11, 'loop': True, 'shots': [s for s in R['shots'] if s['at'] < dur], 'sounds': []}; m = S.mix(Q, d / 'vo'); x = m['music']; db = lambda y: 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-9)
+    assert abs(db(x[-S.S(.5):]) - db(x[:S.S(.5)])) < 8 and db(m['mix'][-S.S(.1):]) > -40; q = {**Q, 'sounds': [{'play': 'boom', 'at': dur - .2}]}; assert np.abs(S.effects(q)[:S.S(.5)]).max() > 10 * np.abs(S.effects({**q, 'loop': False})[:S.S(.5)]).max()
+
+
+@pytest.mark.parametrize('n', range(9, 41))
+def test_there_is_music_for_every_length(n): b = S.bars(n, True); assert len(b) == n and b[0] == 0 and max(b) < 16

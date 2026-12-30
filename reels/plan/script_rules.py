@@ -21,7 +21,7 @@ script_problems(plan, data) -> list of problems (empty = fine):
 import re
 from voice_lint import sentences, untag
 
-KINDS = ('app', 'line', 'music')                # a window with Memora at work, the line "If you used Memora, ...", or no voice at all
+KINDS = ('app', 'line', 'music')                # before December 31, 2026: a window with Memora at work, the line "If you used Memora, ...", or no voice at all
 FEATURES = ('course', 'quiz', 'flashcards')     # what the app makes in an app reel
 NEW = ('story', 'education')                    # the two reels of a day since 31 December 2026: rules in two_kinds.py. The kinds above are what came before
 EDUCATION = 'education'
@@ -177,11 +177,11 @@ ECHO = re.compile(rf"(?:^|[,;:]\s+)(?:and\s+|but\s+)?(({HEADS})\s+[\w'’-]+(?:\
 first = lambda s: re.sub(r"[^a-z']", '', s.split()[0].lower())
 
 
-def sentence_problems(lines, average=AVERAGE):
+def sentence_problems(lines, average=AVERAGE, longest=LONGEST):
     """lines: [(id, text)]. Sentences too long, too short, clipped or echoing each other"""
     p, S = [], [(k, s) for k, t in lines for s in sentences(t)]; n = [len(s.split()) for _, s in S]
     for (k, s), c in zip(S, n):
-        if c > LONGEST: p.append(f'line "{k}": a sentence of {c} words, {LONGEST} at most: say it as two')
+        if c > longest: p.append(f'line "{k}": a sentence of {c} words, {longest} at most: say it as two')
         m = ECHO.search(s)
         if m: p.append(f'line "{k}": "{m[1]}" is an echo: nobody talks like that, say it as one full sentence')
     for a, b, c in zip(S, S[1:], S[2:]):
@@ -212,14 +212,17 @@ def unknown_numbers(text, data, who):
     return [f'{who} says {_fmt(v)}, which compute.py never worked out (data.json)' for v in sorted(vals) if not (_has(v, pool) or (v < 1 and v * 100 in vals and _has(v * 100, pool)) or (v / 100 in vals and _has(v / 100, pool)))]
 
 
-def cast_problems(plan, L):
-    """who the people of a story are, and which of them speaks. L: (line, its plain text)"""
+def cast_problems(plan, L, free=False, sheet=True):
+    """who the people of a story are, and which of them speaks. L: (line, its plain text). free: nobody has to be against anybody, and nobody
+    has to speak. sheet False: a name is enough"""
     p, cast, shots = [], plan.get('cast'), {s.get('id') for s in plan.get('shots') or [] if isinstance(s, dict)}; few = lambda x: not isinstance(x, str) or len(x.split()) < 3; said = ' '.join(t for _, t in L).lower()
-    if not isinstance(cast, dict) or not isinstance(cast.get(HERO), dict): return [f'plan.cast is missing: say who they are before they speak. "{HERO}" is the main character, the same in every story ({{"wants": "..."}})']
-    if few(cast[HERO].get('wants')): p.append(f'cast.{HERO}: "wants" says in 3 words or more what the main character is after in this story')
+    if not sheet:
+        if not isinstance(cast, dict): return ['plan.cast is missing: say who speaks, {"<what the script calls them>": {}}']
+    elif not isinstance(cast, dict) or not isinstance(cast.get(HERO), dict): return [f'plan.cast is missing: say who they are before they speak. "{HERO}" is the main character, the same in every story ({{"wants": "..."}})']
+    if sheet and few(cast[HERO].get('wants')): p.append(f'cast.{HERO}: "wants" says in 3 words or more what the main character is after in this story')
     others = {k: v if isinstance(v, dict) else {} for k, v in cast.items() if k != HERO}
-    if not others: p.append('cast: there has to be somebody against the main character: {"<what the script calls them>": {"wants", "flaw", "habit", "seen", "keeps"}}')
-    for k, v in others.items():
+    if not others and not free: p.append('cast: there has to be somebody against the main character: {"<what the script calls them>": {"wants", "flaw", "habit", "seen", "keeps"}}')
+    for k, v in others.items() if sheet else ():
         p += [f'cast.{k}: "{x}" says it in 3 words or more' for x in SHEET if few(v.get(x))]; seen = v.get('seen') if isinstance(v.get('seen'), list) else []
         if not re.search(rf'\b{re.escape(k.lower())}\b', said): p.append(f'cast.{k}: the script never says "{k}": name people by what the voice calls them ("champion")')
         if len(set(seen)) < SEEN: p.append(f'cast.{k}: "seen" names the {SEEN} shots or more in which the habit shows')
@@ -231,12 +234,31 @@ def cast_problems(plan, L):
         if w not in cast: p.append(f'{who}: "says" has to name who speaks, one of plan.cast ({", ".join(cast)})' + (f', not "{w}"' if w else ''))
         speak.add(w)
         if m := next((m for q in SPEECH.findall(t.replace('’', "'")) if (m := ANYBODY.search(q))), None): p.append(f'{who}: "{m[0]}" is what anybody would shout: let them say what only they would, out of what they want or their flaw')
+    if free: return p
     if HERO not in speak: p.append(f'the main character ("{HERO}") speaks in one line at least: short, calm, and a little funny')
     if others and not speak & set(others): p.append(f'somebody against the main character ({", ".join(others)}) speaks in one line at least')
     return p
 
 
+def term_problems(plan, ids, T):
+    """long words that nobody explains"""
+    p, pos = [], {k: i for i, k in enumerate(ids)}
+    terms = {k.lower(): v for k, v in (plan.get('terms') or {}).items()}; seen = {}
+    for i, t in enumerate(T):
+        for w in long_words(t): seen.setdefault(w, i)
+    for w, i in seen.items():
+        if w not in terms: p.append(f'line "{ids[i]}": "{w}" is a long word: use an everyday one, or explain it and add it to plan.terms ({{"{w}": "<the line that explains it>"}})')
+    for w, k in terms.items():
+        at = next((i for i, t in enumerate(T) if re.search(rf'(?<!\w){re.escape(w)}', t.lower())), None)
+        if at is None: p.append(f'terms: the script never says "{w}"')
+        elif k not in pos: p.append(f'terms: "{w}" is explained in "{k}", which is not a line. Lines: {", ".join(ids)}')
+        elif pos[k] not in (at, at + 1): p.append(f'terms: "{w}" comes up in line "{ids[at]}", so explain it there or right after, not in "{k}"')
+    return p
+
+
 def script_problems(plan, data):
+    if plan.get('kind') in NEW:
+        import two_kinds; return two_kinds.problems(plan, data)
     p, raw = [], [l for l in (plan.get('vo') or {}).get('lines') or [] if isinstance(l, dict)]
     ids = [l.get('id') for l in raw]; T = [plain(l.get('text', '')) for l in raw]; kind = plan.get('kind'); pos = {k: i for i, k in enumerate(ids)}
     for i, k in enumerate(ids):
@@ -270,17 +292,7 @@ def script_problems(plan, data):
     elif pay < len(T) // 2 or pay == len(T) - 1: p.append(f'payoff "{ids[pay]}": the answer belongs in the second half, before the last line')
     elif not content_words(T[pay]) & content_words(T[0]): p.append(f'payoff "{ids[pay]}": it has to call back to line 1 (share a key word): the claim, now explained')
     if story and pay is not None and pay >= len(T) - 2: p.append(f'shape story: after the answer (line "{ids[pay]}") comes one more line before the last: the punchline, what became of the people')
-    # long words
-    terms = {k.lower(): v for k, v in (plan.get('terms') or {}).items()}; seen = {}
-    for i, t in enumerate(T):
-        for w in long_words(t): seen.setdefault(w, i)
-    for w, i in seen.items():
-        if w not in terms: p.append(f'line "{ids[i]}": "{w}" is a long word: use an everyday one, or explain it and add it to plan.terms ({{"{w}": "<the line that explains it>"}})')
-    for w, k in terms.items():
-        at = next((i for i, t in enumerate(T) if re.search(rf'(?<!\w){re.escape(w)}', t.lower())), None)
-        if at is None: p.append(f'terms: the script never says "{w}"')
-        elif k not in pos: p.append(f'terms: "{w}" is explained in "{k}", which is not a line. Lines: {", ".join(ids)}')
-        elif pos[k] not in (at, at + 1): p.append(f'terms: "{w}" comes up in line "{ids[at]}", so explain it there or right after, not in "{k}"')
+    p += term_problems(plan, ids, T)
     # Memora, once
     app = plan.get('app') or {}; over = {app.get('on')} if kind == 'app' else set(); starts = lambda t: t.replace('’', "'").startswith(YOU + ' '); you = [i for i, t in enumerate(T) if starts(t)]
     if kind not in KINDS: p.append(f'kind must be one of {", ".join(KINDS)}')

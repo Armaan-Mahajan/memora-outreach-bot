@@ -37,17 +37,18 @@ def untag(text):
     return re.sub(r"\s+", " ", TAG.sub(" ", text)).strip()
 
 
-def tag_problems(texts, label):
+def tag_problems(texts, label, free=False):
+    """free: directed line by line; which directions there are, tone.py says"""
     p, n = [], 0
     for i, t in enumerate(texts):
         tags = TAG.findall(t); n += len(tags)
         for g in tags:
-            if g.strip().lower() not in TAGS: p.append(f'{label(i)}: audio tag "[{g}]" is not one of: {", ".join(sorted(TAGS))}')
-        if len(tags) > 1: p.append(f"{label(i)}: {len(tags)} audio tags; at most one per line")
+            if not free and g.strip().lower() not in TAGS: p.append(f'{label(i)}: audio tag "[{g}]" is not one of: {", ".join(sorted(TAGS))}')
+        if len(tags) > (2 if free else 1): p.append(f"{label(i)}: {len(tags)} audio tags; at most one per line")
         if tags and not re.search(r"\w", untag(MARKUP.sub("", t))): p.append(f"{label(i)}: a line can't be only an audio tag")
         if re.search(r"\]\s*$", t.strip()) and tags and tags[-1].strip().lower() not in ("sighs", "pause", "short pause"):
             p.append(f'{label(i)}: "[{tags[-1]}]" ends the line; a delivery tag goes before the words it colours')
-    if n > MAX_TAGS: p.append(f"{n} audio tags in the script; at most {MAX_TAGS} (use them on the dry lines only)")
+    if n > MAX_TAGS and not free: p.append(f"{n} audio tags in the script; at most {MAX_TAGS} (use them on the dry lines only)")
     return p
 RULES = [  # (pattern, why, spoken_only)
     (r"\b(?:not|isn'?t|aren'?t|wasn'?t)\s+just\b|\bmore than just\b",
@@ -91,9 +92,9 @@ def sentences(text):
     return [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if re.search(r"\w", s)]
 
 
-def lint(texts, spoken=True, label=lambda i: f"line {i + 1}"):
+def lint(texts, spoken=True, label=lambda i: f"line {i + 1}", free=False):
     """texts: list of strings (voice lines, or one caption). Returns a list of problems."""
-    p = tag_problems(texts, label) if spoken else [f'{label(i)}: audio tag "{m.group(0)}" in text that is shown or posted; tags only go in spoken lines'
+    p = tag_problems(texts, label, free) if spoken else [f'{label(i)}: audio tag "{m.group(0)}" in text that is shown or posted; tags only go in spoken lines'
                                                     for i, t in enumerate(texts) for m in TAG.finditer(t)]
     for i, t in enumerate(texts):
         t = untag(MARKUP.sub("", t))

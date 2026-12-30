@@ -14,6 +14,7 @@ test('a reel without a voice shows each line whole until the next one; a story h
   const lines = [['a', 'This tower is built to sway.', 0], ['b', 'The wind pushes its top a whole meter.', 3], ['c', 'So a giant steel ball hangs inside.', 6], ['end', 'To learn more, sign up today.', 9]].map(([id, t, s]) => ({ id, at: s, dur: 3, text: t, words: say(t, s) }));
   assert.deepEqual(captions({ kind: 'music', lines }).map(c => [c.line, c.words.length, c.s, c.e]), [['b', 8, 3, 6], ['c', 7, 6, 9]]);
   const S = captions({ kind: 'line', shape: 'story', lines }); assert.equal(S[0].line, 'a'); assert.ok(S.every(c => c.words.length <= 3) && !S.some(c => c.line === 'end'));
+  const L = captions({ kind: 'education', loop: true, lines }); assert.deepEqual([L[0].line, L[L.length - 1].line], ['a', 'end'], 'a reel that runs round captions every line'); assert.ok(L.every(c => c.words.length <= 3));
 });
 test('rows: even rows, as few as fit, letters at most a little smaller to save a row', () => {
   assert.deepEqual(rows([500, 540, 500, 540], 40, 1000), { rows: [[0, 1], [2, 3]], k: 1000 / 1080 });

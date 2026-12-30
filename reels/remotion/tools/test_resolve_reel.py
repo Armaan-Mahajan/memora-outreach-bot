@@ -14,7 +14,7 @@ def take(v, text, speed=2.5, lead=.15, tail=.3, tone='curious'):
     """a made-up take in the folder v, the way voice/tts.mjs leaves one: each line a hum from its first to its last word"""
     man = []
     for i, (k, t) in enumerate(text.items()):
-        t = t.replace('*', ''); said = (f'[{tone}] ' if i == 0 else '') + t; words = t.split(); d = len(words) / speed; ch, s, e = list(said), [], []; n = len(said) - len(t)
+        t = t.replace('*', ''); said = (f'[{tone}] ' if i == 0 and tone else '') + t; words = t.split(); d = len(words) / speed; ch, s, e = list(said), [], []; n = len(said) - len(t)
         for j, c in enumerate(said): a = lead + max(0, j - n) / len(t) * d; s.append(a if j >= n else 0); e.append(a + d / len(t) if j >= n else 0)
         (v / f'line-{i + 1}.json').write_text(json.dumps({'text': t, 'alignment': {'characters': ch, 'character_start_times_seconds': s, 'character_end_times_seconds': e}}))
         x = np.concatenate([np.zeros(int(lead * 44100)), .2 * np.sin(2 * np.pi * 170 * np.arange(int(d * 44100)) / 44100), np.zeros(int(tail * 44100))])
@@ -163,3 +163,28 @@ def test_a_story_leaves_less_time_between_lines(tmp_path):
     text = {**{f'{k}1': t for k, t in list(TEXT.items())[:-2]}, 'claim2': TEXT['claim'], 'you': TEXT['you'], 'end': TEXT['end']}
     R, _ = go(tmp_path, text=text, shape='story', payoff='name1', shots=[{'id': f's_{k}', 'on': k, 'place': 'city'} for k in list(text)[:-1]], cover={'shot': 's_claim1', 'at': .5}, hush={'from': {'on': 'weigh1', 'word': 'cars', 'after': .4}, 'to': {'on': 'wind1'}})
     L = R['lines']; assert R['shape'] == 'story' and 32 <= R['dur'] <= 42 and first(L[1]) - last(L[0]) < .29; by = {l['id']: l for l in L}; assert abs(R['hush'][0] - by['weigh1']['words'][-1]['s'] - .4) < .01 and abs(R['hush'][1] - first(by['wind1'])) < .01
+
+
+# ── reels that run round ──
+ROUND = {**{k: t for k, t in TEXT.items() if k not in ('you', 'end')}, 'back': 'And every night the wind comes back for another try.'}
+
+
+def turn(tmp, kind='education', speed=2.6, **k): return go(tmp, kind=kind, text=k.pop('text', ROUND), speed=speed, shots=[{'id': f's_{x}', 'on': x, 'place': 'city'} for x in ROUND], tone='curious', **k)
+
+
+def test_a_reel_that_runs_round_ends_on_a_bar(tmp_path):
+    R, _ = turn(tmp_path); bar = 4 * R['beat']; assert R['loop'] and R['dur'] % bar == 0 and 18 <= R['dur'] <= 36 and R['end_card'] > R['dur'] and R['shots'][-1]['end'] == R['dur'] and R['shots'][-1]['id'] == 's_back'
+    assert 1 <= R['dur'] - last(R['lines'][-1]) <= 3.2 and abs(first(R['lines'][0]) - .12) < .02 and all(.05 <= first(b) - last(a) <= .55 for a, b in zip(R['lines'], R['lines'][1:]))
+    half = R['beat'] / 2; p = next(l for l in R['lines'] if l['id'] == 'name'); assert abs(first(p) / half - round(first(p) / half)) * half < .02
+
+
+def test_every_line_length_finds_a_short_wait(tmp_path):
+    rest = []
+    for i in range(12): d = tmp_path / str(i); d.mkdir(); R, _ = turn(d, speed=2.2 + .09 * i); rest.append(R['dur'] - last(R['lines'][-1]))
+    assert max(rest) < 1.9 and min(rest) >= 1.09, rest
+
+
+@pytest.mark.parametrize('speed, says', [(1.4, 'cut about'), (9, 'add about')])
+def test_a_round_reel_of_the_wrong_length_says_what_to_do(tmp_path, speed, says):
+    with pytest.raises(SystemExit) as e: turn(tmp_path, speed=speed)
+    assert says in str(e.value)

@@ -15,16 +15,21 @@ The rules, in beats of the track:
   every half beat. The answer and the end card come at the start of a bar; 15 to 28 s.
 - The app window is there for one line. Its piece of the recording is played as fast as it takes to be over 0.8 s before the
   window goes, so what got built still stands for a moment.
-- 35 to 40 s, a story 32 to 42. A take that runs a little over or under is played up to 8 % faster or 5 % slower; beyond that this stops and says
+- A story reel (55 to 80 s) and an education reel (18 to 36 s) run round: no end card, no fade. The length is a whole number of bars,
+  the last word is over about 1.3 s before the end, and the last shot runs into the first one.
+- Before December 31, 2026: 35 to 40 s, a story 32 to 42. A take that runs a little over or under is played up to 8 % faster or 5 % slower; beyond that this stops and says
   how many words to cut or add.
 Places in a recording are named like click:generate-0.4, outline_open+2 or click:sidebar#2 (see anchor)."""
 import json, math, re, shutil, subprocess, sys, wave
 import numpy as np
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'plan'))
+from two_kinds import RULES
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent; TRACKS = json.loads((HERE.parent.parent / 'sound/tracks/tracks.json').read_text())
 SR = 48000; FIRST, CARD, TAIL, FRAME = .15, .2, 1.1, 1 / 30; BREATH = [.24 + .01 * i for i in range(13)]      # the pause between two lines (s): one of these
 SHORT, LONG = 35., 40.      # reel length (s)
 LENGTHS = {'story': (32., 42.)}; QUICK = {'story': [.10 + .01 * i for i in range(17)]}      # a story leaves less time between two lines
+ROUND = {k: v['seconds'] for k, v in RULES.items()}; START, REST, NEAR, BAR = .12, 1.35, .25, 4      # reels that run round (s): when line 1 starts · from the last word to the end · how much less will do · beats the length is a multiple of
 SILENT = (15., 28.); READ, AFTER = .5, 1.4      # a reel without a voice (s) · beats a word takes to come, and beats a line still stands after its last one
 QUIET, KEEP, PAUSE = .22, .65, .35           # a silence inside a line longer than this is cut to this share of it, and to this at most (s)
 WINDOW = (2.5, 6.); FASTEST = 10.; HOLD = .8  # the app window (s), how much faster it may play, how long the finished thing stands
@@ -123,6 +128,19 @@ def best(L, beat, tempo, pay, shape=None):
     return min((s for g in QUICK.get(shape, BREATH) if low <= (s := schedule(L, beat, tempo, pay, g) + (g,))[2] <= high), key=lambda s: s[3] + abs(s[4] - usual), default=None)
 
 
+def around(L, beat, pay, low, high):
+    """a reel that runs round → (speed, when each line's first word sounds, length), or how long it is at normal speed if nothing fits. The length is
+    a whole number of bars, so that the music runs into its own start; of all breaths and speeds this takes the ones that leave the least to wait"""
+    bar = BAR * beat; fits = []
+    for tempo in (1, 1.02, 1.04, 1.06):
+        for g in [.07 + .01 * i for i in range(20)]:
+            at = [START]
+            for i in range(1, len(L)): t = at[-1] + L[i - 1] / tempo + g; at.append(math.ceil(t / (beat / 2) - 1e-6) * beat / 2 if i == pay else t)
+            end = at[-1] + L[-1] / tempo; dur = math.ceil((end + REST - NEAR) / bar - 1e-6) * bar
+            if low <= dur <= high: fits.append((abs(dur - end - REST) + 2 * abs(g - .13) + 4 * (tempo - 1), tempo, at, dur))
+    return min(fits)[1:] if fits else START + sum(L) + .13 * (len(L) - 1) + REST
+
+
 def anchor(evs, spec):
     """rec_start | rec_end | <event> | click:<target>, then #<which one> and + or - seconds → seconds into the recording"""
     m = re.fullmatch(r'(click:[a-z0-9_]+|[a-z0-9_]+)(?:#(\d+))?([+-]\d+(?:\.\d+)?)?', str(spec).strip()); names = sorted({('click:' + e['target']) if e['type'] == 'click' and e.get('target') else e['type'] for e in evs})
@@ -132,15 +150,19 @@ def anchor(evs, spec):
     return hit[n - 1]['t'] - next(e['t'] for e in evs if e['type'] == 'rec_start') + float(m[3] or 0)
 
 
-def spoken(script, voice_dir, beat, pay, shape):
-    """→ (lines, end card, length, speed, the sound of each line) of a reel with a voice"""
+def spoken(script, voice_dir, beat, pay, shape, turn=None):
+    """→ (lines, end card, length, speed, the sound of each line) of a reel with a voice; turn: (shortest, longest) of one that runs round"""
     man = json.loads((voice_dir / 'manifest.json').read_text())['lines']
     if len(man) != len(script): die(f'the voice has {len(man)} lines, the plan {len(script)}: voice it again')
     W, X = [], []
     for l, m in zip(script, man): w = words_of(json.loads((voice_dir / f'line-{m["n"]}.json').read_text()), l['text']); x = sound(voice_dir / m['file']); heard(x, w); x = tighten(x, w); W.append(w); X.append(x)
     L = [w[-1]['e'] - w[0]['s'] for w in W]; rate = sum(map(len, W)) / sum(L); fit = None
-    low, high = LENGTHS.get(shape, (SHORT, LONG)); base = schedule(L, beat, 1, pay, .16 if shape in QUICK else .3)
-    for tempo in ([1, 1.02, 1.04, 1.06, 1.08] if base[2] > high else [1, .98, .96, .95]):
+    if turn:
+        low, high = turn; s = around(L, beat, pay, low, high)
+        if isinstance(s, tuple): fit = s[0], (s[1], s[2] + .11, s[2])
+        base = (0, 0, s)
+    else: low, high = LENGTHS.get(shape, (SHORT, LONG)); base = schedule(L, beat, 1, pay, .16 if shape in QUICK else .3)
+    for tempo in () if turn else ([1, 1.02, 1.04, 1.06, 1.08] if base[2] > high else [1, .98, .96, .95]):
         s = best(L, beat, tempo, pay, shape)
         if s: fit = tempo, s; break
     if not fit:
@@ -163,9 +185,9 @@ def resolve(plan_dir, voice_dir, cap_dir=None, root=ROOT):
     beat = 60 / TRACKS[plan['track']]['bpm']; step = beat / 4; script = plan['vo']['lines']; ids = [l['id'] for l in script]; shape = plan.get('shape'); r3 = lambda x: round(float(x), 3)
     if len(set(ids)) < len(ids): die('two lines have the same id')
     if plan.get('payoff') not in ids: die(f'payoff "{plan.get("payoff")}" is not a line. Lines: {", ".join(ids)}')
-    pay = ids.index(plan['payoff']); src = root / 'src/reels' / slug; music = plan['kind'] == 'music'
+    pay = ids.index(plan['payoff']); src = root / 'src/reels' / slug; music = plan['kind'] == 'music'; loop = plan['kind'] in ROUND
     if music: (lines, card, dur), tempo = silent(script, beat, pay), 1
-    else: lines, card, dur, tempo, X = spoken(script, voice_dir, beat, pay, shape)
+    else: lines, card, dur, tempo, X = spoken(script, voice_dir, beat, pay, shape, ROUND.get(plan['kind']))
     shutil.rmtree(src, ignore_errors=True); (src / 'vo').mkdir(parents=True)
     for l, x in zip(lines, [] if music else X):
         with wave.open(str(src / 'vo' / l['file']), 'wb') as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(SR); o.writeframes(x.tobytes())
@@ -209,7 +231,7 @@ def resolve(plan_dir, voice_dir, cap_dir=None, root=ROOT):
     P = next((s['at'] for s in shots if by[plan['payoff']]['words'][0]['s'] - beat / 2 - .04 <= s['at'] <= by[plan['payoff']]['words'][0]['s'] + FRAME), None)
     if P is None: die(f'the answer needs a picture of its own: start a shot on the payoff line ("{plan["payoff"]}")')
     hush = [r3(max(0, when(h, f'hush.{k}') + float(h.get('after', 0)))) for k in ('from', 'to') for h in [plan['hush'][k]]] if plan.get('hush') else None      # the music stops here: a joke lands better in silence
-    R = {'slug': slug, 'kind': plan['kind'], 'shape': shape, 'track': plan['track'], 'bpm': TRACKS[plan['track']]['bpm'], 'beat': round(beat, 5), 'tempo': tempo, 'dur': r3(dur), 'end_card': r3(card), 'payoff': P, 'hook': plan.get('hook', ''), **({'hush': hush} if hush else {}), 'lines': lines, 'shots': shots, 'sounds': sounds,
+    R = {'slug': slug, 'kind': plan['kind'], 'shape': shape, 'track': plan['track'], 'bpm': TRACKS[plan['track']]['bpm'], 'beat': round(beat, 5), 'tempo': tempo, 'dur': r3(dur), **({'loop': True} if loop else {}), 'end_card': r3(card), 'payoff': P, 'hook': plan.get('hook', ''), **({'hush': hush} if hush else {}), 'lines': lines, 'shots': shots, 'sounds': sounds,
          'cover': {'t': r3(in_shot(plan['cover'], 'cover'))}}
 
     if plan['kind'] == 'app':
@@ -230,4 +252,4 @@ def resolve(plan_dir, voice_dir, cap_dir=None, root=ROOT):
 
 if __name__ == '__main__':
     if len(sys.argv) not in (3, 4): sys.exit(__doc__)
-    R = resolve(*sys.argv[1:4]); print(f"timing: {R['dur']:.1f} s on {R['track']}{f', voice at {R['tempo']:.2f} x' if R['tempo'] != 1 else ''}; {len(R['shots'])} shots, longest {max(min(s['end'], R['end_card']) - s['at'] for s in R['shots']):.1f} s; answer at {R['payoff']:.1f} s, end card at {R['end_card']:.1f} s")
+    R = resolve(*sys.argv[1:4]); print(f"timing: {R['dur']:.1f} s on {R['track']}{f', voice at {R['tempo']:.2f} x' if R['tempo'] != 1 else ''}; {len(R['shots'])} shots, longest {max(min(s['end'], R['end_card']) - s['at'] for s in R['shots']):.1f} s; answer at {R['payoff']:.1f} s, {'and it runs into its own start' if R.get('loop') else 'end card at %.1f s' % R["end_card"]}")

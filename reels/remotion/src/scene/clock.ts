@@ -19,7 +19,8 @@ export const moment = (R: Resolved, T: number): S => {
     if (!w) throw new Error(`scene: nobody says "${word}"${n && all.length ? ` ${n} times` : ''}. Words in shot "${shot.id}": ${own.map(w => bare(w.w)).join(', ') || 'none'}`);
     return w; };
   const said = (word: string, n?: number) => T - find(word, n).s;
-  return { T, t, dur, k: clamp(t / (dur || 1)), beat: T * R.bpm / 60, said,
+  const lineOf = (id: string) => { const l = R.lines.find(l => l.id === id); if (!l) throw new Error(`scene: there is no line "${id}". Lines: ${R.lines.map(l => l.id).join(', ')}`); return l; };
+  return { T, t, dur, reel: R.dur, k: clamp(t / (dur || 1)), beat: T * R.bpm / 60, said,
     on: (word: string, sec = .4, ease: Ease = out3, n?: number) => { const x = said(word, n); return x <= EPS ? 0 : ease(clamp(x / sec)); },
-    line: (id: string) => { const l = R.lines.find(l => l.id === id); if (!l) throw new Error(`scene: there is no line "${id}". Lines: ${R.lines.map(l => l.id).join(', ')}`); return T - l.at; },
+    line: (id: string) => T - lineOf(id).at, long: (id: string) => lineOf(id).dur,
     get step() { return moment(R, shot.at + Math.floor(t * STEPS + .01) / STEPS); } }; };

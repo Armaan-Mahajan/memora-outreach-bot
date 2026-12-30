@@ -74,8 +74,8 @@ def timeline(p, R):
     """when each line was said and each shot shown, for the database: memora-improvement-bot looks up there what viewers were seeing when they left"""
     r2 = lambda x: round(x, 2); parts = [{'id': s['id'], 'place': s['place'], 'from': r2(s['at']), 'to': r2(s['end'])} for s in R['shots']]
     if R.get('app'): parts.append({'id': 'app window', 'from': r2(R['app']['at']), 'to': r2(R['app']['end'])})
-    parts.append({'id': 'end card', 'from': r2(R['end_card']), 'to': r2(R['dur'])})
-    return {'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p.get('shape'), 'track': p['track'], 'tone': tone_of(p['vo']) if p['vo'].get('voice') else None, 'seconds': round(R['dur'], 1),
+    if not R.get('loop'): parts.append({'id': 'end card', 'from': r2(R['end_card']), 'to': r2(R['dur'])})
+    return {'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p.get('shape'), **{k: p[k] for k in ('told', 'explain') if p.get(k)}, 'track': p['track'], 'tone': tone_of(p['vo']) if p['vo'].get('voice') and p['vo'].get('tone') else None, 'seconds': round(R['dur'], 1),
             'lines': [{'id': l['id'], 'at': r2(l['at']), 'dur': r2(l['dur']), 'text': plain(l['text'])} for l in R['lines']], 'scenes': parts}
 
 
@@ -89,7 +89,7 @@ def deliver(work, date):
         if bad: dropped[slug] = '; '.join(bad); print(f'  DROPPED {slug}: {dropped[slug]}'); continue
         R = read(RM / 'src/reels' / slug / 'resolved.json'); n = number(slug, i); name = f'{date}-reel {n}'; files = {'reel': f'{name}.mp4', 'cover': f'{name}-cover.jpg'}; shutil.copy(d / 'reel.mp4', to / files['reel']); shutil.copy(d / 'cover.jpg', to / files['cover']);
         frames = out / 'frames'; frames.mkdir(); subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-i', str(d / 'reel.mp4'), '-vf', f'fps=12/{R["dur"]:.3f},scale=270:-2', '-frames:v', '12', str(frames / '%02d.jpg')]); grid(sorted(frames.glob('*.jpg')), 6, 270, 480, out / f'{slug}-sheet.jpg'); shutil.rmtree(frames)
-        rows.append({'n': n, 'reel': slug, 'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p.get('shape'), 'track': p['track'], 'topic': p['topic'], 'hook': p['hook'].replace('*', ''), 'voice': p['vo'].get('voice'), 'tone': p['vo'].get('tone'), 'seconds': round(R['dur'], 1), 'words': sum(len(l['words']) for l in R['lines']), 'shots': len(R['shots']), 'files': files, 'ok': True,
+        rows.append({'n': n, 'reel': slug, 'kind': p['kind'], 'feature': (p.get('app') or {}).get('feature'), 'shape': p.get('shape'), 'told': p.get('told'), 'track': p['track'], 'topic': p['topic'], 'hook': p['hook'].replace('*', ''), 'voice': p['vo'].get('voice'), 'tone': p['vo'].get('tone'), 'seconds': round(R['dur'], 1), 'words': sum(len(l['words']) for l in R['lines']), 'shots': len(R['shots']), 'files': files, 'ok': True,
                      'script': ' '.join(plain(l['text']) for l in p['vo']['lines']), 'timeline': timeline(p, R)})
         print(f'  {files["reel"]}  {R["dur"]:.1f} s, {(to / files["reel"]).stat().st_size / MB:.0f} MB  ({slug})')
     retries = text(work / 'retries.txt').splitlines(); (out / 'summary.json').write_text(json.dumps({'date': date, 'hardware': text(work / 'hardware.txt'), 'retries': retries, 'reels': sorted(rows, key=lambda r: r['n']), 'dropped': dropped}, indent=1, ensure_ascii=False)); return rows
@@ -108,7 +108,7 @@ def status(work):
         if have[-1:] == ['checked']:
             if text(d / 'made.txt') and text(d / 'made.txt') == print_of(slug): have.append('made')
             elif list((d / 'seg').glob('*.mp4')): have.append(f'{sum(".part." not in f.name for f in (d / "seg").glob("*.mp4"))} of {len(p["shots"])} shots drawn')
-        why = text(work / f'failed-{slug}.txt'); print(f'{slug:<30} {p.get("kind", "?"):<5} {", ".join(have) or "planned"}{f"  FAILED: {why[:260]}" if why else ""}')
+        why = text(work / f'failed-{slug}.txt'); print(f'{slug:<30} {p.get("kind", "?"):<9} {", ".join(have) or "planned"}{f"  FAILED: {why[:260]}" if why else ""}')
 
 
 def main(a):

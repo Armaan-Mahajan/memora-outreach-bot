@@ -14,6 +14,8 @@ export type S = {
   /** seconds since the voice began this word (below 0: not yet). n: which time, if it is said more than once */ said: (word: string, n?: number) => number;
   /** 0 → 1 over `sec` seconds from the start of a word */ on: (word: string, sec?: number, ease?: Ease, n?: number) => number;
   /** seconds since a line of the script began */ line: (id: string) => number;
+  /** how long that line lasts, seconds: talk: chat(s.line('ha'), s.long('ha')) */ long: (id: string) => number;
+  /** the length of the reel, seconds: s.T - s.reel is the time before the start of the next round */ reel: number;
   /** the same moment as clay people see it: twelve steps a second. draw: (g, { step: s }) => … for a shot with people */ readonly step: S;
 };
 
@@ -63,4 +65,4 @@ export type Scene = Record<string, Shot>;
 
 export type Word = { w: string; s: number; e: number; /** a key word: amber in the captions */ key?: boolean };
 export type Line = { id: string; at: number; dur: number; text?: string; file?: string; words: Word[] };
-export type Resolved = { slug: string; kind: 'app' | 'line' | 'music'; /** 'story': people in a scene; its captions are big and low */ shape?: string | null; dur: number; bpm: number; end_card: number; lines: Line[]; shots: { id: string; place: string; at: number; end: number }[] };
+export type Resolved = { slug: string; kind: 'app' | 'line' | 'music' | 'story' | 'education'; /** 'story': people in a scene; its captions are big and low */ shape?: string | null; dur: number; bpm: number; /** when it comes; in a reel that runs round it never does */ end_card: number; /** the end runs into the first frame */ loop?: boolean; lines: Line[]; shots: { id: string; place: string; at: number; end: number }[] };

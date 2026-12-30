@@ -71,15 +71,16 @@ def limit(x, top):
 
 
 # ---------------------------------------------------------------- music
-def bars(n):
+def bars(n, loop=False):
     """which of the 16 bars to play so that there are n, the last phrase always whole: fewer leaves out bars 5, 6, 7 (they repeat 1 to 3), more says the end of the third phrase twice"""
     if n <= 16: return list(range(4)) + list(range(4 + 16 - n, 16)) if n >= 12 else list(range(n))
+    if loop and n > 22: return (list(range(16)) + list(range(4, 16)) + list(range(10, 16)) * 9)[:n - 6] + list(range(10, 16))
     k = min(4, n - 16); return list(range(12)) + list(range(12 - k, 12)) * ((n - 16) // k) + list(range(12, 16)) if (n - 16) % k == 0 else bars(n - 1) + [15]
 
 
-def music(name, end, dur):
+def music(name, end, dur, loop=False):
     """→ (samples, times of the joints): whole bars from 0, a breath, and the closing hit exactly at end"""
-    t = TRACKS[name]; x = load(HERE / 'tracks' / t['file']); bar = 240 / t['bpm']; n = S(dur); out = np.zeros((n + S(6), 2)); joints = []; pre, f = S(.012), S(.008); want = bars(int(np.ceil(end / bar - 1e-3))); runs = []
+    t = TRACKS[name]; x = load(HERE / 'tracks' / t['file']); bar = 240 / t['bpm']; n = S(dur); out = np.zeros((n + S(6), 2)); joints = []; pre, f = S(.012), S(.008); want = bars(int(np.ceil(end / bar - 1e-3)), loop); runs = []
     for i, b in enumerate(want):
         if runs and runs[-1][1] == b: runs[-1][1] = b + 1
         else: runs.append([b, b + 1, i])
@@ -114,6 +115,7 @@ def effects(R):
     def put(s, at, semis, g, pan):
         d = FX[s['play']]; x = load(HERE / f'sfx/{s["play"]}.flac'); tune = notes[int(s.get('note', 3)) % 7] + 12 * (int(s.get('note', 3)) // 7) - d['tuned'] if d.get('tuned') else 0; q = tune + semis; x = bend(x, q); p = S(at - d['hit'] / 2 ** (q / 12)); q = (np.clip(pan, -1, 1) + 1) * np.pi / 4
         if p < 0: x = x[-p:].copy(); k = min(len(x), S(.004)); x[:k] *= np.linspace(0, 1, k)[:, None]; p = 0
+        if R.get('loop') and p + len(x) > n: tail = x[max(0, n - p):][:n]; fx[:len(tail)] += tail * db(d['level'] + g)      # what rings past the end rings on at the start
         x = x[:max(0, n - p)]; fx[p:p + len(x)] += x * db(d['level'] + g) * 1.414 * np.array([np.cos(q), np.sin(q)])
     for s in R.get('sounds', []):
         t = int(s.get('times', 1)); over = s.get('over', .08 * t)
@@ -160,11 +162,11 @@ def under(m, R, beats=2):
 
 def mix(R, vdir):
     if R.get('kind') == 'music': return alone(R)
-    n = S(R['dur']); v, talk = speech(R, vdir); k = S(.11); w = np.hanning(k); duck = np.convolve(talk, w / w.sum(), 'same')[:n, None]; m, _ = music(R['track'], R['end_card'], R['dur']); body = m[S(4):S(R['end_card'] - 2)]; m = m * db(MUSIC) / np.sqrt((body ** 2).mean())
+    n = S(R['dur']); v, talk = speech(R, vdir); k = S(.11); w = np.hanning(k); duck = np.convolve(talk, w / w.sum(), 'same')[:n, None]; m, _ = music(R['track'], R['end_card'], R['dur'], R.get('loop')); body = m[S(4):S(R['end_card'] - 2)]; m = m * db(MUSIC) / np.sqrt((body ** 2).mean())
     m = under(m, R)
     if R.get('hush'): a, b = R['hush']; m = m * ramp(n, [(0, 1), (max(0, a - .06), 1), (a, 0), (b - .02, 0), (b, 1), (n, 1)])      # silence before the joke
     mids = lambda f: 1 - .3 * np.exp(-(np.log2(np.maximum(f, 1) / 1500) / 1.1) ** 2); m = eq(m, mids)          # one level from the first frame to the last, also while the voice pauses, with room for the voice in the middle of the music
-    fx = effects({**R, 'sounds': automatic(R) + R.get('sounds', [])}); fx = fx * db(-4.5 * duck); out = np.interp(np.arange(n) / SR, [0, R['dur'] - .35, R['dur']], [1, 1, 0])[:, None]
+    fx = effects({**R, 'sounds': automatic(R) + R.get('sounds', [])}); fx = fx * db(-4.5 * duck); out = 1. if R.get('loop') else np.interp(np.arange(n) / SR, [0, R['dur'] - .35, R['dur']], [1, 1, 0])[:, None]      # a reel that runs round doesn't fade: its last bar leads into its first
     band = lambda x: eq(x.mean(1, keepdims=True), lambda f: ((f > 300) & (f < 3400)).astype(float)); vb, mb = band(v), band(m); at = lambda x, l: 20 * np.log10(np.sqrt((x[S(l['at']):S(l['at'] + l['dur'])] ** 2).mean()) + 1e-9)
     m = m * db(-max(0, *(CLEAR - at(vb, l) + at(mb, l) for l in R['lines']))); bb = band(m + fx)      # the music is quiet enough for the line that needs it most, all the way through
     for l in R['lines']:      # and effects that would drown a line are turned down for it

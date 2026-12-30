@@ -10,7 +10,7 @@
 #   bash reels/plan.sh check <slug>       puts the reel on the clock, draws a picture every half second and measures them (two minutes);
 #                                         then look at $WORK/check/<slug>/sheet-*.jpg beside lines.txt
 #   bash reels/plan.sh draw               in the background, after each check: draws and puts together the checked reels one after the
-#                                         other (10 to 25 minutes each), also those that pass while it runs; what is drawn is kept
+#                                         other (10 to 60 minutes each), also those that pass while it runs; what is drawn is kept
 #   bash reels/plan.sh finish             makes what is missing, checks the files → $WORK/out/deliver/ and $WORK/out/summary.json
 #   bash reels/plan.sh status             where every phase and every reel stands
 #
@@ -119,7 +119,7 @@ import json, sys
 plan, slug, cfg = json.load(open(sys.argv[1])), sys.argv[3], json.load(open(sys.argv[4])); v = plan['vo']; voice = next(x for x in cfg['voices'] if x['name'] == v['voice'])
 # eleven_v4 reads stability in steps (0 creative, 0.5 natural, 1 robust); in the creative range it can drop text
 json.dump({'name': slug, 'voice_name': voice['name'], 'voice_id': voice['id'], 'models': [cfg['voice_model']], 'voice_settings': voice.get('settings', {'stability': 0.5, 'similarity_boost': 0.75}),
-           'tone': v.get('tone') or 'conversational', 'lines': [{'text': l['text'].replace('*', '')} for l in v['lines']]}, open(sys.argv[2], 'w'), indent=1)      # the stars mark key words for the captions
+           'tone': v.get('tone') or (None if v['lines'][0]['text'].lstrip().startswith('[') else 'conversational'), 'lines': [{'text': l['text'].replace('*', '')} for l in v['lines']]}, open(sys.argv[2], 'w'), indent=1)      # the stars mark key words for the captions
 EOF
   if [ "$MORE" != again ] && [ -f "$V/manifest.json" ] && cmp -s "$ASK" "$V/asked.json"; then finished "$ARG is voiced already with this very script (a new take: plan.sh voice $ARG again)"; fi
   rm -rf "$V"; o=$(cd "$HERE/voice" && TTS_OUT="$V" node tts.mjs "$ASK" 2>&1) || { echo "$o" >> "$LOG"; fail "no voice: $(echo "$o" | grep -E '^stopping:|→' | tail -2 | tr '\n' ' ' | sed 's/^stopping: //')"; }
