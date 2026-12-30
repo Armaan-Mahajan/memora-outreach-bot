@@ -14,7 +14,7 @@ export type PlaceDef = {
   key: Light; fill: [Light, Light];
   /** the picture behind: gain and how blurred it is far away */ gain?: V3; blur?: number; width?: number;
   /** photo: how high up the photo was taken, in units: 6 makes a person about 6.5 units tall */ eye?: number;
-  /** how dark the sun's shadow is on a photo */ shade?: number; dust?: string; wall?: [string, string, string] };
+  /** how dark the sun's shadow is on a photo */ shade?: number; dust?: string; wall?: [string, string, string]; /** a painted sky instead of a picture: straight up, half way, horizon */ dome?: [string, string, string] };
 
 export const PLACES: Record<string, PlaceDef> = {
   desk: { about: 'a wooden workbench in a carpenter\'s shop, warm lamp light: models, geometry, things you could build or hold', ground: 'wood', env: .62, cast: [.45, [1, .97, .95], 14], key: [221, 50, 4.2, '#ffdfb0'], fill: [[29, 26, .62, '#8fa6ff'], [79, 16, .85, '#ffd2a0']], gain: [.62, .54, .60], blur: 2.2, dust: '#ffdfae' },
@@ -28,6 +28,10 @@ export const PLACES: Record<string, PlaceDef> = {
   hall: { about: 'an old aircraft hangar, sun through tall windows onto concrete: machines, engines, swinging and crashing things', ground: 'photo', env: .85, cast: [.6, [1, .98, .95], 16], key: [248, 34, 3.6, '#ffe6bd'], fill: [[70, 30, .7, '#c9d6ff'], [150, 20, .5, '#ffe0c0']], width: 6144, eye: 6, blur: .6, shade: .55, dust: '#ffe9c4' },
   desert: { about: 'sand and rock under a deep blue sky, hard sun: heat, geology, planets, history', ground: 'photo', env: .55, cast: [.6, [1, 1, 1], 24], key: [352, 47, 4.8, '#fff0d8'], fill: [[120, 25, .5, '#9fbcff'], [230, 25, .5, '#ffe2bd']], gain: [.9, .88, .88], width: 6144, eye: 6, blur: .7, shade: .6 },
   city: { about: 'a cobbled quay among modern buildings, blue sky and white clouds: cars, crowds, houses, money, maps', ground: 'photo', env: .85, cast: [.5, [1, 1, 1.02], 14], key: [38, 48, 2.9, '#fff6e4'], fill: [[150, 30, .5, '#cfe0ff'], [265, 25, .6, '#ffffff']], gain: [1.02, 1, .98], width: 6144, eye: 6, blur: .6, shade: .45 },
+  // built by hand: nothing but light and a painted sky; the scene brings its own ground, water and houses
+  day: { about: 'a bright morning with nothing in it: for sets a scene builds itself', ground: 'none', light: 'city', env: .42, cast: [.35, [1, 1.01, 1.04], 10], key: [48, 42, 3.1, '#ffe9c4'], fill: [[150, 28, .55, '#a9d2ff'], [262, 24, .6, '#ffe2c4']], dome: ['#2f9be8', '#7ccbf5', '#e3f5f7'] },
+  inside: { about: 'a room a scene builds itself, soft lamp light', ground: 'none', light: 'city', env: .42, cast: [.3, [1.03, 1, .96], 8], key: [62, 52, 2.4, '#ffe4b8'], fill: [[140, 20, .7, '#bfe0ff'], [30, 15, .5, '#ffd9b0']], dome: ['#2f9be8', '#7ccbf5', '#e3f5f7'] },
+  cut: { about: 'a plain pale wall: models cut open, side views', ground: 'none', light: 'city', env: .42, cast: [.3, [1, 1, 1.02], 9], key: [68, 46, 2.7, '#fff0d6'], fill: [[130, 25, .8, '#cfe6ff'], [40, 10, .5, '#ffffff']], dome: ['#ffd98a', '#ffe3a6', '#fff0cd'] },
   space: { about: 'space, with the real Milky Way: planets, orbits, gravity, light', ground: 'none', light: 'studio', env: .06, cast: [0, [.8, .9, 1.3], 8], key: [134, 16, 5, '#fff6e8'], fill: [[330, 10, .5, '#7f8cff'], [250, -10, .2, '#ffffff']] },
   deep: { about: 'under water, or inside a living thing: cells, molecules, pressure, the ocean', ground: 'none', light: 'studio', env: .75, cast: [.2, [.55, .85, 1.25], 14], key: [120, 72, 3, '#d9f1ff'], fill: [[250, 10, 1.6, '#5f7bff'], [20, -5, 1.1, '#ff8fb8']] } };
 
@@ -51,6 +55,7 @@ export const buildPlace = async (name: string, r: THREE.WebGLRenderer, L: Loader
   else if (def.ground === 'photo') { const o = sky.photo(await pic(), def.width!, def.blur ?? .8); photo = o.material as THREE.ShaderMaterial; around.add(o); }
   else if (def.ground === 'sea') { const t = await pic(); around.add(sky.room(t, 0), ground = sky.sea(t, mirror, res)); }
   else if (def.ground === 'mirror') around.add(sky.backdrop(...def.wall!), ground = sky.mirrorFloor(mirror, res, def.wall![0], def.wall![2]));
+  else if (def.dome) around.add(sky.dome(...def.dome));
   else if (name === 'space') around.add(sky.stars(await L.tex('planets/milkyway.jpg', { repeat: true }), dpr));
   else around.add(sky.deep(dpr));
   if (def.dust) around.add(sky.dust(def.dust, dpr));

@@ -9,7 +9,8 @@ import { Caption, EndWords, Hook, Labels, Made, Say, Shout, YouKnow, endOf, load
 import { Cover } from './Cover.tsx';
 import { captions, isYou } from './text.ts';
 
-export type Timed = Resolved & { hook: string; app?: App };
+/** plain: no mark at the bottom */
+export type Timed = Resolved & { hook: string; app?: App; plain?: boolean };
 /** bg: a film under public/ whose frames are the reel's; or ts + pics: these moments over these pictures */
 type Props = { bg?: string; ts?: number[]; pics?: string[]; pic?: string };
 export const useFonts = () => { const [wait] = useState(() => delayRender('fonts')), [ok, set] = useState(false); useLayoutEffect(() => { loadFonts().then(() => { set(true); continueRender(wait); }).catch(cancelRender); }, []); return ok; };
@@ -25,7 +26,7 @@ export const Words: React.FC<Props & { scene: Scene; R: Timed }> = ({ scene, R, 
     {!end && app < .5 && <div style={{ opacity: 1 - 2 * app }}><Labels marks={labelsAt(scene, R, t)} /></div>}
     {R.app && <AppWindow a={R.app} t={t} />}
     {music && t < hookEnd && <Say words={first.words} t={t + 9} pop={t} />}{!story && !music && <Hook line={first} until={hookEnd} t={t} />}{you && <YouKnow line={you} until={youEnd} t={t} />}{c && story && <Shout c={c} t={t} />}{c && music && <Say words={c.words} t={t} />}{c && !story && !music && <Caption c={c} t={t} top={c.line === you?.id ? 326 : 268} />}
-    <Made o={1 - prog(t, E - .1, E + .05)} />{end && <EndWords k={k} k2={k2} line={endOf(R)} t={t} dy={-40} />}
+    {!R.plain && <Made o={1 - prog(t, E - .1, E + .05)} />}{end && <EndWords k={k} k2={k2} line={endOf(R)} t={t} dy={-40} />}
   </AbsoluteFill>; };
 
 /** the root component of a words pass (tools/words.mjs writes the entry file that registers it) */
