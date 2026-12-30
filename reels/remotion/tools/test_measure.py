@@ -48,7 +48,7 @@ def test_nearly_black_or_white_is_refused(tmp_path, level, word):
 
 def test_a_subject_behind_the_words_is_refused(tmp_path):
     R, out = made(tmp_path, bar(20), {'other': {'inside': .1}}); bad, _, _ = M.measure(R, out); assert len(bad) == 1 and '"other"' in bad[0] and 'captions' in bad[0]
-    assert '430 to 1490' in bad[0] and '150 to 1270' in M.measure({**R, 'loop': True}, out)[0][0]
+    assert '430 to 1490' in bad[0] and '150 to 1270' in M.measure({**R, 'kind': 'story'}, out)[0][0]
     (tmp_path / 'b').mkdir(); R, out = made(tmp_path / 'b', bar(20), {'other': {'inside': None}}); assert M.measure(R, out)[0] == []
 
 

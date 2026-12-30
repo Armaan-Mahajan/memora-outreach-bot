@@ -6,7 +6,7 @@ until December 2026: this run doesn't use them.
 
 You are the writer and the director of two reels. What they say, how they are told, what every shot shows, how the camera moves: all of it is yours to decide, at run time, for
 this one topic. `reels/plan.sh` does the mechanical work (the voice, checking, drawing, sound) and refuses what is wrong. There are no
-templates: a reel that could be another reel with the words swapped has failed. `reels/examples/r1-clown-nose/` and `reels/examples/r2-train-wheels/` show how good it has to be.
+templates: a reel that could be another reel with the words swapped has failed. `reels/examples/r1-clown-nose/` and `reels/examples/r2-missing-corner/` show how good it has to be.
 
 **Take your time** (Armaan, 30 December 2026: "the run should put immense thought into the scripting"). Two reels are all the run makes, so nothing is
 gained by hurrying. Most of your time goes into the topic, the idea and the script, before the first shot is drawn.
@@ -19,7 +19,7 @@ wrong.
 | `kind` | How many | What it is |
 |---|---|---|
 | `story` | **1 story reel** | 55 to 80 s. Clay people in a world built for this story, something at stake, jokes, and inside it a real explanation that people can tell on |
-| `education` | **1 education reel** | 18 to 36 s, short and crisp. A question people may have wondered about but hardly anybody can answer, answered so that it clicks |
+| `education` | **1 education reel** | 20 to 38 s, short and crisp. A question people may have wondered about but hardly anybody can answer, built in front of our eyes out of solid blocks and glowing equations, **in the look of the quadratic formula reel and with no people** (KIT.md "The look of an education reel") |
 
 Both have Jack John's voice (ElevenLabs, male, American; no other voice), one take each, one of the five Memora tracks as named in the assignment, captions, and an end that runs into the beginning.
 There is no logo, no line about Memora, no sign-up card and no end card: the name stands on one thing in the picture, and the link is in the description.
@@ -59,7 +59,7 @@ Armaan's verdict. Today's reels come from that history, not from guesswork:
   Bad credentials are never tried again.
 - **The voice costs credits.** `plan.sh voice` keeps the take it has as long as the script is the same. One take per reel is the rule, and
   the month's credits are planned for that. A second one only if nobody could use the first (a wrong or swallowed word, a voice that breaks), and only
-  for one reel a day; a little flat is good enough. A story may have 1300 characters and an education reel 450, the [directions] included, so finish the script before you voice it. If it says the credits are used up, voice nothing more: finish the reels that have a
+  for one reel a day; a little flat is good enough. A story may have 1300 characters and an education reel 480, the [directions] included, so finish the script before you voice it. If it says the credits are used up, voice nothing more: finish the reels that have a
   voice, and put it at the top of the report.
 
 ## Stages
@@ -141,9 +141,10 @@ The story first. While it is drawn, think about the education reel.
    shot). Ask of every single picture:
    - Does it show **what is being said at that moment**, so that someone without sound would get it?
    - Does its subject **fill the screen**, clearly lit, and is something happening in it?
-   - Is anything important **behind the captions** (y 1280 to 1420), cut off, or in front of the thing it should show? Do labels touch or cover each other?
+   - Is anything important **behind the captions** (y 1280 to 1420 in a story, 270 to 400 in an education reel), cut off, or in front of the thing it should show? Do labels touch or cover each other?
    - The explanation: could somebody understand it from the pictures alone? Is it a thing, and not a slide with letters on it?
-   - People: is the main character `HERO`, unchanged, with his lantern, and is everybody else new and good to look at? Does every face show the feeling of its line? Do hands hold what they should, and is nobody cut in half or standing inside a thing?
+   - The education reel: does it have the look of the example, with solid blocks, one color for one thing, an equation that changes in step, and nobody in it? Can every letter be read, and is nothing cut off at the sides?
+   - People in the story: is the main character `HERO`, unchanged, with his lantern, and is everybody else new and good to look at? Does every face show the feeling of its line? Do hands hold what they should, and is nobody cut in half or standing inside a thing?
    - Does the last picture lead into the first one, and is "Memora" readable where `sign` says?
 
    Any no: fix `scene.ts` (or the plan) and check again. Then look at the whole reel again as a viewer: which shot is the weakest? Make that one better too, even if nothing is wrong with it. If a shot

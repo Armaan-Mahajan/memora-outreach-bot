@@ -93,6 +93,12 @@ def test_questions_from_a_lesson_come_after_those_people_wonder_about(tmp_path):
     got = names(run(tmp_path, topics=topics)['reels'][1]); assert set(got[:2]) == {'wonder0', 'wonder1'} and got[2].startswith('lesson')
 
 
+def test_an_education_reel_gets_what_can_be_built(tmp_path):
+    """blocks, shapes and equations, as in the quadratic formula reel (Armaan, 30 December 2026: "use that only"); what popular videos show still goes first"""
+    topics = [T(f'wonder{i}', s, **ASK) for i, s in enumerate(('Physics', 'Math', 'Chemistry'))] + [T('built', 'Math', build=True, lesson=True, **ASK), T('new', 'Physics', research='2027-01-09', **ASK)] + [t for t in LIST if not t.get('ask')]
+    assert names(run(tmp_path, topics=topics)['reels'][1])[:2] == ['new', 'built']
+
+
 def test_what_the_examples_show_is_not_made_again(tmp_path):
     offered = lambda slug: slug in {s for r in run(tmp_path, topics=LIST + [T(slug, people=True, research='2027-01-09', **ASK)])['reels'] for s in names(r)}
-    assert offered('some-other-train') and not offered('train-wheels-cones')
+    assert offered('some-other-train') and not offered('quadratic-formula-derivation')

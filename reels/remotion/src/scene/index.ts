@@ -4,5 +4,7 @@ export * from './math.ts';
 export * from './cam.ts';
 export * from './props.ts';
 export * from './people.ts';
+export * from './formula.ts';
+export * from './fx.ts';
 export { limb } from './clay.ts';
 export { COLORS, color, skin } from './look.ts';

@@ -65,4 +65,6 @@ export type Scene = Record<string, Shot>;
 
 export type Word = { w: string; s: number; e: number; /** a key word: amber in the captions */ key?: boolean };
 export type Line = { id: string; at: number; dur: number; text?: string; file?: string; words: Word[] };
+/** a story's captions are big and low; those of every other reel stand at the top, under the title's place */
+export const low = (R: { kind?: string; shape?: string | null }) => R.kind === 'story' || R.shape === 'story';
 export type Resolved = { slug: string; kind: 'app' | 'line' | 'music' | 'story' | 'education'; /** 'story': people in a scene; its captions are big and low */ shape?: string | null; dur: number; bpm: number; /** when it comes; in a reel that runs round it never does */ end_card: number; /** the end runs into the first frame */ loop?: boolean; lines: Line[]; shots: { id: string; place: string; at: number; end: number }[] };

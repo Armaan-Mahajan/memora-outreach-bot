@@ -5,7 +5,7 @@ There are two kinds of reel (Armaan, 30 December 2026):
 | `kind` | What it is |
 |---|---|
 | `story` | 55 to 80 s. Somebody wants something, things happen, and **inside the story something is really explained**, so well that people can tell it on. Clay people in a world built for this one story, jokes, high stakes. |
-| `education` | 18 to 36 s, short and crisp. **A question people may have wondered about, but hardly anybody knows the answer to**, answered so that it clicks. |
+| `education` | 20 to 38 s, short and crisp. **A question people may have wondered about, but hardly anybody knows the answer to**, worked out in front of our eyes with solid blocks, glowing equations and light. **No people.** |
 
 One reel is one folder, `~/reels-run/plans/<slug>/`:
 
@@ -16,8 +16,8 @@ One reel is one folder, `~/reels-run/plans/<slug>/`:
 | `plan.json` | the script, the shots, the sounds, the cover |
 | `scene.ts` | how each shot looks: a camera and a `draw` function per shot. Put the world it plays in into a file of its own (`world.ts`) |
 
-**Read the two examples from start to finish before you write**, thinking.md first: `reels/examples/r1-clown-nose/` (a story Armaan approved) and `reels/examples/r2-train-wheels/` (an education reel).
-They show how good it has to be and how it is built. **They are not a template.** Never take over their order, their jokes, their first or last picture, or their people (apart from `HERO`).
+**Read the two examples from start to finish before you write**, thinking.md first: `reels/examples/r1-clown-nose/` (a story Armaan approved) and `reels/examples/r2-missing-corner/` (an education reel in the look Armaan asked for).
+They show how good it has to be and how it is built. **They are not a template.** Never take over their order, their jokes, their first or last picture, or their people (apart from `HERO`). What an education reel does take over is the **look** ("The look of an education reel").
 
 ## Thinking
 You are the writer and the director. Nobody tells you how the reel goes: not this guide, not the examples, not the last reel. **Spend more time here than on anything else.** The run has all morning,
@@ -47,21 +47,21 @@ It is said out loud once, while pictures move. The numbers are different, everyt
 
 | | `story` | `education` |
 |---|---|---|
-| Length | 55 to 80 s | 18 to 36 s |
-| Words | 185 to 255 | 50 to 92 |
-| Lines | 10 to 28 | 4 to 12 |
-| Characters, the [directions] included | 1300 at most | 450 at most |
+| Length | 55 to 80 s | 20 to 38 s |
+| Words | 185 to 255 | 55 to 96 |
+| Lines | 10 to 28 | 5 to 14 |
+| Characters, the [directions] included | 1300 at most | 480 at most |
 | Lines that explain | 3 or more, 40 words together | 3 or more, 35 words together |
-| Shots | 22 to 50, none longer than 13 words | 7 to 20, none longer than 14 words |
+| Shots | 22 to 50, none longer than 13 words | 8 to 22, none longer than 14 words |
 | Sounds | 12 or more | 4 or more |
 
 - **It explains something for real.** `explain` in the plan holds the question, the whole answer, the lines that explain it and the `secret`: the one to four key words that give the answer away. The explaining lines go step by step: what is there, what it does, and
   why that leads to what we saw. A name for the effect is no explanation. One clear picture carries it, seen from as close as you like, and it is exact.
 - **Don't give it away.** Line 1 and the cover never say a `secret` word. They make people wonder; the answer lands in the `payoff` line, which has a picture of its own.
-- **Line 1 has 24 words at most** and may be a question, but a sight is stronger than a question.
+- **Line 1 has 24 words at most** in a story. In an education reel it has 12 at most, because it stands as a title over the first picture. It may be a question, but a sight is stronger than a question.
 - **Full, simple sentences**, 24 words at most, and between 5 and 14 on average. Everyday words. A word of four or more syllables, or eleven or more letters, goes in `terms` with the line that explains it. Nothing clipped, no echoes ("No glue, no nails").
 - **The end runs into the beginning.** There is no end card, no sign-up and no goodbye: the last line leads into the first one and the last picture becomes the first picture, so that the reel can go round and round.
-- **Nobody says Memora.** No line sells anything. The name stands on one thing in the picture, where it could really stand (a ship's sign, a van, a mug, a shop): `sign` says in which shot and on what.
+- **Nobody says Memora.** No line sells anything. The name stands on one thing in the picture, where it could really stand (a ship's sign, a van, a mug, the ruler on the workbench): `sign` says in which shot and on what.
 - Every number said is in `data.json` ("ninety percent" = 90 or 0.9, "a third" = 0.333), made-up ones of a story too.
 - American spelling, no dashes, no colons. `validate` refuses contrast framing ("not just X, but Y"), set-ups ("here's the thing"), presenter filler, buzzwords and slogans. When it flags a line, say the whole thing another way.
 
@@ -79,29 +79,29 @@ stand inside a line. The explanation is calm.
 ## The plan
 ```json
 {
- "slug": "r2-train-wheels",                  // the folder's name: the assignment's slug_prefix and a short name
+ "slug": "r2-missing-corner",                // the folder's name: the assignment's slug_prefix and a short name
  "kind": "education", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Rockets, Daybreak)
- "topic": {"slug": "train-wheels-cones", "topic": "How a train gets round a corner", "subject": "Physics", "level": "both"},     // one of the assignment's three choices
- "hook": "Who is *steering* this train?",    // the cover's title: 42 letters at most, three to five words, the key word in *stars*
- "told": "An impossible sight first, then one pair of wheels on a workbench shows step by step how it steers itself.",     // how this reel is told: the next ones have to be told another way
- "explain": {"question": "How does a train get round a corner without a steering wheel?", "answer": "Its wheels are shaped like cones, so in a bend the outer one rolls on a wider part and gets further with every turn.",
-             "lines": ["cone", "wide", "further"], "secret": ["cone", "wide part"]},
- "payoff": "further",                        // the line in which the answer lands
+ "topic": {"slug": "quadratic-formula-derivation", "topic": "Where the quadratic formula comes from", "subject": "Math", "level": "high school"},     // one of the assignment's three choices
+ "hook": "One missing *corner*",             // the cover's title: 42 letters at most, three to five words, the key word in *stars*
+ "told": "The finished blocks with a hole in them come first, then the equation turns into those blocks step by step until one piece fills the hole.",     // how this reel is told: the next ones have to be told another way
+ "explain": {"question": "Where does the quadratic formula come from?", "answer": "Draw the equation as a square and a strip, cut the strip in half, and add the small corner that turns everything into one full square.",
+             "lines": ["blocks", "cut", "corner", "add"], "secret": ["full square"]},
+ "payoff": "add",                            // the line in which the answer lands
  "terms": {},                                // hard word -> the line that explains it
- "sign": {"shot": "speed", "on": "the brass plate in the cab"},      // where the name Memora stands
+ "sign": {"shot": "square", "on": "the ruler on the workbench"},     // where the name Memora stands
  "vo": {"voice": "Jack John", "lines": [
-  {"id": "ask", "text": "[curious] Nobody is *steering* this train."},
-  {"id": "axle", "text": "Both wheels are fixed to one axle, so they turn together."}
+  {"id": "hook", "text": "The quadratic formula comes from one missing *corner*."},
+  {"id": "cut", "text": "Cut the strip in *half* and put one half on top."}
  ]},
  "shots": [
-  {"id": "train", "on": "ask", "place": "day"},                       // starts with a line
-  {"id": "hands", "on": "ask", "word": "steering", "place": "day"}    // or on a word of it ("n": 2 = the second time it is said)
+  {"id": "whole", "on": "hook", "place": "studio"},                   // starts with a line
+  {"id": "gap", "on": "hook", "word": "missing", "place": "studio"}   // or on a word of it ("n": 2 = the second time it is said)
  ],
  "sounds": [
-  {"play": "horn", "shot": "train", "after": 0.3, "gain": -2},
-  {"play": "bell", "on": "axle", "word": "one", "note": 5}
+  {"play": "sparkle", "on": "hook", "word": "missing", "note": 3, "gain": -3},
+  {"play": "snap", "on": "cut", "word": "Cut"}
  ],
- "cover": {"shot": "hands", "at": 0.6, "alt": "A boy in a green cap shrugs in the cab of a red steam engine while it races round a bend."}
+ "cover": {"shot": "gap", "at": 0.5, "alt": "Blue and orange blocks form a square with one corner missing. The gap glows yellow."}
 }
 ```
 (The comments are for you; the real file has none.)
@@ -109,7 +109,7 @@ stand inside a line. The explanation is calm.
 - **`lines`**: one thought each. Words in `*stars*` are key words: amber in the captions. One per line, the word that matters.
 - **`shots`**: in the order they are said. The first starts with line 1. Cut on the word, inside the line; the cut lands on the beat just before it, by itself. The payoff line has a shot of its own, and the last shot stays to the end (20 words at most),
   because it travels back to the first picture.
-- **`cast`**: who is in it. Every line in which somebody speaks has the words in "quotes" and says who: `{"id": "ha", "says": "captain", "text": "\"He must have stopped!\""}`. See "People".
+- **`cast`** (stories only): who is in it. Every line in which somebody speaks has the words in "quotes" and says who: `{"id": "ha", "says": "captain", "text": "\"He must have stopped!\""}`. See "People".
 - **`hush`** (if you like): `{"from": {"on": "hammer", "word": "And"}, "to": {"on": "hammer", "word": "hitting"}}` stops the music from one word to another, for a joke that lands in silence.
 
 ## Accuracy: compute.py
@@ -242,16 +242,39 @@ Each is a real setting with its own light. Take the one where the thing really h
 | `inside` | soft lamp light and nothing else: for a room a scene builds itself |
 | `cut` | a plain pale wall: side views and models cut open |
 
+## The look of an education reel
+Armaan chose it on 30 December 2026: the quadratic formula reel, "use that only", cooler, and with no people. `reels/examples/r2-missing-corner/` is that look. Every education reel has it, whatever the topic:
+
+- **The answer is built, not told.** What the topic is about becomes solid blocks and shapes (`g.box`, `g.slab`, `g.ball`, `g.turned`) that drop in, get cut, slide, turn and fill a gap. One move per line, on the word that names it, and nothing on the screen that no line speaks about.
+- **One color for one thing, from the first frame to the last**, in the object and in the letters: blue is the square and its x squared, orange the strip and its b, yellow the piece that was missing. Three colors, and white for the rest.
+- **The equation changes in step with the blocks.** It stands on its plate above them, and every step they take shows in it at the same moment. A topic without an equation has a number, a length or a word there instead, but only if it helps.
+- **Two places**: the dark violet `studio` for what shines (equations, curves, the first and the last picture) and a real one for the building, mostly the `desk`. `space`, `lab` or `hall` when the thing belongs there. In the `studio` the light is strong: take deeper colors there (`'#1450d8'`, `'#e85a08'`), or they wash out.
+- **Every second has a hit**: a block that lands with a `shock` and a jolt of the camera (`hit`), a `blade` of light that cuts, `sparks`, letters that fly over the equals sign, an outline that runs around the finished shape. One at a time, and each of them means something: the blade cuts because the voice says "cut".
+- **The camera flies**: into the gap, around the block, back out for the whole. Never a frame that stands still.
+- **The first picture is the finished thing with the question in it** (a gap, a piece that doesn't fit, a number that can't be right), glowing, and the last picture becomes it again.
+- **No people**: no `human`, `person` or `astronaut`, no hands, no cast, nobody speaks but the voice. `validate` refuses them.
+
+The look stays, the reel never does: another object, another way in, another last move every time.
+
+**`formula(g, {at}, 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}', {…})`** makes letters you could pick up. It faces the camera at `az` 90; keep `az` between 70 and 110 while it has to be read. In TypeScript every `\` is written twice.
+- Written the TeX way: `x^2`, `b_1`, `\frac{}{}`, `\sqrt{}`, `( )` that grow by themselves, `\pm \cdot \times \div \approx \neq \leq \geq \infty \to \pi \theta …`, `\text{area}`. `\orange{bx}` colors a part (any color of the kit). `\n` starts a new line: better two lines than small letters.
+- `size` is how high the letters are, `wide` how wide it may get at most (about .85 of the camera's `size`). `plate: true` puts it on a dark plate: always over the workbench. `look: {mat: 'gold'}`, `color` for the letters that have none.
+- **`from: 'the formula before', k`** flies it over: letters that are in both move to their new place, new ones pop up, old ones drop away. `k` is 0 to 1, for example `prog(s.said('divide'), -.1, .7)`. Letters are the same when sign and color are the same; `\tag{c}{…}` ties others together. Without `from`, `k` brings in the letters one by one.
+- `hot: 'orange', heat: pulse(s.said('strip'), .6)` lights up one color for a moment.
+
+**Hits**, each with the seconds since it happened (`s.said('cut')`), and nothing before: `sparks(g, at, t, {n, color, along, dir, speed, floor})`, `shock(g, at, t, {r, color, axis})` a ring that runs outwards, `blade(g, a, b, t, {back})` a cut of light from a to b.
+Keep `shock`, `sparks` and `g.glow` **behind** the letters (a smaller z), or they hide them.
+
 ## What makes a picture work
 The whole look depends on this list. Go through it for every shot.
 
-- **Never a slide.** Formulas, letters and labels on a dark background are what people swipe away. Explain with things: blocks, wheels, water, hands. A real object on a bright bench beats any diagram.
+- **Never a slide.** Flat text on a dark background is what people swipe away. Explain with things: blocks, wheels, water. An equation is a thing too, when it is made of solid, glowing letters that fly, get cut and change (`formula`), and when what it says happens to an object as well.
 - **Show the sentence, don't illustrate the topic.** "The middle gets thinner" shows the middle getting thinner on the word "thinner". A nice view of
   the object while the voice talks about something else is a wasted shot.
-- **Big.** The subject fills the picture. `size` is how many units fit between y 480 and 1440 of 1920, so a thing 6 to 7 units tall needs `size` 5.5 to 7.5. Let the camera `look` a little below the middle of what matters: it then sits
+- **Big.** The subject fills the picture. `size` is how many units fit between y 480 and 1440 of 1920, so a thing 6 to 7 units tall needs `size` 5.5 to 7.5. In a story let the camera `look` a little below the middle of what matters: it then sits
   higher, clear of the captions. If in doubt, move closer: a close-up of the one part that matters beats the whole object.
 - **Something happens** in every shot, not only the camera: it turns, falls, lights up, breaks, grows, is measured.
-- **The words need room.** The captions of every line are big and low, about y 1280 to 1420 of 1920. Keep faces, hands, labels and what matters above y 1250. The top of the picture is free, down from about y 150.
+- **The words need room.** A story's captions are big and low, about y 1280 to 1420 of 1920: keep faces, hands and what matters between y 150 and 1250. An education reel has its words at the top, the title down to about y 500 and the captions about y 270 to 400: keep what matters between y 430 and 1490.
 - **Low cameras look best** (`el` -4 to 7). From high up everything becomes a small model on a floor; use `top` when the idea is flat.
 - **One thing at a time is bright.** Fade what isn't the point with `{mat: 'wood', opacity: .3}`, or darken the place with `g.mood({dark: .6})` and let the
   one thing glow.
@@ -260,7 +283,7 @@ The whole look depends on this list. Go through it for every shot.
 - **Labels stand beside the thing**, never over the arrow or the part they name. Three words at most, two labels in a picture at most.
 - **The first frame counts.** The reel starts mid-movement on its strangest picture, not on an empty table.
 - **Cut to something different**: another size, another side, another place. Two shots in a row that look alike feel like one that doesn't move.
-- `person` is for scale and for doing things. Somebody whose face matters is a `human` ("People"). Never two people just standing there.
+- `person` is for scale and for doing things, in a story. Somebody whose face matters is a `human` ("People"). Never two people just standing there.
 
 `check` measures all this: a shot that stands still, is nearly black or white, or hides its subject behind the words is refused with
 its name; "moves little" is a warning worth acting on.
@@ -288,7 +311,7 @@ the `word` for something that moves in the picture (a throw, a swing). The music
 grid, so take the simplest, brightest, strangest picture: one thing, close up. `alt` says in one or two plain sentences what the picture shows.
 
 ## People
-A story has people in it, and an education reel may have one. They have to be *somebody*: decide who they are before you write a word, because the best line is one that only this person would say.
+A story has people in it; an education reel never has any. They have to be *somebody*: decide who they are before you write a word, because the best line is one that only this person would say.
 
 - **The main character is the same in every story**: `HERO`, a boy with a green cap, freckles, a red scarf, a leather tool apron and a lantern that never leaves him. Never change his looks, his clothes or his age. He is curious and stubborn, tries things out instead of arguing, stays calm
   when others shout, and says very little, dry and a bit funny. His weak spot: he can't leave a thing alone once he wonders about it. The script calls him "this boy" or "the boy"; he has no name and no job. He doesn't have to be right, and he doesn't have to win.

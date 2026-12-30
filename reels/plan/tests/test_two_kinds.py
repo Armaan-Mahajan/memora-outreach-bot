@@ -5,7 +5,7 @@ import pytest
 HERE = Path(__file__).parent; REELS = HERE.parents[1]; sys.path[:0] = [str(HERE.parent), str(HERE)]
 from two_kinds import RULES, sent, thinking_problems
 from validate_plan import plan_problems
-CFG = json.loads((REELS / 'config.json').read_text()); EX = {'story': REELS / 'examples/r1-clown-nose', 'education': REELS / 'examples/r2-train-wheels'}
+CFG = json.loads((REELS / 'config.json').read_text()); EX = {'story': REELS / 'examples/r1-clown-nose', 'education': REELS / 'examples/r2-missing-corner'}
 said = lambda P, *w: any(all(x in p for x in w) for p in P)
 KINDS = list(EX)
 
@@ -47,8 +47,8 @@ def test_the_answer_is_not_given_away(tmp_path, kind):
     assert said(check(tmp_path, kind, lambda p: p.update(hook=f'It is the {word(p)}')), 'hook', 'gives the answer away')
 
 
-def test_the_answer_is_found_in_any_form(tmp_path): assert said(check(tmp_path, 'education', lambda p: line(p, 0, 'Two cones are rolling along these rails today.')), 'gives the answer away')
-def test_line_1_and_the_cover_may_ask(tmp_path): assert check(tmp_path, 'education', lambda p: (line(p, 0, '[curious] Who is *steering* this train?'), p.update(hook='Who is *steering* this train?'))) == []
+def test_the_answer_is_found_in_any_form(tmp_path): assert said(check(tmp_path, 'education', lambda p: line(p, 0, 'Two full squares are standing on this bench today.')), 'gives the answer away')
+def test_line_1_and_the_cover_may_ask(tmp_path): assert check(tmp_path, 'education', lambda p: (line(p, 0, 'Where does the quadratic formula get its missing *corner*?'), p.update(hook='Who took the *corner*?'))) == []
 
 
 @pytest.mark.parametrize('kind', KINDS)
@@ -56,7 +56,7 @@ def test_there_is_no_template(tmp_path, kind):
     """nobody has to bet, speak, shout or be against anybody, and one place is enough"""
     def calm(p):
         for l in p['vo']['lines']: l['text'] = l['text'].replace('"', ''); l.pop('says', None)
-        p['cast'] = {'hero': {'wants': 'to find out why it works'}}
+        if kind == 'story': p['cast'] = {'hero': {'wants': 'to find out why it works'}}
         for s in p['shots']: s['place'] = 'day'
         p['sounds'] = [s for s in p['sounds'] if s['play'] not in ('whoosh', 'swish', 'gust', 'wind', 'rise', 'swell')] + [{'play': 'tick', 'shot': p['shots'][1]['id']}] * 12
     assert not [x for x in check(tmp_path, kind, calm) if 'very short' not in x and 'echo' not in x and 'under 4 words' not in x and 'average' not in x and 'exclamation' not in x]
@@ -69,7 +69,11 @@ def test_what_the_voice_never_says(tmp_path, text, words): assert said(check(tmp
 def test_who_speaks_is_somebody(tmp_path):
     assert said(check(tmp_path, 'story', lambda p: p['vo']['lines'][2].pop('says')), 'says'); assert said(check(tmp_path, 'story', lambda p: p['cast']['captain'].pop('flaw')), 'cast.captain', 'flaw')
     assert said(check(tmp_path, 'story', lambda p: line(p, 2, '[shouting] "That is impossible!"')), 'anybody'); assert said(check(tmp_path, 'story', lambda p: p.pop('cast')), 'cast')
-    assert said(check(tmp_path, 'education', lambda p: line(p, 2, '"Watch these two paper cups go."')), 'cast')
+
+
+def test_an_education_reel_has_no_people(tmp_path):
+    assert said(check(tmp_path, 'education', lambda p: line(p, 2, '"Watch these two paper cups go."')), 'no people'); assert said(check(tmp_path, 'education', lambda p: p.update(cast={'hero': {'wants': 'to know'}})), 'no people')
+    assert said(check(tmp_path, 'education', lambda p: line(p, 0, 'The quadratic formula that everybody learns by heart at school comes from one missing *corner*.')), '12 at most', 'title')
 
 
 def test_directions_for_the_voice(tmp_path):
@@ -100,4 +104,4 @@ def test_thinking_is_more_than_headings(tmp_path):
     assert said(check(tmp_path, kind, think=twice), 'same idea twice')
     def same(t): a = re.search(r'(?s)## Draft 1\n(.*?)(?=\n## )', t)[1]; return re.sub(r'(?s)(## Draft 2\n).*?(?=\n## )', lambda m: m[1] + a, t)
     assert said(check(tmp_path, kind, think=same), 'draft 2 is draft 1')
-    assert said(check(tmp_path, kind, think=lambda t: re.sub(r'(?s)(## Heard once\n).*', r'\1It was about a train and some rails, and it was very nice to look at, and the driver waved at the end of it all.', t)), 'did not arrive')
+    assert said(check(tmp_path, kind, think=lambda t: re.sub(r'(?s)(## Heard once\n).*', r'\1It was about some blocks on a table, and they were very nice to look at, and there was a lot of light at the end of it all.', t)), 'did not arrive')

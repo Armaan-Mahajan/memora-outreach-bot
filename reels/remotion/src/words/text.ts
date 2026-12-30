@@ -1,5 +1,5 @@
 // Which words are on screen when. Pure, so tools/test_words.mjs can check it without a browser.
-import type { Line, Resolved, Word } from '../scene/types.ts';
+import { type Line, type Resolved, type Word, low } from '../scene/types.ts';
 
 /** what one caption shows */
 export type Chunk = { words: Word[]; s: number; e: number; line: string };
@@ -19,9 +19,9 @@ export const cut = (words: Word[], most = 4): Word[][] => { const out: Word[][] 
   for (let i = 1; i < out.length; i++) if (out[i].length === 1 && out[i - 1].length < most && !/[.?!]["”’)]?$/.test(out[i - 1][out[i - 1].length - 1].w)) { out[i - 1].push(...out[i]); out.splice(i--, 1); }      // no word all alone
   return out; };
 
-/** every caption of the reel. The first line is the hook and the last the end card: they have a place of their own. In a story the first line is a caption too, and captions are shorter. A reel that runs round has neither hook nor end card: every line is a caption. Without a voice each line stands whole until the next one. */
+/** every caption of the reel. The first line is the hook and the last the end card: they have a place of their own. In a story the first line is a caption too, and captions are shorter. A reel that runs round has no end card, so its last line is a caption. Without a voice each line stands whole until the next one. */
 export const captions = (R: Pick<Resolved, 'lines' | 'kind' | 'shape' | 'loop'>): Chunk[] => { if (R.kind === 'music') return R.lines.slice(1, -1).map((l, i) => ({ words: l.words, line: l.id, s: l.words[0].s, e: R.lines[i + 2].at }));
-  const story = R.shape === 'story' || !!R.loop, all = R.lines.slice(story ? 0 : 1, R.loop ? undefined : -1).flatMap(l => cut(isYou(l) ? l.words.slice(YOU.split(' ').length) : l.words, story ? 3 : 4).map(words => ({ words, line: l.id, s: words[0].s - .06, e: words[words.length - 1].e + .3 })));
+  const story = low(R), all = R.lines.slice(story ? 0 : 1, R.loop ? undefined : -1).flatMap(l => cut(isYou(l) ? l.words.slice(YOU.split(' ').length) : l.words, story ? 3 : 4).map(words => ({ words, line: l.id, s: words[0].s - .06, e: words[words.length - 1].e + .3 })));
   return all.map((c, i) => ({ ...c, e: Math.min(c.e, all[i + 1]?.s ?? Infinity) })); };
 
 /** splits words into at most `most` rows of even width; widths in px at full size. Returns the rows and the size that fits `room`. A row less is worth letters up to 14 % smaller */

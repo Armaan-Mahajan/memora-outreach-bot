@@ -14,7 +14,7 @@ const run = async (code, dir) => { const r = buildSync({ stdin: { contents: code
   return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64')); };
 export const load = async a => { const dir = reelDir(a), R = JSON.parse(fs.readFileSync(path.join(dir, 'resolved.json'), 'utf8'));
   const at = n => JSON.stringify(path.join(SCENE, n)); let m;
-  try { m = await run(`export { scene } from ${JSON.stringify(path.join(dir, 'scene'))}; export * from ${at('cam.ts')}; export * from ${at('clock.ts')}; export * from ${at('flat.ts')}; export * from ${at('look.ts')}; export * as math from ${at('math.ts')};`, dir); }
+  try { m = await run(`export { scene } from ${JSON.stringify(path.join(dir, 'scene'))}; export * from ${at('cam.ts')}; export * from ${at('clock.ts')}; export * from ${at('flat.ts')}; export * from ${at('look.ts')}; export * from ${at('formula.ts')}; export * from ${at('fx.ts')}; export * as math from ${at('math.ts')};`, dir); }
   catch (e) { if (e.errors) throw new Error('scene.ts does not compile:\n' + e.errors.map(x => `  ${x.location ? `${path.basename(x.location.file)}:${x.location.line}: ` : ''}${x.text}`).join('\n')); throw e; }
   if (!m.scene) throw new Error('scene.ts has no `export const scene`'); return { dir, scene: m.scene, R, kit: m }; };
 
@@ -28,16 +28,16 @@ export const serve = async (dir, mod, name, to) => { const { bundle } = await im
 /** which argument of a call is its look, and what it is made of if nothing is said */
 const LOOK = { ball: 2, rod: 3, pill: 3, box: 2, ring: 3, disc: 3, cone: 3, arrow: 3, tube: 2, slab: 2, sheet: 1, sculpt: 6, turned: 1, solid: 2, dots: 2 }, WORDS = new Set(['label', 'dim', 'trace']);
 const nums = (v, where) => { if (typeof v === 'number') { if (!Number.isFinite(v)) throw new Error(`${where}: ${v} is not a number that can be drawn`); } else if (Array.isArray(v)) for (const x of v) nums(x, where); else if (v && typeof v === 'object') for (const x of Object.values(v)) nums(x, where); };
-const kitPrint = () => { const h = crypto.createHash('sha1'); for (const f of fs.readdirSync(SCENE).sort()) if (/\.tsx?$/.test(f)) h.update(fs.readFileSync(path.join(SCENE, f))); return h.digest('hex'); };
+const kitPrint = () => { const h = crypto.createHash('sha1'); for (const f of fs.readdirSync(SCENE).sort()) if (/\.tsx?$|^letters\.json$/.test(f)) h.update(fs.readFileSync(path.join(SCENE, f))); return h.digest('hex'); };
 let kitHash;
 /** a few points of what a call draws, in the units of its group: enough to say where on the screen it is */
 const some = (p, n = 12) => p.length <= n ? p : Array.from({ length: n }, (_, i) => p[Math.floor(i * (p.length - 1) / (n - 1))]), ends = a => [0, .25, .5, .75, 1].map(k => a[0].map((x, i) => x + (a[1][i] - x) * k)), hoop = i => a => { const n = a[i] ?? [0, 1, 0], l = Math.hypot(...n) || 1, [x, y, z] = n.map(v => v / l), u = Math.abs(y) < .9 ? [z, 0, -x] : [0, -z, y], q = Math.hypot(...u), p = u.map(v => v / q), w = [y * p[2] - z * p[1], z * p[0] - x * p[2], x * p[1] - y * p[0]]; return Array.from({ length: 8 }, (_, j) => a[0].map((c, d) => c + a[1] * (Math.cos(j * Math.PI / 4) * p[d] + Math.sin(j * Math.PI / 4) * w[d]))); }, round = (c, x, y, z) => [c, [c[0] + x, c[1], c[2]], [c[0] - x, c[1], c[2]], [c[0], c[1] + y, c[2]], [c[0], c[1] - y, c[2]], [c[0], c[1], c[2] + z], [c[0], c[1], c[2] - z]];
 const PTS = { ball: a => { const r = typeof a[1] === 'number' ? [a[1], a[1], a[1]] : a[1]; return round(a[0], ...r); }, rod: ends, pill: ends, cone: ends, arrow: ends, beam: ends, box: a => round(a[0], a[1][0] / 2, a[1][1] / 2, a[1][2] / 2), ring: hoop(4), disc: hoop(4), tube: a => some(a[0]), solid: a => some(a[0]), dots: a => some(a[0], 40),
   slab: a => some(a[0]).map(([x, z]) => [x, 0, z]), sheet: a => [0, .25, .5, .75, 1].flatMap(u => [0, .5, 1].map(v => a[0](u, v))), sculpt: a => [a[3], a[4]], turned: a => some(a[0]).map(([, y]) => [0, y, 0]), card: a => [a[0]], planet: a => round(a[1], a[2], a[2], a[2]) };
-/** the part of the 1080 x 1920 picture that no words cover: under the captions, above the mark; in a reel that runs round, above its captions */
-const FREE = { x: [20, 1060], y: [430, 1490] }, ROUND = { x: [20, 1060], y: [150, 1270] };
+/** the part of the 1080 x 1920 picture that no words cover: under the captions, above the mark; in a story, above its captions */
+const FREE = { x: [20, 1060], y: [430, 1490] }, LOW = { x: [20, 1060], y: [150, 1270] };
 /** every frame of one shot, drawn with a stand-in that checks what it is given. print changes when the picture would; inside: how much of what can be seen of it is in the free part of the picture (null: only light; what runs off the screen in a close-up does not count, unless nearly nothing is left on it). */
-export const dry = (kit, scene, R, id, step = 1) => { const free_ = R.loop ? ROUND : FREE, b = R.shots.find(s => s.id === id), shot = kit.shotOf(scene, id), h = crypto.createHash('sha1'); h.update((kitHash ??= kitPrint()) + b.place); let most = 0, n = 0, beams = 0, slide = 0, cam = null, m = kit.math.ID, own = [0, 0, 0], sum = 0, count = 0;
+export const dry = (kit, scene, R, id, step = 1) => { const free_ = R.kind === 'story' ? LOW : FREE, b = R.shots.find(s => s.id === id), shot = kit.shotOf(scene, id), h = crypto.createHash('sha1'); h.update((kitHash ??= kitPrint()) + b.place); let most = 0, n = 0, beams = 0, slide = 0, cam = null, m = kit.math.ID, own = [0, 0, 0], sum = 0, count = 0;
   const f0 = Math.ceil(b.at * 30 - 1e-6), f1 = Math.ceil(b.end * 30 - 1e-6) - 1; let T = 0;
   const g = new Proxy({}, { get: (_, name) => { if (typeof name !== 'string' || !SHAPES.includes(name)) throw new Error(`g.${String(name)} does not exist. There is: ${SHAPES.join(', ')}`);
     return (...a) => { nums(a.filter(x => typeof x !== 'function'), `g.${name}`); if (WORDS.has(name)) return; n += name === 'dots' ? a[0].length : 1; if (name === 'beam') beams++;

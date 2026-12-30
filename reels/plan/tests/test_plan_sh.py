@@ -147,7 +147,7 @@ def test_a_recording_waits_through_the_second_build(tmp_path):
 
 def test_a_day_of_only_the_two_new_kinds(tmp_path):
     """the two worked examples go the whole way: no app, a direction in front of a line, an end that runs into the start, and what tomorrow has to know is in the records"""
-    d = Day(tmp_path); (d.work / 'assignment.json').write_text(json.dumps({'reels': [{'kind': 'story'}, {'kind': 'education'}]})); code, out = d('prepare'); assert code == 0 and 'the demo app is not built' in out, out; (d.work / 'assignment.json').unlink(); E = ('r1-clown-nose', 'r2-train-wheels')
+    d = Day(tmp_path); (d.work / 'assignment.json').write_text(json.dumps({'reels': [{'kind': 'story'}, {'kind': 'education'}]})); code, out = d('prepare'); assert code == 0 and 'the demo app is not built' in out, out; (d.work / 'assignment.json').unlink(); E = ('r1-clown-nose', 'r2-missing-corner')
     for s in E: shutil.copytree(REAL / 'examples' / s, d.work / 'plans' / s, ignore=shutil.ignore_patterns('data.json', '__pycache__'))
     for s in E:
         for step in ('validate', 'voice', 'check'): code, out = d(step, s, FAKE_SPEED='3.7' if s == E[0] else '2.9'); assert code == 0, (s, step, out[-3000:])

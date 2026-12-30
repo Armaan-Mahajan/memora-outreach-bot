@@ -73,7 +73,7 @@ export function makeStage(asset: (n: string) => string, W: number, H: number): S
   const pools = new Map<string, Pool>(), geos = new Map<string, { g: THREE.BufferGeometry; used: number }>(), glow = lights(root); let tickNo = 0;
   const cards = new Map<string, { o: THREE.Mesh; used: boolean }>(), globes = new Map<string, { b: ReturnType<typeof sky.planet> | ReturnType<typeof sky.sunBall>; used: boolean }>(); let wait: Promise<unknown>[] = [], mood: Mood = {}, at: M34 = ID;
   const put = (form: Form, k: Skin, m: M34, o: Shape = {}, tint?: string) => { if (k.opacity <= .01) return; const [mk, mt] = mats.get(k, o), id = form[0] + '#' + mk; let p = pools.get(id);
-    if (!p) { let e = geos.get(form[0]); if (!e) geos.set(form[0], e = { g: form[1](), used: tickNo }); pools.set(id, p = new Pool(e.g, mt, root, k.mat !== 'glow' && k.opacity > .85, k.opacity < 1 ? 3 : 0)); } const e = geos.get(form[0])!; e.used = tickNo;
+    if (!p) { let e = geos.get(form[0]); if (!e) geos.set(form[0], e = { g: form[1](), used: tickNo }); pools.set(id, p = new Pool(e.g, mt, root, k.mat !== 'glow' && k.opacity > .85 && k.glow < .25, k.opacity < 1 ? 3 : 0)); } const e = geos.get(form[0])!; e.used = tickNo;
     p.put(mul(at, m), col(tint ?? k.color, k.mat === 'glow' ? 1.05 + .55 * (k.glow || .5) : 1)); };
   const world3 = (p: V3) => apply(at, p), scale = () => Math.cbrt(Math.abs(at[0] * (at[5] * at[10] - at[6] * at[9]) - at[1] * (at[4] * at[10] - at[6] * at[8]) + at[2] * (at[4] * at[9] - at[5] * at[8])));
   const g: Draw = {

@@ -190,8 +190,8 @@ test('a dry run says how much of a shot is where nothing covers it: between the 
   assert.ok(inside(g => g.ball([0, 0, 0], .5)) > .99, 'in the middle');
   assert.ok(inside(g => { g.ball([0, 2.4, 0], .2); g.box([0, 2.6, 0], [.2, .2, .2]); }) < .01, 'behind the captions');
   assert.ok(inside(g => g.rod([0, -2.2, 0], [0, -2.6, 0], .1)) < .01, 'behind the mark');
-  const round = draw => dry(kit, { a: { cam, draw, hand: 0 } }, { ...R, loop: true }, 'a').inside;
-  assert.ok(round(g => g.ball([0, 2.2, 0], .1)) > .99, 'a reel that runs round has nothing at the top');
+  const round = draw => dry(kit, { a: { cam, draw, hand: 0 } }, { ...R, kind: 'story', loop: true }, 'a').inside;
+  assert.ok(round(g => g.ball([0, 2.2, 0], .1)) > .99, 'a story has nothing at the top');
   assert.ok(round(g => g.ball([0, -1.4, 0], .1)) < .01 && inside(g => g.ball([0, -1.4, 0], .1)) > .99, 'and its captions low down');
   assert.ok(inside(g => g.ball([4, 0, 0], .5)) < .01, 'beside the picture'); assert.ok(inside(g => g.ball([0, 0, 30], .5)) < .01, 'behind the camera');
   const half = inside(g => { g.ball([0, 0, 0], .3); g.group({ at: [0, 2.5, 0] }, () => g.group({ size: .5 }, () => g.ball([0, .1, 0], .3))); }); assert.ok(half > .45 && half < .55, `groups move what is in them: ${half}`);
@@ -229,4 +229,15 @@ test('people move twelve steps a second: s.step is the last of them, and starts 
   const R = { bpm: 120, dur: 4, lines: [{ id: 'a', at: 0, words: [{ w: 'go', s: .5, e: .7 }] }], shots: [{ id: 'x', at: 0, end: 1.03 }, { id: 'y', at: 1.03, end: 4 }] };
   const seen = new Set(); for (let f = 0; f < 30; f++) seen.add(moment(R, f / 30).step.t.toFixed(4)); assert.equal(seen.size, 12);
   const s = moment(R, 1.03 + .1).step; assert.ok(Math.abs(s.t - 1 / 12) < 1e-9 && Math.abs(s.T - 1.03 - 1 / 12) < 1e-9); assert.ok(Math.abs(moment(R, .57).step.said('go')) < 1e-9); assert.ok(Math.abs(moment(R, .59).step.step.t - moment(R, .59).step.t) < 1e-9);
+});
+
+test('formulas: read the TeX way, laid out, and flown from one into the next', async () => {
+  const { load, dry } = await import('./scene.mjs'), { kit } = await load(new URL('./smoke/', import.meta.url).pathname), { layout, formula, sparks, shock, blade } = kit;
+  const ids = t => layout(t).pieces.map(p => p.id); assert.deepEqual(ids('x^2 + \\orange{bx}'), [':x:1', ':2:1', ':+:1', 'orange:b:1', 'orange:x:1'], 'colors tell the same letter apart');
+  const f = layout('\\frac{a}{b}').pieces, [a, bar, b] = f; assert.equal(f.length, 3); assert.ok(a.at[1] > bar.at[1] && bar.at[1] > b.at[1], 'one over the other'); assert.ok(layout('x^2').pieces[1].size[1] < 1 && layout('x^2').pieces[1].at[1] > .2);
+  assert.ok(layout('(\\frac{a}{b})').pieces[0].size[1] > layout('(a)').pieces[0].size[1], 'brackets grow'); assert.ok(layout('a + b\n= c').w < layout('a + b = c').w && layout('a + b\n= c').up > layout('a + b = c').up, 'two lines');
+  for (const [t, says] of [['\\frac{a}{b', 'is missing'], ['\\wurzel{a}', 'not known'], ['a # b', 'there is no "#"'], ['a)', 'too many']]) assert.throws(() => layout(t), e => e.message.includes(says), t);
+  const R = { slug: 'x', kind: 'education', dur: 1, bpm: 120, end_card: 1, lines: [], shots: [{ id: 'a', place: 'studio', at: 0, end: 1 }] }, cam = () => ({ pos: [0, 0, 12], look: [0, 0, 0], fov: 34 }), run = draw => dry(kit, { a: { cam, draw, hand: 0 } }, R, 'a');
+  for (const k of [0, .3, .7, 1]) run(g => { formula(g, {}, 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}', { wide: 4, k, from: 'ax^2 + bx + c = 0', plate: true }); formula(g, {}, '\\pi r^2', { k, hot: 'x' }); sparks(g, [0, 0, 0], k, { along: [1, 0, 0] }); shock(g, [0, 0, 0], k); blade(g, [-1, 0, 0], [1, 0, 0], k, { back: [0, 0, -1] }); });
+  assert.ok(run(g => formula(g, {}, 'aaaaaaaaaaaaaaaaaaaaaaaa', { size: 2, wide: 3 })).inside > .99, 'wide keeps a long one in the picture');
 });

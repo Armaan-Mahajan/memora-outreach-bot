@@ -835,6 +835,7 @@
       "twins": [
         "completing-square-literal"
       ],
+      "build": true,
       "ask": "Where does the quadratic formula come from?"
     },
     {
@@ -883,6 +884,7 @@
       "twins": [
         "radians-string"
       ],
+      "build": true,
       "ask": "Why do mathematicians measure angles in radians?",
       "lesson": true
     },
@@ -910,6 +912,7 @@
       "twins": [
         "point-nine-repeating"
       ],
+      "build": true,
       "ask": "How can 0.999 and so on be exactly one?",
       "lesson": true
     },
@@ -926,6 +929,7 @@
       "twins": [
         "times-i"
       ],
+      "build": true,
       "ask": "How can a number that doesn't exist be useful?",
       "lesson": true
     },
@@ -939,6 +943,7 @@
       "notes": "Pure math identity, zero curriculum disagreement, and a genuinely common point of confusion -- good hook value.",
       "reel": true,
       "prefer": "app",
+      "build": true,
       "ask": "What really goes wrong when you divide by zero?"
     },
     {
@@ -981,6 +986,7 @@
       "twins": [
         "neg-times-neg"
       ],
+      "build": true,
       "ask": "Why does a negative times a negative make a positive?"
     },
     {
@@ -993,6 +999,7 @@
       "notes": "Follows directly from the index law a^m / a^n = a^(m-n) with m = n. Universal. 0^0 is genuinely convention-dependent -- mention it only to say it's excluded, don't try to settle it.",
       "reel": true,
       "prefer": "app",
+      "build": true,
       "ask": "Why is anything to the power of zero equal to one?",
       "lesson": true
     },
@@ -1992,6 +1999,7 @@
       "twins": [
         "circle-area-unroll"
       ],
+      "build": true,
       "ask": "Why is the area of a circle pi times the radius squared?",
       "lesson": true
     },
@@ -2095,6 +2103,7 @@
         "pyramid-third"
       ],
       "people": true,
+      "build": true,
       "ask": "Why does a cone hold exactly a third of its cylinder?",
       "lesson": true
     },
@@ -2144,6 +2153,7 @@
         "door-handle-torque"
       ],
       "people": true,
+      "build": true,
       "ask": "Why does a longer wrench make a stuck bolt easy?",
       "lesson": true
     },
@@ -2602,6 +2612,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why do sunflower seeds sit in spirals?"
     },
     {
@@ -2831,6 +2842,7 @@
       "prefer": "line",
       "research": "2026-12-27",
       "people": true,
+      "build": true,
       "ask": "Why do skaters spin faster when they pull in their arms?",
       "lesson": true
     },
@@ -2879,6 +2891,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "How can a strip of paper have only one side?",
       "lesson": true
     },
@@ -2960,6 +2973,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why is the skin of a ball exactly four circles?",
       "lesson": true
     },
@@ -3010,6 +3024,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why are there only five perfect dice?",
       "lesson": true
     },
@@ -3091,6 +3106,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why do planes fly in curves on the map?"
     },
     {
@@ -3140,6 +3156,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "What is the best way to stack oranges?"
     },
     {
@@ -3279,6 +3296,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why are there two high tides a day and not one?"
     },
     {
@@ -3375,6 +3393,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why does a satellite dish never have to move?"
     },
     {
@@ -3464,6 +3483,7 @@
         "moments-long-spanner"
       ],
       "people": true,
+      "build": true,
       "ask": "Why is the handle on the far side of the door?"
     },
     {
@@ -3594,6 +3614,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why is a rainbow always a circle?"
     },
     {
@@ -3645,6 +3666,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why do the Sun and the Moon look the same size?"
     },
     {
@@ -3670,6 +3692,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How do we know how far away a star is?",
       "lesson": true
     },
@@ -3700,6 +3723,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why are dams so much thicker at the bottom?"
     },
     {
@@ -3713,6 +3737,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How can one hand lift a car?"
     },
     {
@@ -3763,6 +3788,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why do race tracks lean in the bends?"
     },
     {
@@ -3798,6 +3824,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Which part of a moving wheel stands still?"
     },
     {
@@ -3833,6 +3860,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How far away is the horizon?"
     },
     {
@@ -4000,6 +4028,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why is a rocket almost all fuel?"
     },
     {
@@ -4051,6 +4080,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "How can a hole take a picture?"
     },
     {
@@ -4064,6 +4094,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How big does a mirror have to be to show all of you?"
     },
     {
@@ -4077,6 +4108,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How can you tell how far away the lightning is?"
     },
     {
@@ -4276,6 +4308,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why are bubbles always round?"
     },
     {
@@ -4367,6 +4400,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why does every classic football have twelve pentagons?"
     },
     {
@@ -4424,6 +4458,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why does Greenland look as big as Africa?"
     },
     {
@@ -4447,6 +4482,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why do random points on a globe crowd at the poles?",
       "lesson": true
     },
@@ -4528,6 +4564,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why are satellite dishes shaped like that?",
       "lesson": true
     },
@@ -4552,6 +4589,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why do atoms leave exactly 109.5 degrees between their bonds?",
       "lesson": true
     },
@@ -4588,6 +4626,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why do bees build hexagons?"
     },
     {
@@ -4601,6 +4640,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How many handshakes does a whole class need?",
       "lesson": true
     },
@@ -4671,6 +4711,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How did anybody work out pi without a computer?",
       "lesson": true
     },
@@ -4721,6 +4762,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How often can you fold a sheet of paper?"
     },
     {
@@ -4746,6 +4788,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Does a coin remember its last flip?"
     },
     {
@@ -4759,6 +4802,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "Why do so many numbers start with a one?"
     },
     {
@@ -4819,6 +4863,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How can a very accurate test be wrong half the time?"
     },
     {
@@ -4855,6 +4900,7 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
+      "build": true,
       "ask": "How many shuffles bring a deck back in order?"
     },
     {
@@ -4890,6 +4936,7 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
+      "build": true,
       "ask": "Why is a sheet of A4 such an odd size?"
     },
     {
@@ -4994,6 +5041,7 @@
       "reel_only": true,
       "prefer": "line",
       "research": "2026-12-27",
+      "build": true,
       "ask": "What is pi doing in a collision of two blocks?",
       "lesson": true
     },
@@ -5003,6 +5051,7 @@
       "slug": "train-wheels-cones",
       "level": "both",
       "claim": "Train wheels are cones fixed to one axle: on a bend the axle slides outwards, the outer wheel rolls on a wider circle and goes farther per turn, which steers it. With a slope of 1 in 20, a shift of y changes each radius by y/20.",
+      "build": true,
       "ask": "How does a train get round a corner without a steering wheel?",
       "reel": true,
       "reel_only": true,
@@ -5016,6 +5065,7 @@
       "slug": "manhole-cover-round",
       "level": "younger",
       "claim": "A circle is equally wide in every direction, so it can't drop through a slightly smaller round hole. A square's diagonal is 1.41 times its side, so a square cover fits through its own hole.",
+      "build": true,
       "ask": "Why are manhole covers round?",
       "reel": true,
       "reel_only": true,
@@ -5065,6 +5115,7 @@
       "slug": "crisp-saddle-shape",
       "level": "both",
       "claim": "A sheet curved in two directions can't be bent flat without stretching, so a thin saddle is far stiffer than the same sheet flat. Twin idea of the pizza fold.",
+      "build": true,
       "ask": "Why are some crisps shaped like a saddle?",
       "reel": true,
       "reel_only": true,
@@ -5275,6 +5326,7 @@
       "slug": "bike-low-gear",
       "level": "younger",
       "claim": "The work to the top is the same. In a low gear the wheel turns less for each turn of the pedals, so each push is lighter and you need more of them.",
+      "build": true,
       "ask": "Why does a low gear make a hill easier?",
       "reel": true,
       "reel_only": true,
@@ -5337,6 +5389,7 @@
       "slug": "noise-cancelling",
       "level": "both",
       "claim": "A microphone hears the noise and the speaker plays its mirror image: where one wave pushes, the other pulls, and the two add to almost nothing. It works best on steady low sounds.",
+      "build": true,
       "ask": "How can headphones make noise disappear?",
       "reel": true,
       "reel_only": true,
@@ -5350,6 +5403,7 @@
       "slug": "gps-four-satellites",
       "level": "upper",
       "claim": "Each satellite sends the time. The delay gives the distance, one sphere for each satellite. Three spheres meet in a place, and a fourth corrects the phone's own clock. The phone only listens.",
+      "build": true,
       "ask": "How does your phone know where it is?",
       "reel": true,
       "reel_only": true,
@@ -5363,6 +5417,7 @@
       "slug": "leap-year-quarter",
       "level": "younger",
       "claim": "Earth needs 365.2422 days for one round. A day every four years makes 365.25, slightly too much, so three times in 400 years the extra day is left out: 365.2425.",
+      "build": true,
       "ask": "Why does February get an extra day every four years?",
       "reel": true,
       "reel_only": true,
@@ -5375,6 +5430,7 @@
       "slug": "degrees-360",
       "level": "both",
       "claim": "360 has 24 divisors, 100 has nine, so halves, thirds, quarters, fifths and sixths all come out whole. It goes back to Babylon and counting in sixties; nobody left a note saying why, so say so.",
+      "build": true,
       "ask": "Why does a circle have 360 degrees?",
       "reel": true,
       "reel_only": true,
@@ -5387,6 +5443,7 @@
       "slug": "piano-twelve-notes",
       "level": "both",
       "claim": "Going up by the purest step (times 3/2) twelve times gives 129.7, and doubling seven times gives 128. That near miss makes twelve a good number, and each key is out of tune by a hair.",
+      "build": true,
       "ask": "Why does a piano have twelve notes before they repeat?",
       "reel": true,
       "reel_only": true,
@@ -5400,6 +5457,7 @@
       "slug": "guitar-frets-closer",
       "level": "both",
       "claim": "Every fret shortens the string by the same factor, 2^(1/12), about 5.6 %. The same share of a shorter string is a shorter step, and the twelfth fret is exactly halfway.",
+      "build": true,
       "ask": "Why do guitar frets get closer together?",
       "reel": true,
       "reel_only": true,
@@ -5412,6 +5470,7 @@
       "slug": "nine-times-digits",
       "level": "younger",
       "claim": "Each step puts one more ten and takes away a one, so the sum of the digits stays the same (up to 90). It works because nine is one less than ten.",
+      "build": true,
       "ask": "Why do the digits of the nine times table add up to nine?",
       "reel": true,
       "reel_only": true,
@@ -5426,6 +5485,7 @@
       "slug": "divide-by-three-digits",
       "level": "both",
       "claim": "10, 100 and 1,000 are each one more than a multiple of nine. Take away the nines and only the digits are left, so a number and the sum of its digits leave the same remainder.",
+      "build": true,
       "ask": "Why can you test for three by adding up the digits?",
       "reel": true,
       "reel_only": true,
@@ -5439,6 +5499,7 @@
       "slug": "divide-fraction-flip",
       "level": "younger",
       "claim": "Dividing asks how many fit. In every 1 there are 4/3 pieces of size 3/4, so the answer is that many times 4/3: the flip.",
+      "build": true,
       "ask": "Why do you flip the second fraction when you divide?",
       "reel": true,
       "reel_only": true,
@@ -5452,6 +5513,7 @@
       "slug": "subtract-a-negative",
       "level": "younger",
       "claim": "With 5 made of eight blocks and three holes, taking away the three holes leaves eight: 5 − (−3) = 8. No money worries: use balloons and weights, or blocks and holes.",
+      "build": true,
       "ask": "Why does taking away a negative number add?",
       "reel": true,
       "reel_only": true,
@@ -5466,6 +5528,7 @@
       "slug": "pi-every-circle",
       "level": "younger",
       "claim": "Every circle is a scaled copy of every other. Scaling multiplies the way round and the way across by the same number, so their ratio, 3.14159…, never changes.",
+      "build": true,
       "ask": "Why is pi the same for every circle?",
       "reel": true,
       "reel_only": true,
@@ -5479,6 +5542,7 @@
       "slug": "primes-never-end",
       "level": "both",
       "claim": "Multiply all the primes on a list and add one: each of them leaves remainder one, so the result has a prime factor that was not on the list. 2 × 3 × 5 × 7 × 11 × 13 + 1 = 30,031 = 59 × 509.",
+      "build": true,
       "ask": "How do we know the primes never run out?",
       "reel": true,
       "reel_only": true,
@@ -5493,6 +5557,7 @@
       "slug": "one-not-prime",
       "level": "younger",
       "claim": "Every whole number above 1 is a product of primes in exactly one way. If 1 counted, 6 would be 2 × 3, 1 × 2 × 3, 1 × 1 × 2 × 3 and so on, and the rule would break.",
+      "build": true,
       "ask": "Why isn't one a prime number?",
       "reel": true,
       "reel_only": true,
@@ -5544,6 +5609,7 @@
       "slug": "moon-one-side",
       "level": "both",
       "claim": "The Moon does spin: once in 27.3 days, the same time as one trip around Earth. Earth's pull on its slightly stretched shape slowed it until the two matched.",
+      "build": true,
       "ask": "Why do we only ever see one side of the Moon?",
       "reel": true,
       "reel_only": true,
@@ -5671,6 +5737,7 @@
       "slug": "barcode-last-digit",
       "level": "both",
       "claim": "Digits are multiplied by 1 and 3 in turn and the last digit brings the total to a multiple of ten. One wrong digit always breaks that, because 1 and 3 share no factor with 10.",
+      "build": true,
       "ask": "How does a till know that it misread a barcode?",
       "reel": true,
       "reel_only": true,
@@ -5684,6 +5751,7 @@
       "slug": "qr-code-torn",
       "level": "upper",
       "claim": "Extra numbers are worked out from the message, like extra points on a curve. If some are lost, the rest still fix the curve. The strongest setting survives losing about 30 %.",
+      "build": true,
       "ask": "Why does a QR code still work when part of it is torn off?",
       "reel": true,
       "reel_only": true,
@@ -5697,6 +5765,7 @@
       "slug": "lift-counterweight",
       "level": "both",
       "claim": "The block weighs as much as the empty car and about half its load, so the motor only lifts the difference. Four people on board and the block almost balances them.",
+      "build": true,
       "ask": "Why does every lift have a heavy block that goes the other way?",
       "reel": true,
       "reel_only": true,
@@ -5710,6 +5779,7 @@
       "slug": "crane-doesnt-tip",
       "level": "younger",
       "claim": "Turning force is weight times distance. Concrete blocks on the short arm turn it one way, the load on the long arm the other: 10 tonnes at 12 m balance 2 tonnes at 60 m.",
+      "build": true,
       "ask": "Why doesn't a tower crane fall over?",
       "reel": true,
       "reel_only": true,
@@ -5723,6 +5793,7 @@
       "slug": "coaster-first-hill",
       "level": "younger",
       "claim": "After the lift nothing pushes the train. All its energy comes from the height of the first hill, and friction takes a little all the time, so each hill after it has to be lower.",
+      "build": true,
       "ask": "Why is the first hill of a roller coaster always the highest?",
       "reel": true,
       "reel_only": true,
@@ -5736,6 +5807,7 @@
       "slug": "coaster-loop-teardrop",
       "level": "upper",
       "claim": "In a round loop at the lowest safe speed you feel 6 times your weight at the bottom. A teardrop is wide at the bottom and tight at the top, which takes that down a lot.",
+      "build": true,
       "ask": "Why are roller coaster loops never round?",
       "reel": true,
       "reel_only": true,
@@ -5749,6 +5821,7 @@
       "slug": "arch-squeezes",
       "level": "younger",
       "claim": "In an arch each stone's weight pushes it against its neighbors, so everything is squeezed and nothing is pulled. Take one stone out before it is finished and it falls.",
+      "build": true,
       "ask": "How does a stone bridge stay up without any glue?",
       "reel": true,
       "reel_only": true,
@@ -5778,6 +5851,7 @@
       "slug": "steel-beam-i-shape",
       "level": "both",
       "claim": "When a beam bends, the top is squeezed and the bottom stretched, and the middle does almost nothing. So the steel goes to the top and the bottom.",
+      "build": true,
       "ask": "Why are steel beams shaped like the letter I?",
       "reel": true,
       "reel_only": true,
@@ -5985,6 +6059,7 @@
       "slug": "map-four-colors",
       "level": "both",
       "claim": "Four are always enough so that neighbors differ, whatever the map. It was guessed in 1852 and proved in 1976, with a computer that went through more than a thousand cases.",
+      "build": true,
       "ask": "How many colors do you need for a map?",
       "reel": true,
       "reel_only": true,
@@ -5998,6 +6073,7 @@
       "slug": "one-line-drawing",
       "level": "both",
       "claim": "Every time the pen passes a corner it uses two lines. So only the start and the end may have an odd number: 0 or 2 odd corners works, more never does (Euler, seven bridges, 1736).",
+      "build": true,
       "ask": "How can you tell if a shape can be drawn without lifting the pen?",
       "reel": true,
       "reel_only": true,
@@ -6011,6 +6087,7 @@
       "slug": "coast-has-no-length",
       "level": "both",
       "claim": "A shorter ruler follows more bays, and the total keeps growing. Britain's coast is about 2,800 km with 100 km steps and about 3,400 km with 50 km steps.",
+      "build": true,
       "ask": "How long is a coastline?",
       "reel": true,
       "reel_only": true,
@@ -6024,6 +6101,7 @@
       "slug": "bus-waiting-paradox",
       "level": "upper",
       "claim": "If buses come every 10 minutes on average but unevenly, you mostly arrive in the long gaps. With completely random buses the average wait is 10 minutes, not 5.",
+      "build": true,
       "ask": "Why do you always wait longer for the bus than you should?",
       "reel": true,
       "reel_only": true,
@@ -6037,6 +6115,7 @@
       "slug": "running-track-stagger",
       "level": "younger",
       "claim": "Each lane is 1.22 m farther out, so one lap in it is 2 × π × 1.22 = 7.67 m longer. The straights don't matter, and neither does the size of the bend.",
+      "build": true,
       "ask": "Why do runners in a race start in different places?",
       "reel": true,
       "reel_only": true,
@@ -6050,6 +6129,7 @@
       "slug": "pool-looks-shallow",
       "level": "both",
       "claim": "Light from the bottom bends as it leaves the water, and the eye follows it back in a straight line. Seen from above, the floor seems at three quarters of its depth.",
+      "build": true,
       "ask": "Why does a pool look shallower than it is?",
       "reel": true,
       "reel_only": true,

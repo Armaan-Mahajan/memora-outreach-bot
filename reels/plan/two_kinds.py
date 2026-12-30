@@ -12,10 +12,10 @@ from script_rules import END, NEVER, ADDRESS, YOU, SPEECH, HERO, cast_problems, 
 from voice_lint import sentences
 
 # lines · words · characters as they are sent to the voice, its [directions] included · seconds · pictures · words one picture may stay for ·
-# sounds · words the explaining lines hold together. Both kinds together: 1,750 characters a day, 29,300 credits in a month of 31 days
+# sounds · words the explaining lines hold together. Both kinds together: 1,780 characters a day, 29,800 credits in a month of 31 days
 RULES = {'story': dict(lines=(10, 28), words=(185, 255), chars=1300, seconds=(55, 80), shots=(22, 50), stay=13, sounds=12, explain=40),
-         'education': dict(lines=(4, 12), words=(50, 92), chars=450, seconds=(18, 36), shots=(7, 20), stay=14, sounds=4, explain=35)}
-FIRST, LONGEST, AVERAGE, EXPLAIN, ANSWER = 24, 24, (5, 14), 3, (6, 40)       # words in line 1, at most · in the longest sentence · in a sentence · lines that explain, at least · words in the answer
+         'education': dict(lines=(5, 14), words=(55, 96), chars=480, seconds=(20, 38), shots=(8, 22), stay=14, sounds=4, explain=35)}
+FIRST, LONGEST, AVERAGE, EXPLAIN, ANSWER = {'story': 24, 'education': 12}, 24, (5, 14), 3, (6, 40)       # words in line 1, at most (in an education reel it is the title over the first picture) · in the longest sentence · in a sentence · lines that explain, at least · words in the answer
 TOLD, GOES_BACK = (6, 40), 20                      # words · words the last picture may stay for, because it runs back into the first one
 DIRECTIONS, DIFFERENT, NOTE = 4, .5, 35                      # ways to tell it that were looked at · how alike two of them may be · words that say what one of them is
 PARTS = ('What is true', 'Directions', 'The one I took', 'Draft 1', 'Draft 2', 'What I changed', 'Heard once')
@@ -45,7 +45,7 @@ def problems(plan, data):
     if n < N['words'][0]: p.append(f'{n} words, at least {N["words"][0]}: the reel would be too short')
     if n > N['words'][1]: p.append(f'{n} words, at most {N["words"][1]}: the reel would be too long')
     if paid > N['chars']: p.append(f'{paid} characters with the [directions], {N["chars"]} at most: the voice is paid by the character. A direction holds until the next one, so leave out those that repeat')
-    if len(T[0].split()) > FIRST: p.append(f'line 1 has {len(T[0].split())} words, {FIRST} at most: it is heard in the first seconds')
+    if len(T[0].split()) > FIRST[kind]: p.append(f'line 1 has {len(T[0].split())} words, {FIRST[kind]} at most: ' + ('it is heard in the first seconds' if kind == 'story' else 'it is the title over the first picture'))
     spoken = [(k, t) for k, t in L if SPEECH.search(t)]
     for k, t in spoken: p += [f'line "{k}": a sentence of {len(s.split())} words, {LONGEST} at most: say it as two' for s in sentences(t) if len(s.split()) > LONGEST]
     p += sentence_problems([x for x in L if x not in spoken], AVERAGE, LONGEST)
@@ -68,7 +68,8 @@ def problems(plan, data):
     if not TOLD[0] <= len(str(plan.get('told') or '').split()) <= TOLD[1]: p.append(f'told: say in a sentence of {TOLD[0]} to {TOLD[1]} words how this reel is told (who tells it, what happens in which order, how it ends): the next ones have to be told another way')
     elif '|' in plan['told']: p.append('told: without the sign |')
     # the people
-    if kind == 'story' or spoken or plan.get('cast'): p += cast_problems(plan, list(zip(raw, T)), free=True, sheet=kind == 'story')
+    if kind == 'story': p += cast_problems(plan, list(zip(raw, T)), free=True, sheet=True)
+    elif spoken or plan.get('cast'): p.append('an education reel has no people: no cast, and nobody speaks but the voice. Things, blocks and equations show it (KIT.md "The look of an education reel")')
     p += term_problems(plan, ids, T)
     # what the voice never says
     for k, t in L:

@@ -21,7 +21,7 @@ def measure(R, out):
     out = Path(out); files = sorted((out / 'strip').glob('*.jpg')); facts = json.loads((out / 'facts.json').read_text()); bad, warn, rows = [], [], []
     if not files: return ['no strip of small pictures: run draw.mjs look first'], [], []
     a = np.stack([np.asarray(Image.open(f).convert('L').resize((96, 171), Image.BOX), np.int16) for f in files]); t = np.arange(len(a)) / 2; app = R.get('app') or {'at': 1e9, 'end': 1e9}; end = R.get('end_card', R['dur'])
-    free = '150 to 1270' if R.get('loop') else '430 to 1490'
+    free = '150 to 1270' if R.get('kind') == 'story' else '430 to 1490'
     for s in R['shots']:
         f = facts.get(s['id'], {}); own = (t >= s['at']) & (t < min(s['end'], end)) & ~((t >= app['at']) & (t < app['end'])); i = np.flatnonzero(own); who = f'shot "{s["id"]}"'; row = {'id': s['id'], 'moves': None, 'light': None, 'inside': f.get('inside'), 'minutes': f.get('ms', 0) * f.get('frames', 0) / PAGES * SPARE / 60000}; rows.append(row)
         if not len(i): continue

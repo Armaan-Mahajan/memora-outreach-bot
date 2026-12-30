@@ -1,0 +1,20 @@
+{
+ "x": 3.0,
+ "other": -6.2,
+ "strip": 3.2,
+ "half": 1.6,
+ "share": 0.5,
+ "middle": -1.6,
+ "reach": 4.6,
+ "deep": 105.8,
+ "claims": [
+  "the formula gives two numbers, and both solve the equation",
+  "dividing by the first letter and moving the last part across keeps both answers",
+  "the square and the two halves of the strip cover as much as x squared and the whole strip",
+  "the missing corner is a square whose sides are half the width of the strip",
+  "with the corner added, the left side is one full square",
+  "the right side fits into one fraction",
+  "the square root can be plus or minus: both give an answer",
+  "the same steps work for every a that is not zero"
+ ]
+}

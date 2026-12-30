@@ -53,7 +53,7 @@ def test_the_guides_give_the_numbers_the_checks_use():
         for what, k in (('Length', 'seconds'), ('Words', 'words'), ('Lines', 'lines')): assert row[what][n].startswith('{} to {}'.format(*u[k])), (what, row[what])
         assert row['Characters, the [directions] included'][n].startswith(str(u['chars'])) and row['Lines that explain'][n] == f'{EXPLAIN} or more, {u["explain"]} words together' and row['Shots'][n] == '{} to {}, none longer than {} words'.format(*u['shots'], u['stay']) and row['Sounds'][n] == f'{u["sounds"]} or more'
         assert str(u['chars']) in RUNBOOK
-    k = ' '.join(KIT.split()); assert f'Line 1 has {FIRST} words at most' in k and f'{LONGEST} words at most, and between {AVERAGE[0]} and {AVERAGE[1]} on average' in k and f'({GOES_BACK} words at most)' in k and f'At least {("", "", "two", "three", "four")[DIRECTIONS]} really different' in k
+    k = ' '.join(KIT.split()); assert f'Line 1 has {FIRST["story"]} words at most' in k and f'In an education reel it has {FIRST["education"]} at most' in k and f'{LONGEST} words at most, and between {AVERAGE[0]} and {AVERAGE[1]} on average' in k and f'({GOES_BACK} words at most)' in k and f'At least {("", "", "two", "three", "four")[DIRECTIONS]} really different' in k
 
 
 def test_the_guide_asks_for_thinking_first_and_for_no_formula():
@@ -91,13 +91,14 @@ def test_the_kit_guide_lists_what_there_is():
     assert set(re.findall(r'^\| `([a-z]+)`', names('Sounds'), re.M)) | set(re.findall(r', `([a-z]+)`', names('Sounds'))) >= set(SFX)
     calls = set(re.findall(r'^  (?:/\*\*.*?\*/\s+)?([a-z]+)\(', re.search(r'interface Draw \{(.*?)\n\}', src('types.ts'), re.S)[1], re.M | re.S)); said = set(re.findall(r'`g\.([a-z]+)', KIT)); assert calls <= said, calls - said; assert said <= calls, said - calls
     props = set(re.findall(r'^export const ([a-z]+) = \(g: Draw', src('props.ts'), re.M)); told = names('Ready-made things'); assert all(f'`{p}' in told for p in props), [p for p in props if f'`{p}' not in told]
+    more = {n for f in ('formula.ts', 'fx.ts') for n in re.findall(r'^export const ([a-z]+) = \(g: Draw', src(f), re.M)}; assert more == {'formula', 'sparks', 'shock', 'blade'} and all(f'`{n}(g' in KIT for n in more), more
     look = src('look.ts'); mats = set(re.findall(r"'([a-z]+)'", re.search(r'export type Mat = ([^;]+);', src('types.ts'))[1])); colors = set(re.findall(r'(\w+): \'#', re.search(r'COLORS = \{(.*?)\}', look, re.S)[1])); M = names('Materials and colors')
     assert all(f'`{m}`' in M for m in mats) and all(f'`{c}`' in M for c in colors), [c for c in colors if f'`{c}`' not in M]
     for x in (*TRACKS, *SHAPES, *FEATURES, *TONES): assert x in BEFORE, x
     for x in TRACKS: assert x in KIT, x
 
 
-@pytest.mark.parametrize('guide, example, more', [(KIT, 'r2-train-wheels', set()), (BEFORE, 'r1-twisted-tower', {'guess', 'app'})], ids=['now', 'before'])
+@pytest.mark.parametrize('guide, example, more', [(KIT, 'r2-missing-corner', set()), (BEFORE, 'r1-twisted-tower', {'guess', 'app'})], ids=['now', 'before'])
 def test_the_kit_guides_example_is_a_plan_the_checks_know(guide, example, more):
     p = json.loads(re.sub(r'\s+//[^\n]*', '', re.search(r'```json\n(\{\n "slug".*?)```', guide, re.S)[1])); real = json.loads((REELS / 'examples' / example / 'plan.json').read_text())
     assert set(p) >= set(real) - {'terms', 'cast'} and set(p) - set(real) <= more | {'terms'} and p['vo']['voice'] == 'Jack John'

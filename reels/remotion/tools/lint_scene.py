@@ -2,7 +2,7 @@
 """lint_scene.py PLAN_DIR: what a reel's own code may be made of. Any picture goes; the rules keep it the same at every drawing
 (frames are drawn out of order, by several browsers at once, and drawn again after a restart) and keep the network out of it.
 draw.mjs finds the mistakes inside the drawing; this only reads the files."""
-import re, sys
+import json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'plan'))
 from script_rules import NEVER
@@ -13,6 +13,9 @@ RULES = [(r'\bMath\.random\b|\bcrypto\b', 'different at every drawing: use rand(
          (r'\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bnavigator\b|\blocalStorage\b|\bsessionStorage\b|\b(?:document|window)\s*[.\[]|https?://', 'no network and no page: the kit has the places and materials, g.card paints on a canvas it is given'),
          (r'\beval\s*\(|\bnew\s+Function\b|\bimport\s*\(', 'no eval, no code loaded later'),
          (r'\brequire\s*\(|\bprocess\s*\.|\bchild_process\b|\bglobalThis\b', 'no Node')]
+
+
+PEOPLE = re.compile(r'\b(human|person|astronaut|HERO|CAST)\b')            # in an education reel there is nobody (Armaan, 30 December 2026)
 
 
 def bare(src):
@@ -26,7 +29,10 @@ def problems(d):
     files = {f.name: bare(f.read_text()) for f in sorted(d.glob('*.ts'))}
     if 'scene.ts' not in files: return p + ['scene.ts is missing: it says how each shot of plan.json looks (KIT.md)']
     if not re.search(r'\bexport\s+const\s+scene\b', files['scene.ts']): p.append('scene.ts has no `export const scene`')
+    try: alone = json.loads((d / 'plan.json').read_text()).get('kind') == 'education'
+    except (OSError, ValueError, AttributeError): alone = False
     for name, src in files.items():
+        if alone and (m := PEOPLE.search(src)): p.append(f'{name}: {m.group(1)}: an education reel has no people: things, blocks and equations show it (KIT.md "The look of an education reel")')
         for m in FROM.finditer(src):
             mod = m.group(1) or m.group(2); own = re.fullmatch(r'\./([\w-]+)(\.ts|\.json)?', mod)
             if mod == '../../scene' or own and (d / (own.group(1) + (own.group(2) or '.ts'))).exists(): continue
