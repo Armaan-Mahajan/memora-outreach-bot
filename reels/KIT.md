@@ -1,101 +1,116 @@
 # KIT: how a reel is written and drawn
 
+There are two kinds of reel (Armaan, 30 December 2026):
+
+| `kind` | What it is |
+|---|---|
+| `story` | 55 to 80 s. Somebody wants something, things happen, and **inside the story something is really explained**, so well that people can tell it on. Clay people in a world built for this one story, jokes, high stakes. |
+| `education` | 18 to 36 s, short and crisp. **A question people may have wondered about, but hardly anybody knows the answer to**, answered so that it clicks. |
+
 One reel is one folder, `~/reels-run/plans/<slug>/`:
 
 | File | What it is |
 |---|---|
+| `thinking.md` | what you thought before you wrote: what is true, the ways it could be told, the drafts, what somebody understood who heard it once |
 | `compute.py` | works out every number and shape, asserts each claim, writes `data.json` next to itself |
-| `plan.json` | the script, the shots, the sounds, the cover (and the app window) |
-| `scene.ts` | how each shot looks: a camera and a `draw` function per shot |
-| `capture.json`, `content/` | app reels only: what is recorded in the demo app, and what the app "makes" there |
+| `plan.json` | the script, the shots, the sounds, the cover |
+| `scene.ts` | how each shot looks: a camera and a `draw` function per shot. Put the world it plays in into a file of its own (`world.ts`) |
 
-**Read the four examples before writing your first reel**: `reels/examples/r3-ugly-ball/` (a story with people),
-`reels/examples/r2-falling-astronauts/` (an `app` reel), `reels/examples/r5-pendulum-wave/` (a `music` reel) and `reels/examples/r1-twisted-tower/` (a `line` reel without people). They pass every check. Learn how they are built, then make something that
-looks nothing like them.
+**Read the two examples from start to finish before you write**, thinking.md first: `reels/examples/r1-clown-nose/` (a story Armaan approved) and `reels/examples/r2-train-wheels/` (an education reel).
+They show how good it has to be and how it is built. **They are not a template.** Never take over their order, their jokes, their first or last picture, or their people (apart from `HERO`).
 
-Work in this order: find the one surprising thing about the topic, and what the viewer has to *see* to get it. Write the script. Check
-the numbers in `compute.py`. Give every sentence a picture. Then write the scene.
+## Thinking
+You are the writer and the director. Nobody tells you how the reel goes: not this guide, not the examples, not the last reel. **Spend more time here than on anything else.** The run has all morning,
+and a reel is as good as its idea. `thinking.md` keeps what you thought, under these seven headings, and `validate` reads it:
+
+1. **`## What is true`** How does it really work? Look it up in good sources, name them, and find out where the usual explanation is wrong. Then find the one thing that surprises *you*. Write down what would be false to say.
+   Do this for all three topics of the assignment before you choose one, and take the one you would tell a friend about tonight.
+2. **`## Directions`** At least four really different ways to tell it, each under its own `### name`, with what we see first, what happens, where the explanation is, how it ends, and what is weak about it. The first idea is the one
+   everybody has, so go on after it. Ask: who would care about this most? Where would it go wrong? What if it is told from the end, by the thing itself, in one single shot, as a crime, as a cooking show, by somebody who gets everything wrong?
+   What has nobody ever seen? `recent` in the assignment shows how the last reels were told (`told`): not that way again.
+3. **`## The one I took`** Which one, and why it fits *this* topic and would not work for another one. If it would work for any topic, it is a formula: go back.
+4. **`## Draft 1`** The whole script, written down fast.
+5. **`## Draft 2`** The whole script again from an empty page, not a repair of the first one. Read both out loud. Where would a thumb move on? Which line could go without anybody missing it? Which line could be in any reel?
+6. **`## What I changed`** What got cut, what got better, and why. The script in `plan.json` comes after this, and it is better than both.
+7. **`## Heard once`** Somebody who knows nothing about it hears the script once (the runbook says how) and explains the answer in their own words. Put their words here as they came. If the explanation is wrong or missing, it is the
+   script's fault: rewrite and let somebody else hear it.
+
+**No formula.** A bet, a rival who laughs and loses, "and then it goes wrong", a hero who was right all along: each of them works once in a while and gets boring every day. Nothing in the checks asks for any of it. A story can be a search, a
+mistake, a race, a trial, a swindle, a rescue, a very bad day, two friends who misunderstand each other, one long chain of consequences. What every good one has: somebody we understand at once, who wants something; something that really
+matters to them; a next moment we want to see; and an explanation the story could not do without. The story turns because of how the thing works.
+
+**What makes people stay:** the first picture is impossible or wrong, and already moving. Every line gives something new: a fact, a turn, a joke. Lines lead on with "but" and "so". If "and then" fits everywhere, nothing is at stake. Jokes come from who
+somebody is, or from what the picture does while the voice says something else. Particular beats general: "until he's ninety" is funnier than "for a long time".
 
 ## The script
-You are explaining something interesting out loud to a friend who is 15. They hear it once, while pictures move. So:
+It is said out loud once, while pictures move. The numbers are different, everything else holds for both kinds.
 
-- **Full, simple sentences.** 20 words at most, 7 to 14 on average. One idea in each. Nothing clipped, no fragments, no echoes.
-- **Everyday words.** A word of four or more syllables, or eleven or more letters, goes in `plan.terms` with the line that explains it,
-  the line it comes up in or the one right after. Two in a reel is a lot. If the word isn't the point, use a simpler one.
-- **9 to 15 lines, 102 to 116 words** in total, last line included, and at most 610 characters. Aim for about 108: Jack John says 3.2 words a second and pauses only
-  briefly between lines.
-- **Line 1 is the claim**: what is surprising, said straight out, 13 words at most, no question. The first picture already shows it.
-- **Say what you see.** Each line is about the picture that is on while it's said.
-- **One line is the answer** (`payoff`). It shares a key word with line 1, so the end closes what the start opened. Put it in the
-  second half. The music and the picture give it a hit of its own.
-- **Memora comes up once.** In a `line` reel, one line says exactly "If you used Memora, you'd know that …" and finishes with at least
-  four words of real answer (it can be the payoff line). In an `app` reel, one line over the window says what the app makes, stops
-  there, and the next line is back on the topic.
-- **The last line is always** "To learn more, sign up today."
-- Every number said is in `data.json` ("ninety percent" = 90 or 0.9, "a third" = 0.333).
-- American spelling. `[pause]` or `[short pause]` may stand inside a line; no other tags, no dashes, no colons.
+| | `story` | `education` |
+|---|---|---|
+| Length | 55 to 80 s | 18 to 36 s |
+| Words | 185 to 255 | 50 to 92 |
+| Lines | 10 to 28 | 4 to 12 |
+| Characters, the [directions] included | 1300 at most | 450 at most |
+| Lines that explain | 3 or more, 40 words together | 3 or more, 35 words together |
+| Shots | 22 to 50, none longer than 13 words | 7 to 20, none longer than 14 words |
+| Sounds | 12 or more | 4 or more |
+
+- **It explains something for real.** `explain` in the plan holds the question, the whole answer, the lines that explain it and the `secret`: the one to four key words that give the answer away. The explaining lines go step by step: what is there, what it does, and
+  why that leads to what we saw. A name for the effect is no explanation. One clear picture carries it, seen from as close as you like, and it is exact.
+- **Don't give it away.** Line 1 and the cover never say a `secret` word. They make people wonder; the answer lands in the `payoff` line, which has a picture of its own.
+- **Line 1 has 24 words at most** and may be a question, but a sight is stronger than a question.
+- **Full, simple sentences**, 24 words at most, and between 5 and 14 on average. Everyday words. A word of four or more syllables, or eleven or more letters, goes in `terms` with the line that explains it. Nothing clipped, no echoes ("No glue, no nails").
+- **The end runs into the beginning.** There is no end card, no sign-up and no goodbye: the last line leads into the first one and the last picture becomes the first picture, so that the reel can go round and round.
+- **Nobody says Memora.** No line sells anything. The name stands on one thing in the picture, where it could really stand (a ship's sign, a van, a mug, a shop): `sign` says in which shot and on what.
+- Every number said is in `data.json` ("ninety percent" = 90 or 0.9, "a third" = 0.333), made-up ones of a story too.
+- American spelling, no dashes, no colons. `validate` refuses contrast framing ("not just X, but Y"), set-ups ("here's the thing"), presenter filler, buzzwords and slogans. When it flags a line, say the whole thing another way.
 
 | Instead of | Say |
 |---|---|
-| "Same curve, same waist." | "Both towers get thinner in the middle." |
-| "No glue. No nails. Just sticks." | "The sticks hold each other up, so it needs no glue." |
-| "The kicker? It never lands." | "The ball keeps falling, but it never reaches the ground." |
 | "Angular momentum is conserved." | "When she pulls her arms in, she has to spin faster." |
-| "Not magic. Physics." | say what happens, and leave this out |
-| "Here's where it gets interesting." | go straight to the interesting thing |
+| "The kicker? It never lands." | "The ball keeps falling, but it never reaches the ground." |
+| "This is due to wave interference." | "Where one goes up, the other goes down, so they almost cancel out." |
+| "He was very angry." | "The captain is so shocked that his mustache falls off." |
 
-Read it out loud before you check it. If you wouldn't say a sentence to someone sitting next to you, rewrite it. `validate` refuses
-contrast framing ("not just X, but Y"), set-ups ("here's the thing"), presenter filler, buzzwords, slogans and claims about how
-useful the app is. When it flags a line, say the whole thing another way. A synonym for the flagged word has the same problem.
-
-**The story shapes** (`shape`, from the assignment):
-
-| Shape | How it goes |
-|---|---|
-| `puzzle` | the strange thing; line 2, 3 or 4 asks the question out loud ("So why does it stay up?"); the pictures work it out; the answer |
-| `build-up` | start with something anyone could make or do, change one thing at a time, end at the surprising result |
-| `wrong-guess` | say what most people would guess, in the first half (`"guess"` in the plan names that line); show why it fails; what is true |
-| `picture-first` | start with the finished, strange picture; take it apart until it makes sense; put it back together |
-| `backwards` | start with how it ends, go back to the start, and follow it forward to the end |
-| `story` | two people and a fight: see "Story reels with people", which has its own numbers for length, shots and sounds |
-
-`tone` is one of `conversational` (the usual one), `curious` (strange things, big questions) and `warm` (people, animals, everyday life). A story with people is `excited`.
+**Directing the voice.** Jack John says everything, in one take. A line may begin with a direction in square brackets, which holds until the next one: `[excited]`, `[shouting]`, `[whispering]`, `[deadpan]`, `[amused]`, `[laughing]`, `[boastful]`, `[proud]`,
+`[mysterious]`, `[curious]`, `[surprised]`, `[worried]`, `[nervous]`, `[sad]`, `[annoyed]`, `[sarcastic]`, `[serious]`, `[calm]`, `[warm]`, `[conversational]`, `[sighs]`, `[gasps]`. Change it when the feeling changes; every character is paid for. `[pause]` or `[short pause]` may
+stand inside a line. The explanation is calm.
 
 ## The plan
 ```json
 {
- "slug": "r1-twisted-tower",                 // the folder's name: the assignment's slug_prefix and a short name
- "kind": "line", "shape": "build-up", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Rockets, Daybreak)
- "topic": {"slug": "hyperboloid-tower", "topic": "A curved tower made of straight sticks", "subject": "Math", "level": "high school"},
- "hook": "Curved tower, *straight* sticks",  // the cover's title: 42 letters at most, three to five words, no question, the key word in *stars*
- "payoff": "name",                           // the line that gives the answer
- "terms": {"hyperboloid": "name"},           // hard word -> the line that explains it
- "vo": {"voice": "Jack John", "tone": "conversational", "lines": [
-  {"id": "hook", "text": "This tower looks curved, but every stick in it is *straight*."},
-  {"id": "build", "text": "You can build one from two rings and some *sticks*."}
+ "slug": "r2-train-wheels",                  // the folder's name: the assignment's slug_prefix and a short name
+ "kind": "education", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Rockets, Daybreak)
+ "topic": {"slug": "train-wheels-cones", "topic": "How a train gets round a corner", "subject": "Physics", "level": "both"},     // one of the assignment's three choices
+ "hook": "Who is *steering* this train?",    // the cover's title: 42 letters at most, three to five words, the key word in *stars*
+ "told": "An impossible sight first, then one pair of wheels on a workbench shows step by step how it steers itself.",     // how this reel is told: the next ones have to be told another way
+ "explain": {"question": "How does a train get round a corner without a steering wheel?", "answer": "Its wheels are shaped like cones, so in a bend the outer one rolls on a wider part and gets further with every turn.",
+             "lines": ["cone", "wide", "further"], "secret": ["cone", "wide part"]},
+ "payoff": "further",                        // the line in which the answer lands
+ "terms": {},                                // hard word -> the line that explains it
+ "sign": {"shot": "speed", "on": "the brass plate in the cab"},      // where the name Memora stands
+ "vo": {"voice": "Jack John", "lines": [
+  {"id": "ask", "text": "[curious] Nobody is *steering* this train."},
+  {"id": "axle", "text": "Both wheels are fixed to one axle, so they turn together."}
  ]},
  "shots": [
-  {"id": "tower", "on": "hook", "place": "bay"},                      // starts with a line
-  {"id": "one", "on": "hook", "word": "every", "place": "bay"},       // or on a word of it ("n": 2 = the second time it is said)
-  {"id": "rings", "on": "build", "place": "desk"}
+  {"id": "train", "on": "ask", "place": "day"},                       // starts with a line
+  {"id": "hands", "on": "ask", "word": "steering", "place": "day"}    // or on a word of it ("n": 2 = the second time it is said)
  ],
  "sounds": [
-  {"play": "ting", "on": "hook", "word": "straight"},
-  {"play": "tick", "on": "build", "word": "from", "times": 20, "over": 1.3, "climb": 7}
+  {"play": "horn", "shot": "train", "after": 0.3, "gain": -2},
+  {"play": "bell", "on": "axle", "word": "one", "note": 5}
  ],
- "cover": {"shot": "one", "at": 0.85, "alt": "A white tower made of thin sticks stands in a bay at sunset. One stick glows yellow."}
+ "cover": {"shot": "hands", "at": 0.6, "alt": "A boy in a green cap shrugs in the cab of a red steam engine while it races round a bend."}
 }
 ```
-(The comments are for you; the real file has none. It also needs 9 to 15 lines, 8 to 16 shots and 4 or more sounds.)
+(The comments are for you; the real file has none.)
 
-- **`lines`**: one sentence each. Words in `*stars*` are key words: amber in the captions. One per line, the word that matters.
-- **`shots`**: 8 to 16, in the order they are said, in at least two places. The first starts with line 1. No shot stays for more than 18
-  words (about 6 s), and most should be shorter: a line with two ideas in it gets two pictures. The payoff line has a shot of its own.
-  The last line has none: the end card comes over the last picture. The cut lands on the beat just before the word, by itself.
-- **`sounds`**: at least 4, made by what is *in the picture* (see "Sounds").
-- `app`: only in app reels (see "App reels"). A music reel leaves out more (see "Music reels").
-
-`plan.sh validate` checks all of it. When it says a line has a problem, change the line; when it says a shot stays too long, add a picture.
+- **`lines`**: one thought each. Words in `*stars*` are key words: amber in the captions. One per line, the word that matters.
+- **`shots`**: in the order they are said. The first starts with line 1. Cut on the word, inside the line; the cut lands on the beat just before it, by itself. The payoff line has a shot of its own, and the last shot stays to the end (20 words at most),
+  because it travels back to the first picture.
+- **`cast`**: who is in it. Every line in which somebody speaks has the words in "quotes" and says who: `{"id": "ha", "says": "captain", "text": "\"He must have stopped!\""}`. See "People".
+- **`hush`** (if you like): `{"from": {"on": "hammer", "word": "And"}, "to": {"on": "hammer", "word": "hitting"}}` stops the music from one word to another, for a joke that lands in silence.
 
 ## Accuracy: compute.py
 `compute.py` (plain Python 3, standard library only) works out every number the reel says or shows and every path, curve or shape the scene
@@ -140,7 +155,8 @@ Sizes: y is up, the ground or table top is y = 0, the subject stands at the orig
 | `s.t`, `s.k`, `s.dur` | seconds since the shot began; 0 to 1 through the shot; how long it lasts |
 | `s.said('word')` | seconds since the voice began that word, below 0 before it. Any word of the script; `s.said('word', 2)` is the second time it is said |
 | `s.on('word', .4)` | 0 to 1 over 0.4 s from that word (`s.on('word', .4, out3, 2)`: eased, the second time): for things that appear, grow or turn |
-| `s.line('id')` | seconds since a line began |
+| `s.line('id')`, `s.long('id')` | seconds since a line began; how long it lasts |
+| `s.reel` | how long the reel is. **In the last shot, `s.T - s.reel` is the time before the next round starts**: draw the first picture's world with it and let the camera end where the first shot begins, and nobody sees the joint (the end of both examples) |
 | `s.beat`, `s.T` | beats of the music, seconds, both since the reel began |
 
 Things should happen **on the word that names them**. Time them with `s.said` and `s.on`; use `s.k` for slow moves that last the whole shot. The
@@ -229,13 +245,13 @@ Each is a real setting with its own light. Take the one where the thing really h
 ## What makes a picture work
 The whole look depends on this list. Go through it for every shot.
 
+- **Never a slide.** Formulas, letters and labels on a dark background are what people swipe away. Explain with things: blocks, wheels, water, hands. A real object on a bright bench beats any diagram.
 - **Show the sentence, don't illustrate the topic.** "The middle gets thinner" shows the middle getting thinner on the word "thinner". A nice view of
   the object while the voice talks about something else is a wasted shot.
 - **Big.** The subject fills the picture area, about y 480 to 1440 of 1920. A thing 6 to 7 units tall needs `size` 5.5 to 7.5. If in doubt,
   move closer: a close-up of the one part that matters beats the whole object.
 - **Something happens** in every shot, not only the camera: it turns, falls, lights up, breaks, grows, is measured.
-- **The words need room.** The first line is a big title down to about y 500, so in its shots keep the top of the subject below that: raise the
-  `look` point. Captions sit at y 260 to 340 in all other shots, the mark at the bottom from about y 1480. Nothing important goes there.
+- **The words need room.** The captions of every line are big and low, about y 1280 to 1420 of 1920. Keep faces, hands, labels and what matters above y 1250. The top of the picture is free, down from about y 150.
 - **Low cameras look best** (`el` -4 to 7). From high up everything becomes a small model on a floor; use `top` when the idea is flat.
 - **One thing at a time is bright.** Fade what isn't the point with `{mat: 'wood', opacity: .3}`, or darken the place with `g.mood({dark: .6})` and let the
   one thing glow.
@@ -244,7 +260,7 @@ The whole look depends on this list. Go through it for every shot.
 - **Labels stand beside the thing**, never over the arrow or the part they name. Three words at most, two labels in a picture at most.
 - **The first frame counts.** The reel starts mid-movement on its strangest picture, not on an empty table.
 - **Cut to something different**: another size, another side, another place. Two shots in a row that look alike feel like one that doesn't move.
-- `person` is for scale and for doing things. Somebody whose face matters is a `human` ("Story reels with people"). Never two people just standing there.
+- `person` is for scale and for doing things. Somebody whose face matters is a `human` ("People"). Never two people just standing there.
 
 `check` measures all this: a shot that stands still, is nearly black or white, or hides its subject behind the words is refused with
 its name; "moves little" is a warning worth acting on.
@@ -254,7 +270,7 @@ Sounds make the pictures real. Give them to what you see hitting, turning, light
 every cut to another place have theirs already. `on` + `word` (or `shot`) says when, `after` adds seconds, `gain` changes the level in dB (-8 for something in the
 background), `times`, `over` (seconds) and `climb` (semitones) make a row of them, `note` 0 to 6 picks the pitch of the tuned ones (`bell`, `sparkle`, `rise`, `swell`).
 
-**A cut that stays in the same place is silent.** `whoosh`, `swish`, `gust`, `wind`, `rise` and `swell` are refused there. Use them at a cut to another place, or on
+**A cut that stays in the same place is silent.** `whoosh`, `swish`, `gust`, `wind`, `rise` and `swell` are refused there (0.1 s or more `after` the cut they are fine, for something that moves). Use them at a cut to another place, or on
 the `word` for something that moves in the picture (a throw, a swing). The music stays at one level all the way through.
 
 | Sound | |
@@ -264,70 +280,39 @@ the `word` for something that moves in the picture (a throw, a swing). The music
 | `whoosh`, `swish`, `gust`, `wind` | something passes, a quick move, a slow big one, outside |
 | `rise`, `swell`, `bell`, `sparkle`, `coin` | leads up to something; a label; many things light up; a point won |
 | `spring`, `creak`, `ratchet`, `engine`, `zap`, `ticktock`, `heart`, `shutter`, `typing` | what they say |
-| `splash`, `drop` | water |
+| `splash`, `drop`, `horn`, `gull` | water, a ship's horn, a seagull |
+| `quack` | a duck, or somebody made to look silly |
 
 ## The cover
 `cover` is one moment of one shot (`at` 0 to 1 through it, or on a `word`), with the hook on it. It is seen as a small tile in the profile's
 grid, so take the simplest, brightest, strangest picture: one thing, close up. `alt` says in one or two plain sentences what the picture shows.
 
-## Story reels with people
-One or two reels a day tell a story: `"kind": "line"`, `"shape": "story"`. Somebody claims something everyone laughs at, it comes to a test, they win, and the reason they win is
-the topic. People watch because they want to know who is right, and they learn the topic because it is the answer. Read `reels/examples/r3-ugly-ball/` from
-start to finish: it is the reel Armaan approved, cut to today's length. Take over how it is built and its main character, never the champion, the joke or its sentences.
+## People
+A story has people in it, and an education reel may have one. They have to be *somebody*: decide who they are before you write a word, because the best line is one that only this person would say.
 
-**How it goes** (32 to 42 s, a new line every three or four seconds, so nothing is said that the pictures already show):
-
-| When | What |
-|---|---|
-| 0 to 5 s | the most absurd moment, already happening: who does what to whom ("This boy is about to embarrass the best golfer in the country …") |
-| 5 to 7 s | somebody with more power laughs or gets angry, and says so in "quotes" |
-| to about 14 s | the test, at once, and it works; the other one can't stand it, and shouts what only they would. The reason is still not given |
-| to about 27 s | the answer: "If you used Memora, you'd know that …", then the mechanism as **one clear picture**, seen in 3D from inside. This is the part that teaches: exact, calm, nobody in it |
-| the end | where you meet the same thing today, and a **punchline**: what the loser does now. Then "To learn more, sign up today." |
-
-**The script**
-- **8 to 12 lines, 100 to 115 words**, the last one included, and at most **610 characters**: the voice is paid by the character. About 108 words is right. Line 1 may have 20 words at most. Everything else in "The script" holds: full, simple sentences, everyday words,
-  one Memora line, numbers from `compute.py`.
-- **People speak**, in "quotes", in two lines at least, the first time in the first three lines. What they shout may be short and may have an exclamation mark; the teller never does either.
-- **Words you can feel**: laughs, screams, begs, shaking, furious, humiliated, ugly, impossible. Say what somebody does or feels, then show exactly that on the face. One strong word a sentence.
-- Present tense. "But", "so" and "then" lead from one line to the next; if "and then" fits everywhere, there is no fight in it.
-- `tone` is `excited`, as a rule. One take for the whole script, as always.
-- `"hush": {"from": {"on": "hammer", "word": "And", "after": -0.25}, "to": {"on": "hammer", "word": "hitting"}}` stops the music before the punchline and brings it back on its last words.
-
-**Who is in it.** The main character, somebody who is against them, and a crowd if it helps. They have to be *somebody*: decide who they are before you write a word, because the best line is one that only this person would say.
-
-- **The main character is the same in every story**: `HERO`, a boy with goggles pushed up in his hair, a leather tool apron and a lantern that never leaves him. Never change his looks, his clothes or his age. He is
-  curious and stubborn, tries things out instead of arguing, stays calm when others shout, and says very little, dry and a bit funny ("Did your dog chew on that?" "Twice."). His weak spot: he can't leave a thing alone once
-  he wonders about it. When he looks at something closely, he lifts the lantern to it. The script calls him "this boy" or "the boy"; he has no name and no job.
-- **Whoever is against him is a different person every time**: another job, face, hair, age, build, clothes and way of talking, a man or a woman. `against` in the assignment says which kind today:
-  - `know-it-all`: loud, admired, far too sure, and loses every time (a champion, a head chef, a ship's captain, a judge, a star of the stage). The part comes back, the person never does.
-  - `one-off`: nobody like that has been in a reel before. A guard who takes every rule literally, a duchess who is bored by miracles, a salesman who believes his own adverts, a very polite thief, a grandmother who bets on
-    everything. It may even be somebody who means well and gets in the way.
-- **`cast` in `plan.json` says who they are**, before the script, and the checks read it:
+- **The main character is the same in every story**: `HERO`, a boy with a green cap, freckles, a red scarf, a leather tool apron and a lantern that never leaves him. Never change his looks, his clothes or his age. He is curious and stubborn, tries things out instead of arguing, stays calm
+  when others shout, and says very little, dry and a bit funny. His weak spot: he can't leave a thing alone once he wonders about it. The script calls him "this boy" or "the boy"; he has no name and no job. He doesn't have to be right, and he doesn't have to win.
+- **Everybody else is new every time**: another job, face, hair, age, build, clothes and way of talking, a man or a woman. They can be against him, with him, in his way, or not notice him at all. The history of the last 30 days is in the assignment: nobody comes back.
+- **`cast` in `plan.json` says who they are**, and the checks read it:
 ```json
 "cast": {
-  "hero": {"wants": "to see if a scratched ball flies further"},
-  "champion": {"wants": "to stay the best golfer in the country", "flaw": "he cannot bear to lose, so he copies what beat him",
-               "habit": "strokes his moustache when he feels sure", "seen": ["champ", "rage", "mad"], "keeps": "a gold medal on his coat"}
+  "hero": {"wants": "to show that an ugly nose makes a faster ship"},
+  "captain": {"wants": "to be admired for the size of his wave", "flaw": "thinks that big and loud means fast", "habit": "strikes a pose whenever there is something to win", "seen": ["size", "paint", "still"], "keeps": "a curled mustache that falls off when he is shocked"}
 }
 ```
-  The name is what the voice calls them. `wants` and `flaw` pull in different directions, and **the flaw makes the ending**: he can't bear to lose, so he sits up all night hitting his new balls with a hammer. `habit` is one small thing
-  that shows in at least 3 shots (`seen`): when they feel sure, when it starts to go wrong, and at the end, when it no longer helps. `keeps` is one object they are never without.
-- **Everybody talks like themselves.** Each line in which somebody speaks says who: `{"id": "dog", "says": "champion", "text": "\"Did your dog chew on that?\""}`. The main character speaks at least once. Nobody says what anybody
-  would shout: "That's impossible!", "No way!", "I don't believe it!" are refused. A champion shouts "Nobody beats me!", a judge "I decide what falls first!", a chef "Not in my kitchen!".
+  The name is what the voice calls them. `wants` and `flaw` pull in different directions: that is where the story comes from. `habit` is one small thing that shows in at least 3 shots (`seen`). `keeps` is one object they are never without.
+- **Everybody talks like themselves.** Nobody says what anybody would shout: "That's impossible!", "No way!", "I don't believe it!" are refused.
 
-They are all **made up**. Never a real person, never words or deeds given to somebody who lived, never "this really happened". The time, the place, the objects and what the experiment does are real: check them like every other claim. The one who gets laughed at
-is right in the end, and the joke is on the one who laughed: on being so sure, never on a body, a face, money, where somebody is from, or how clever they are. Nobody gets hurt.
-Nothing a 13-year-old could copy and get hurt by: no fire, height, traffic, electricity or closed cans as a dare.
+They are all **made up**. Never a real person, never words or deeds given to somebody who lived, never "this really happened". What the thing does is real: check it like every other claim. The joke is on being too sure, never on a body, a face, money, where somebody is from, or
+how clever they are. Nobody gets hurt. Nothing a 13-year-old could copy and get hurt by: no fire, height, traffic, electricity or closed cans as a dare.
 
-**The pictures**
-- **16 to 28 shots**: a new one every second and a half, and none that stays for more than 9 words. Cut on the word, inside the line. Two shots in a row never look alike: face, hands, the thing, the crowd, wide, from below.
+**The pictures of a story**
+- **Build the world for this story.** `day` (a painted sky) and `inside` (a warm room's light) are empty stages: put a harbor, a street, a kitchen, a courtroom on them, in `world.ts`, out of clay and in bright, clean colors. Three to six places in one story. The photo places suit objects and experiments.
+- A new picture every two seconds or so, and two in a row never look alike: face, hands, the thing, the crowd, wide, from below.
 - Faces close up. A face fills the picture when somebody feels something (`size` 2.7 to 3.5, `look` at a height of about 5); two people need `size` 5.5 to 6.5.
-- **Every shot is one act**: laughs until tears come, tears a hat off, points, hides a face. Someone who only stands there is a wasted shot.
-- The captions are big and low in these reels (about y 1300 to 1400), so keep hands, labels and things that matter above that; the top of the picture is free, except during the Memora line.
-- At least two places: the story's own, and another one (`studio` is good) for the mechanism.
-- Give it at least 8 sounds: what hits, drops, creaks, a `whoosh` past the camera, a `boom` when somebody shouts.
-- Write what comes back (the ball, the crowd, the swing) once as a function at the top of `scene.ts`, and use it in every shot.
+- **Every shot is one act**: laughs until tears come, tears a hat off, points, hides a face. Somebody who only stands there is a wasted shot. Things may have faces too: a ship with eyes looks where it wants to go.
+- Write what comes back (the ship, the crowd, the sea) once as a function, and use it in every shot.
+- `talk: chat(s.line('ha'), s.long('ha'))` moves the mouth for a whole line.
 
 **`human(g, s.T, frame, who, doing)`** draws somebody made of clay: 6.5 tall, facing +x. `frame` is `{at, turn}`; `turn: ['y', -84]` faces the camera at `az` 90, and `turn: facing(a, b)` turns somebody at `a` to somebody at `b`.
 `who` stays the same in every shot, `doing` is what this moment needs. **People move like puppets, twelve steps a second**: take `{ step: s }` instead of `s` in a shot with people. The camera stays smooth by itself; when something
@@ -353,66 +338,3 @@ const BOSS: Who = { ...CAST.boss, face: 'square', hair: 'swept', hat: 'top', ove
   `[from, to, k]`. `inLeft` and `inRight` draw what a hand holds: `inRight: () => g.ball([.1, .2, 0], .4, 'gold')`.
 - **The body**: `look` (a point in its own frame, or `[to its right, up]` in degrees), `tilt`, `lean`, `sway`, `crouch`, `sit`, `jump`, `squash`, `shake`, `walk` (units walked so far), `run`, `sweat`, `tears`. `talk: chat(seconds since the words began, how long)`
   moves the mouth.
-
-## Music reels
-A `music` reel has no voice and no sound effects, only its track. People watch it because the picture is satisfying, and they read a few words on the
-way. So choose the picture first: one thing that moves, builds up or falls into a pattern, and **resolves** at the answer. Then write the lines
-around it.
-```json
-{
- "slug": "r5-pendulum-wave", "kind": "music", "shape": null, "track": "Eclipse",
- "vo": {"lines": [
-  {"id": "claim", "text": "Nobody is steering these *balls*."},
-  {"id": "waves", "text": "That is enough to make all these *patterns*.", "beats": 8}
- ]}
-}
-```
-`topic`, `hook`, `payoff`, `terms`, `shots` and `cover` are as in every plan. There is no voice, no tone and no `sounds`.
-- **5 to 9 lines of 3 to 9 words**, the last one included ("To learn more, sign up today."). Full, simple sentences, one idea each: they have
-  to be read in two or three seconds while something moves. Line 1 is the claim and stands there from the first frame. The `payoff` line gives the answer in
-  the second half and shares a key word with line 1. No line names Memora: the mark and the end card do.
-- **The beat is the clock.** All tracks have 120 beats a minute, so a beat is 0.5 s and a bar 2 s. A word comes up every half beat, and a line stands for 4 to
-  6 beats, by its length. `"beats"` (an even number, 4 to 16) gives one more time when the picture needs it. The answer and the end card always open a bar,
-  and the music drops away for the bar before the answer and comes back with it. The whole reel is 15 to 28 s.
-- **5 to 14 shots**, cut on a line or a word like in every reel; `s.said` and `s.on` give the moment a word comes up. Use `s.beat` and `s.T` to let things land *on
-  the beat*: a ball that bounces, a light that goes on, a gear tooth. That is what makes these reels work.
-- The motion should run on through the cuts: work it out from `s.T` (seconds since the reel began), not from `s.t`.
-- The words stand at the top, down to about y 520. Keep the subject below that in every shot.
-
-## App reels
-```json
-"app": {"feature": "course", "on": "ask", "from": "click:generate-0.4", "to": "outline_scrolled"}
-```
-**One line, then back to the topic.** The window opens with the line `on` and closes when it is over, 3 to 5 seconds later. That line is all the voice says about
-Memora: "If you ask Memora why, it builds you a whole course." It is one sentence of at most 14 words, it ends with the thing that gets made, and no other line
-talks about the course, the quiz or the cards. Never over the first line or the payoff. `feature` (`course`, `quiz` or `flashcards`) is the assigned one.
-- **The window shows the whole build in that time**: from the click on Generate until everything is there. The recording is fast-forwarded by itself to fit the line,
-  and the finished thing stands still for the last 0.8 s. `from` hangs on `click:generate`. `to` hangs on `outline_scrolled` (or `outline_done`) for a course,
-  the moment the last part of the outline is on the screen, and on `results_open` for a quiz or flashcards (`results_open+2` with a short scroll down the list).
-  Seconds can be added or taken away (`click:generate-0.4`).
-- Never how useful it is, only what it makes.
-- The camera follows the clicks by itself. `"view": {"still": true}` keeps the whole page still instead (for recordings that move on their own).
-- The picture behind the window keeps moving, quietly: a slow, calm shot, no labels.
-
-**`content/`** is what the app "makes" on camera, on the reel's own topic: `course.json`, `quiz.json` or `flashcards.json`, matching `feature`. Start from
-the example's or from `reels/plan/validate_content.py`, which says what each needs. A course has **7 to 9 nodes**, even if only the first shows; write
-`node_content` for at least the first 3 and any the reel opens. Its text follows the script's rules: simple, true, American spelling. The
-prompt typed in the recording has to contain one of the pack's `match` words.
-
-**`capture.json`** drives the demo app:
-`{"name": "<slug>", "start_url": "/agent", "viewport": {"w": 1320, "h": 860}, "steps": [...]}`
-Steps: `pause {ms ≤ 5000}` · `hover {target}` · `click {target, as?, expect_url?, cut?}` (cut: edit out the wait for the next page) · `type {text}` (≤ 180 chars total) ·
-`wait {for: {load|url|enabled|css|role+name|text}, cut?}` · `press {key, times?}` · `scroll {dy | to: "top"|"bottom", ms}` (scrolls the
-open dialog if there is one, else the main scroll area; `to` goes exactly to that end) · `speed {k: fast|normal, x?}` ·
-any step can carry `"mark": "name"` (plus `"box": <target>` to record where an element is). The start URL per feature is checked
-(`/agent`, `/quizzes`, `/flashcards`). `APP-MAP.md` lists the pages and targets that work; the four scripts in `reels/capture/reels/` and the example's
-`capture.json` are step sequences that ran: change their prompt and marks rather than writing one from nothing.
-Recording takes 10 to 13 times as long as the clip, so stop it a second after the last thing you show: the finished outline or list, never the lessons, the viewer or a card. The mouse glides to each target;
-a target that isn't there stops it after 20 s.
-
-**Look at the recording** when it is done. `~/reels-run/recordings/<slug>/` has `clip.mp4` and `events.json` (every mark and click with its time). Put a picture of every
-second on one sheet and read it:
-```bash
-cd ~/reels-run/recordings/<slug> && ffmpeg -v error -y -i clip.mp4 -vf "fps=1,scale=440:-2,tile=5x8" -frames:v 1 sheet.jpg
-```
-It shows your topic, no error, no spinner that stays, no login page. Otherwise fix the steps and record again.

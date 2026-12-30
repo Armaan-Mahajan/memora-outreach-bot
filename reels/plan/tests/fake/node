@@ -27,7 +27,7 @@ if tool == 'tts.mjs':
     sys.path.insert(0, os.environ['REAL'] + '/remotion/tools'); from test_resolve_reel import take
     s = json.load(open(a[1])); out = Path(os.environ['TTS_OUT']); out.mkdir(parents=True, exist_ok=True)
     if bad(s['name'], 'mute'): print('stopping: ElevenLabs answered 500'); sys.exit(1)
-    assert not any('*' in l['text'] for l in s['lines']), 'a star would be read out'; take(out, {str(i): l['text'] for i, l in enumerate(s['lines'])}, speed=3.0, tone=s['tone'])
+    assert not any('*' in l['text'] for l in s['lines']), 'a star would be read out'; take(out, {str(i): l['text'] for i, l in enumerate(s['lines'])}, speed=float(os.environ.get('FAKE_SPEED', 3)), tone=s['tone'])
 if tool in ('draw.mjs', 'words.mjs'):
     s, out, mode = a[1], Path(a[2]), a[3]; R = json.load(open(f'src/reels/{s}/resolved.json')); names = [f'{i + 1:02d}-{x["id"]}-{k}.jpg' for i, x in enumerate(R['shots']) for k in (1, 2, 3)]
     if (tool, mode) == ('draw.mjs', 'look'):

@@ -143,3 +143,15 @@ def test_a_recording_waits_through_the_second_build(tmp_path):
     film = started(d, 'record', APP); a, b = build.communicate(timeout=120)[0], film.communicate(timeout=120)[0]
     assert len(d.calls('next build')) == 2 and build.returncode == 0 and 'already running' not in a, a[-2000:]
     assert film.returncode == 0, b[-2000:]
+
+
+def test_a_day_of_only_the_two_new_kinds(tmp_path):
+    """the two worked examples go the whole way: no app, a direction in front of a line, an end that runs into the start, and what tomorrow has to know is in the records"""
+    d = Day(tmp_path); (d.work / 'assignment.json').write_text(json.dumps({'reels': [{'kind': 'story'}, {'kind': 'education'}]})); code, out = d('prepare'); assert code == 0 and 'the demo app is not built' in out, out; (d.work / 'assignment.json').unlink(); E = ('r1-clown-nose', 'r2-train-wheels')
+    for s in E: shutil.copytree(REAL / 'examples' / s, d.work / 'plans' / s, ignore=shutil.ignore_patterns('data.json', '__pycache__'))
+    for s in E:
+        for step in ('validate', 'voice', 'check'): code, out = d(step, s, FAKE_SPEED='3.7' if s == E[0] else '2.9'); assert code == 0, (s, step, out[-3000:])
+    code, out = d('finish'); assert code == 0, out[-3000:]; S = json.loads((d.work / 'out/summary.json').read_text()); assert [(r['kind'], r['ok']) for r in S['reels']] == [('story', True), ('education', True)] and not S['dropped'], S
+    for r in S['reels']:
+        plan = json.loads((d.work / 'plans' / r['reel'] / 'plan.json').read_text()); assert r['told'] == r['timeline']['told'] == plan['told'] and r['timeline']['explain'] == plan['explain'] and '[' not in r['script'] and 'Memora' not in r['script'] and 'end card' not in [x['id'] for x in r['timeline']['scenes']]
+    sql = subprocess.run([sys.executable, str(REAL / 'plan/reel_sql.py'), 'sent', str(d.work / 'out/summary.json')], capture_output=True, text=True).stdout; assert '[story] told: ' in sql and '[education] told: ' in sql

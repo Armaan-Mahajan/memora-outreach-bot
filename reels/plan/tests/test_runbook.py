@@ -1,14 +1,15 @@
 """The bot does exactly what its guides say, so every command, flag, file and name in them has to exist, and the numbers and the
-kinds have to be Armaan's (28 December 2026): two reels with people and one of the app or, since 29 December, the other way round every second day, two with only music, no single images and no carousels."""
+kinds have to be Armaan's (30 December 2026): one story reel and one education reel a day, no app reels, none without a voice, no single images and no carousels. What was made before is in KIT-BEFORE.md."""
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 import pytest
 REELS = Path(__file__).parents[2]; ROOT = REELS.parent; PLAN = REELS / 'plan'; sys.path.insert(0, str(PLAN))
 from script_rules import FEATURES, SHAPES
-from tone import TONES
+from tone import DELIVERY, TONES
+from two_kinds import AVERAGE, DIRECTIONS, EXPLAIN, FIRST, GOES_BACK, LONGEST, PARTS, RULES
 from validate_plan import PLACES, SFX, TRACKS
-RUNBOOK, KIT, IMAGES, MAP, README, SKILL = ((ROOT / f).read_text() for f in ('reels/REELS-RUNBOOK.md', 'reels/KIT.md', 'RUNBOOK.md', 'reels/APP-MAP.md', 'README.md', '.claude/skills/publish-shorts/SKILL.md'))
-GUIDES = {'runbook': RUNBOOK, 'kit': KIT, 'images': IMAGES, 'map': MAP, 'readme': README}
+RUNBOOK, KIT, BEFORE, IMAGES, MAP, README, SKILL = ((ROOT / f).read_text() for f in ('reels/REELS-RUNBOOK.md', 'reels/KIT.md', 'reels/KIT-BEFORE.md', 'RUNBOOK.md', 'reels/APP-MAP.md', 'README.md', '.claude/skills/publish-shorts/SKILL.md'))
+GUIDES = {'runbook': RUNBOOK, 'kit': KIT, 'before': BEFORE, 'images': IMAGES, 'map': MAP, 'readme': README}
 flat = lambda t: re.sub(r'\\\n\s*', ' ', t)
 
 
@@ -23,7 +24,7 @@ def commands(text):
 
 @pytest.mark.parametrize('name', GUIDES)
 def test_every_command_exists_with_its_flags(name):
-    seen = commands(GUIDES[name]); assert seen or name in ('kit', 'map', 'readme')
+    seen = commands(GUIDES[name]); assert seen or name in ('kit', 'before', 'map', 'readme')
     for script, args in seen:
         assert script.exists(), script; src = script.read_text(); word = args.split()[0] if args.split() else ''
         if re.fullmatch(r'[a-z]+(-[a-z]+)*', word) and script.name not in ('assign.py', 'checks.py'): assert re.search(rf"['\"]{word}['\"]", src), f'{script.name} has no command "{word}"'
@@ -35,24 +36,40 @@ def test_the_phases_and_files_the_runbook_names_exist():
     for name, t in GUIDES.items():
         for p in re.findall(r'plan\.sh (\w+)', t): assert p in phases | {'does'}, f'{name}: plan.sh {p}'
         for f in re.findall(r'(?<![\w/.~$>-])((?:reels|pipeline|post-templates|claude-knowledge|docs)/[\w./-]+\.\w+)', t): assert (ROOT / f).exists() or '<' in f, f'{name}: {f}'
-    assert phases <= set(re.findall(r'plan\.sh (\w+)', RUNBOOK))
+    assert phases - {'record'} <= set(re.findall(r'plan\.sh (\w+)', RUNBOOK))          # nothing is recorded any more
 
 
 def test_what_a_day_makes():
-    c = json.loads((REELS / 'config.json').read_text()); text = ' '.join(RUNBOOK.split())
-    assert '**2 or 1 people reels**' in text and '**1 or 2 app reels**' in text and '**2 music reels**' in text and 'take turns' in text and 'more reels that day' in text
-    assert [(d['people'], d['app']) for d in c['daily_voiced_reels']] == [(1, 2), (2, 1)] and c['daily_music_reels'] == 2 and 'The two people reels matter most' not in text and 'the two with people' not in text and 'Two reels a day tell a story' not in KIT
-    assert '32 to 42 s' in RUNBOOK and '32 to 42 s' in KIT and '50 to 72' not in RUNBOOK + KIT and 'characters' in KIT and 'four reels' not in RUNBOOK and '4 reels' not in RUNBOOK and 'n is 1 to 5' in RUNBOOK
-    assert '35 to 40 s' in RUNBOOK and '15 to 28 s' in RUNBOOK and '15 to 28 s' in KIT and 'Jack John' in RUNBOOK and 'Jack John' in KIT
+    c = json.loads((REELS / 'config.json').read_text()); assert c['daily_reels'] == ['story', 'education'] and '**1 story reel**' in RUNBOOK and '**1 education reel**' in RUNBOOK and 'n is 1 to 2' in RUNBOOK and 'Jack John' in RUNBOOK and 'Jack John' in KIT
+    for kind, u in RULES.items():
+        a, b = u['seconds']; assert f'{a} to {b} s' in RUNBOOK and f'{a} to {b} s' in KIT, kind
+    for t in (RUNBOOK, KIT):
+        for x in ('music reel', 'people reel', 'If you used Memora', 'sign up today', 'APP-MAP', 'boy with goggles'): assert x not in t, x
+
+
+def test_the_guides_give_the_numbers_the_checks_use():
+    row = {m[1].strip(): (m[2].strip(), m[3].strip()) for m in re.finditer(r'^\| ([^|]+)\| ([^|]+)\| ([^|]+)\|$', names('The script'), re.M)}
+    for n, u in enumerate(RULES.values()):
+        for what, k in (('Length', 'seconds'), ('Words', 'words'), ('Lines', 'lines')): assert row[what][n].startswith('{} to {}'.format(*u[k])), (what, row[what])
+        assert row['Characters, the [directions] included'][n].startswith(str(u['chars'])) and row['Lines that explain'][n] == f'{EXPLAIN} or more, {u["explain"]} words together' and row['Shots'][n] == '{} to {}, none longer than {} words'.format(*u['shots'], u['stay']) and row['Sounds'][n] == f'{u["sounds"]} or more'
+        assert str(u['chars']) in RUNBOOK
+    k = ' '.join(KIT.split()); assert f'Line 1 has {FIRST} words at most' in k and f'{LONGEST} words at most, and between {AVERAGE[0]} and {AVERAGE[1]} on average' in k and f'({GOES_BACK} words at most)' in k and f'At least {("", "", "two", "three", "four")[DIRECTIONS]} really different' in k
+
+
+def test_the_guide_asks_for_thinking_first_and_for_no_formula():
+    """Armaan, 30 December 2026: 'the run should put immense thought into the scripting', 'non-formulaic', 'free reign over the video's direction'"""
+    for x in PARTS: assert f'`## {x}`' in KIT, x
+    assert '**No formula.**' in KIT and 'not a template' in KIT and '**Take your time**' in RUNBOOK and KIT.index('## Thinking') < KIT.index('## The script') < KIT.index('## The plan')
+    assert 'without the topic, the title or the pictures' in ' '.join(RUNBOOK.split()) and all(f'`[{d}]`' in KIT for d in DELIVERY), [d for d in DELIVERY if f'`[{d}]`' not in KIT]
 
 
 def test_the_daily_run_makes_no_images_and_no_carousels():
     for x in ('carousel', 'single image'): assert len(re.findall(x, RUNBOOK)) <= 2, x          # said once that they are gone
     for x in ('~/work', '~/previews', 'publish.py', 'put-photos', 'reserve-draft-sql', '--kind carousel', 'outreach-render-previews'): assert x not in RUNBOOK, x
-    assert 'carousel' not in KIT and 'slide' not in KIT and 'Not used by the daily run' in IMAGES[:600]
+    assert 'carousel' not in KIT and 'slideshow' not in KIT and 'Not used by the daily run' in IMAGES[:600]
 
 
-GONE = ['Clyde', 'deadpan', 'Reel.tsx', 'lint_reel', 'teach_rules', 'resolve_plan', 'thumb_check', 'thumbnail.jpg', 'recent_by_type', '--skip-topics', 'run.sh', 'r1-orbit-falling', 'TeachReel', 'sync_teach', 'Second Derivative',
+GONE = ['Clyde', 'deadpan voice', 'Reel.tsx', 'lint_reel', 'teach_rules', 'resolve_plan', 'thumb_check', 'thumbnail.jpg', 'recent_by_type', '--skip-topics', 'run.sh', 'r1-orbit-falling', 'TeachReel', 'sync_teach', 'Second Derivative',
         '78–100', '78-100', 'matter-of-fact', 'learnt it from Memora', 'learning bot (memora-teaching-bot)']
 
 
@@ -63,9 +80,9 @@ def test_nothing_of_the_old_run_is_left():
     for t in (RUNBOOK, SKILL, README): assert 'both bots' not in t and 'both Memora bots' not in t
 
 
-def names(heading):
+def names(heading, guide=None):
     """the `names` in the table or list under a heading of the kit guide"""
-    m = re.search(rf'^#+ {heading}[^\n]*\n(.*?)(?=^#+ |\Z)', KIT, re.S | re.M); assert m, heading; return m[1]
+    m = re.search(rf'^#+ {heading}[^\n]*\n(.*?)(?=^#+ |\Z)', guide or KIT, re.S | re.M); assert m, heading; return m[1]
 
 
 def test_the_kit_guide_lists_what_there_is():
@@ -76,12 +93,14 @@ def test_the_kit_guide_lists_what_there_is():
     props = set(re.findall(r'^export const ([a-z]+) = \(g: Draw', src('props.ts'), re.M)); told = names('Ready-made things'); assert all(f'`{p}' in told for p in props), [p for p in props if f'`{p}' not in told]
     look = src('look.ts'); mats = set(re.findall(r"'([a-z]+)'", re.search(r'export type Mat = ([^;]+);', src('types.ts'))[1])); colors = set(re.findall(r'(\w+): \'#', re.search(r'COLORS = \{(.*?)\}', look, re.S)[1])); M = names('Materials and colors')
     assert all(f'`{m}`' in M for m in mats) and all(f'`{c}`' in M for c in colors), [c for c in colors if f'`{c}`' not in M]
-    for x in (*TRACKS, *SHAPES, *FEATURES, *TONES): assert x in KIT, x
+    for x in (*TRACKS, *SHAPES, *FEATURES, *TONES): assert x in BEFORE, x
+    for x in TRACKS: assert x in KIT, x
 
 
-def test_the_kit_guides_example_is_a_plan_the_checks_know():
-    p = json.loads(re.sub(r'\s+//[^\n]*', '', re.search(r'```json\n(\{\n "slug".*?)```', KIT, re.S)[1])); real = json.loads((REELS / 'examples/r1-twisted-tower/plan.json').read_text())
-    assert set(p) >= set(real) and set(p) - set(real) <= {'guess', 'app'} and p['vo']['voice'] == 'Jack John'
+@pytest.mark.parametrize('guide, example, more', [(KIT, 'r2-train-wheels', set()), (BEFORE, 'r1-twisted-tower', {'guess', 'app'})], ids=['now', 'before'])
+def test_the_kit_guides_example_is_a_plan_the_checks_know(guide, example, more):
+    p = json.loads(re.sub(r'\s+//[^\n]*', '', re.search(r'```json\n(\{\n "slug".*?)```', guide, re.S)[1])); real = json.loads((REELS / 'examples' / example / 'plan.json').read_text())
+    assert set(p) >= set(real) - {'terms', 'cast'} and set(p) - set(real) <= more | {'terms'} and p['vo']['voice'] == 'Jack John'
     for k in ('shots', 'sounds'): assert p[k] and all(isinstance(x, dict) for x in p[k])
 
 
@@ -101,7 +120,7 @@ def test_the_kit_guides_scene_draws():
 
 
 def test_the_fact_check_also_asks_whether_a_13_year_old_could_follow():
-    step = RUNBOOK[RUNBOOK.index('**Check the facts before paying for the voice.**'):RUNBOOK.index('**An app reel: record it now**')]; assert '13-year-old' in step and 'line by line' in ' '.join(step.split())
+    step = RUNBOOK[RUNBOOK.index('**Check the facts before paying for the voice.**'):RUNBOOK.index('plan.sh voice <slug>`**')]; assert '13-year-old' in step and 'line by line' in ' '.join(step.split())
 
 
 def test_the_assignment_is_shown_whole():
@@ -116,15 +135,16 @@ def test_a_second_run_on_one_day_takes_its_numbers_from_the_assignment():
 
 def test_the_guide_to_music_reels_says_what_the_checks_and_the_clock_do():
     import script_rules as SR, validate_plan as VP
-    m = names('Music reels'); assert '**{} to {} lines of {} to {} words**'.format(*SR.MUSIC_LINES, *SR.MUSIC_WORDS) in m and '**{} to {} shots**'.format(*VP.MUSIC_SHOTS) in m and 'an even number, {} to {}'.format(*VP.BEATS) in m
+    m = names('Music reels', BEFORE); assert '**{} to {} lines of {} to {} words**'.format(*SR.MUSIC_LINES, *SR.MUSIC_WORDS) in m and '**{} to {} shots**'.format(*VP.MUSIC_SHOTS) in m and 'an even number, {} to {}'.format(*VP.BEATS) in m
     sys.path.insert(0, str(REELS / 'remotion/tools')); import resolve_reel as RR
     assert '120 beats' in m and {t['bpm'] for t in RR.TRACKS.values()} == {120} and '{:.0f} to {:.0f} s'.format(*RR.SILENT) in m
 
 
 def test_the_guide_to_people_says_what_the_checks_and_the_characters_know():
     import script_rules as SR, validate_plan as VP
-    m = names('Story reels with people'); flat_m = ' '.join(m.split())
+    m = names('Story reels with people', BEFORE); flat_m = ' '.join(m.split())
     for x in ('**{} to {} lines, {} to {} words**'.format(*SR.STORY_LINES, *SR.STORY_WORDS), '**{} to {} shots**'.format(*VP.STORY_SHOTS), f'more than {VP.STORY_STAY} words', f'at least {VP.STORY_SOUNDS} sounds', f'{SR.STORY_CLAIM} words at most', f'{SR.CHARS} characters', f'first {("", "", "two", "three", "four", "five")[SR.SOON]} lines', '`excited`', '"hush"'): assert x in flat_m, x
+    m = names('People')
     src = (REELS / 'remotion/src/scene/people.ts').read_text(); part = lambda a, b: re.search(re.escape(a) + r'(.*?)' + b, src, re.S)[1]
     moods = set(re.findall(r"(\w+): face\(", part('export const MOODS', r'as const'))); gestures = {a or b for a, b in re.findall(r"(?:'([a-z ]+)'|\b([a-z]+)): reach\(", part('export const GESTURES', r'as const'))}; cast = set(re.findall(r'^  (\w+): \{ skin', part('export const CAST', r'as const'), re.M))
     looks = set(re.findall(r"'(\w+)'", part('export const WARDROBE = {', r'\n\n') .split('/** the main character')[0])) | set(re.findall(r'(\w+)\?:', part('export type Who = {', r'\};'))); doing = set(re.findall(r'(\w+)\?:', part('export type Doing', r'\};')))
@@ -133,10 +153,10 @@ def test_the_guide_to_people_says_what_the_checks_and_the_characters_know():
 
 
 def test_the_guide_says_who_the_people_are():
-    """Armaan, 29 December 2026: the main character is always the same; whoever is against them is a different person every time"""
-    import history, script_rules as SR
-    m = names('Story reels with people'); flat_m = ' '.join(m.split()); assert 'New ones every time' not in m and '**The main character is the same in every story**: `HERO`' in flat_m and 'is a different person every time**' in flat_m and all(f'`{x}`' in m for x in history.AGAINST) and '`against`' in m and '`against`' in RUNBOOK
-    c = json.loads(re.search(r'```json\n(.*?)```', m, re.S)[1].join('{}'))['cast']; assert c == json.loads((REELS / 'examples/r3-ugly-ball/plan.json').read_text())['cast'], 'the guide shows the cast of the example as it is'
+    """Armaan, 29 December 2026: the main character is always the same; the others are different people every time"""
+    import script_rules as SR
+    m = names('People'); flat_m = ' '.join(m.split()); assert '**The main character is the same in every story**: `HERO`' in flat_m and '**Everybody else is new every time**' in flat_m
+    c = json.loads(re.search(r'```json\n(.*?)```', m, re.S)[1].join('{}'))['cast']; assert c == json.loads((REELS / 'examples/r1-clown-nose/plan.json').read_text())['cast'], 'the guide shows the cast of the example as it is'
     for x in SR.SHEET: assert f'`{x}`' in m, x
     assert f'at least {SR.SEEN} shots' in flat_m and '{ step: s }' in m
 
