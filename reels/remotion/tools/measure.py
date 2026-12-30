@@ -21,6 +21,7 @@ def measure(R, out):
     out = Path(out); files = sorted((out / 'strip').glob('*.jpg')); facts = json.loads((out / 'facts.json').read_text()); bad, warn, rows = [], [], []
     if not files: return ['no strip of small pictures: run draw.mjs look first'], [], []
     a = np.stack([np.asarray(Image.open(f).convert('L').resize((96, 171), Image.BOX), np.int16) for f in files]); t = np.arange(len(a)) / 2; app = R.get('app') or {'at': 1e9, 'end': 1e9}; end = R.get('end_card', R['dur'])
+    free = '150 to 1270' if R.get('loop') else '430 to 1490'
     for s in R['shots']:
         f = facts.get(s['id'], {}); own = (t >= s['at']) & (t < min(s['end'], end)) & ~((t >= app['at']) & (t < app['end'])); i = np.flatnonzero(own); who = f'shot "{s["id"]}"'; row = {'id': s['id'], 'moves': None, 'light': None, 'inside': f.get('inside'), 'minutes': f.get('ms', 0) * f.get('frames', 0) / PAGES * SPARE / 60000}; rows.append(row)
         if not len(i): continue
@@ -31,8 +32,8 @@ def measure(R, out):
             if len(m) > 3 and (m[k:k + 3] < STILL).all() and row['moves'] >= STILL: warn.append(f'{who} stands still from {t[pairs[k]]:.1f} s on, for 1.5 s or more'); break
         if row['light'] < DARK: bad.append(f'{who} is nearly black (brightness {row["light"]:.0f} of 255, at least {DARK}): add light (g.mood lamp), or something bright')
         if row['light'] > BRIGHT: bad.append(f'{who} is nearly white, too bright for the words (brightness {row["light"]:.0f} of 255, at most {BRIGHT})')
-        if row['inside'] is not None and row['inside'] < HIDDEN: bad.append(f'{who}: only {row["inside"]:.0%} of what it draws is in the free part of the picture (y 430 to 1490); the rest is behind the captions or the mark, or outside. Check its camera: the look point lands in the middle')
-        elif row['inside'] is not None and row['inside'] < EDGE: warn.append(f'{who}: {row["inside"]:.0%} of what it draws is in the free part of the picture (y 430 to 1490): is the subject behind the captions?')
+        if row['inside'] is not None and row['inside'] < HIDDEN: bad.append(f'{who}: only {row["inside"]:.0%} of what it draws is in the free part of the picture (y {free}); the rest is behind the captions, or outside. Check its camera: the look point lands in the middle')
+        elif row['inside'] is not None and row['inside'] < EDGE: warn.append(f'{who}: {row["inside"]:.0%} of what it draws is in the free part of the picture (y {free}): is the subject behind the captions?')
     total = sum(r['minutes'] for r in rows)
     most = LONG if R.get('kind') == 'story' else MINUTES
     if total > most: w = max(rows, key=lambda r: r['minutes']); bad.append(f'about {total:.0f} min to draw, {most} min at most: shot "{w["id"]}" alone takes {w["minutes"]:.0f} min. Fewer things in it, less blur, or simpler shapes')

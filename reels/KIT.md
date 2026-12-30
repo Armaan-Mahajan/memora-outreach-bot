@@ -248,8 +248,8 @@ The whole look depends on this list. Go through it for every shot.
 - **Never a slide.** Formulas, letters and labels on a dark background are what people swipe away. Explain with things: blocks, wheels, water, hands. A real object on a bright bench beats any diagram.
 - **Show the sentence, don't illustrate the topic.** "The middle gets thinner" shows the middle getting thinner on the word "thinner". A nice view of
   the object while the voice talks about something else is a wasted shot.
-- **Big.** The subject fills the picture area, about y 480 to 1440 of 1920. A thing 6 to 7 units tall needs `size` 5.5 to 7.5. If in doubt,
-  move closer: a close-up of the one part that matters beats the whole object.
+- **Big.** The subject fills the picture. `size` is how many units fit between y 480 and 1440 of 1920, so a thing 6 to 7 units tall needs `size` 5.5 to 7.5. Let the camera `look` a little below the middle of what matters: it then sits
+  higher, clear of the captions. If in doubt, move closer: a close-up of the one part that matters beats the whole object.
 - **Something happens** in every shot, not only the camera: it turns, falls, lights up, breaks, grows, is measured.
 - **The words need room.** The captions of every line are big and low, about y 1280 to 1420 of 1920. Keep faces, hands, labels and what matters above y 1250. The top of the picture is free, down from about y 150.
 - **Low cameras look best** (`el` -4 to 7). From high up everything becomes a small model on a floor; use `top` when the idea is flat.

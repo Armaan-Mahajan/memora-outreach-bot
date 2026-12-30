@@ -190,6 +190,9 @@ test('a dry run says how much of a shot is where nothing covers it: between the 
   assert.ok(inside(g => g.ball([0, 0, 0], .5)) > .99, 'in the middle');
   assert.ok(inside(g => { g.ball([0, 2.4, 0], .2); g.box([0, 2.6, 0], [.2, .2, .2]); }) < .01, 'behind the captions');
   assert.ok(inside(g => g.rod([0, -2.2, 0], [0, -2.6, 0], .1)) < .01, 'behind the mark');
+  const round = draw => dry(kit, { a: { cam, draw, hand: 0 } }, { ...R, loop: true }, 'a').inside;
+  assert.ok(round(g => g.ball([0, 2.2, 0], .1)) > .99, 'a reel that runs round has nothing at the top');
+  assert.ok(round(g => g.ball([0, -1.4, 0], .1)) < .01 && inside(g => g.ball([0, -1.4, 0], .1)) > .99, 'and its captions low down');
   assert.ok(inside(g => g.ball([4, 0, 0], .5)) < .01, 'beside the picture'); assert.ok(inside(g => g.ball([0, 0, 30], .5)) < .01, 'behind the camera');
   const half = inside(g => { g.ball([0, 0, 0], .3); g.group({ at: [0, 2.5, 0] }, () => g.group({ size: .5 }, () => g.ball([0, .1, 0], .3))); }); assert.ok(half > .45 && half < .55, `groups move what is in them: ${half}`);
   assert.equal(inside(g => g.glow([0, 0, 0], 3)), null, 'nothing but light: nothing to judge');
