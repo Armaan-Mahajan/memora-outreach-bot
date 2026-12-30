@@ -40,7 +40,7 @@ const land = (g: Draw, T: number) => { const q = GO(T); g.disc([0, -1.35, -L], 2
   for (let i = 0; i < 7; i++) g.ball([Math.cos(i * .9) * 190, 2, -L + Math.sin(i * .9) * 190], [70, 14 + 9 * rand(i, 6), 40], c(i % 2 ? '#69a844' : '#8ac65a', .95)); };
 const small = (g: Draw, x: number, r: number, T: number) => { for (const s of [1, -1]) g.group({ at: [x, r, 2.1 * s], turn: ['z', -T * SPEED / r / DEG] }, () => { g.disc([0, 0, 0], r, .5, c('#2b3350'), [0, 0, 1]); g.disc([0, 0, .27 * s], r * .8, .06, c('#f0b32e'), [0, 0, 1], r * .62); for (let i = 0; i < 4; i++) { const a = i * 45 * DEG, e: V3 = [r * .7 * Math.cos(a), r * .7 * Math.sin(a), .3 * s]; g.rod(e, [-e[0], -e[1], e[2]], .09, c('#f0b32e')); } }); };
 /** the engine: its cab is open at the sides. lever: 0 back … 1 pushed ahead */
-const engine = (g: Draw, T: number, lever = .2) => { const red = p('#d8382c'), dark = c('#2b3350'), bob = .05 * Math.sin(T * 23) + .04 * Math.sin(T * 14);
+const engine = (g: Draw, T: number, lever = .2, smoke = true) => { const red = p('#d8382c'), dark = c('#2b3350'), bob = .05 * Math.sin(T * 23) + .04 * Math.sin(T * 14);
   for (const [x, r] of [[5.4, 1.05], [2.6, 1.05], [-.4, 1.05], [-4.4, 1.5]]) small(g, x, r, T);
   g.group({ at: [0, bob, 0], turn: ['x', .5 * Math.sin(T * 9)] }, () => { g.box([.3, 2.1, 0], [14, .7, 4.8], dark); g.rod([-1.6, 4.1, 0], [6.9, 4.1, 0], 1.75, red); for (const x of [.4, 3, 5.4]) g.ring([x, 4.1, 0], 1.77, .1, 'brass', [1, 0, 0]);
     g.disc([7, 4.1, 0], 1.5, .3, dark, [1, 0, 0]); g.disc([7.2, 4.1, 0], .34, .2, 'brass', [1, 0, 0]); g.ball([2.6, 5.9, 0], [.8, .75, .8], 'brass');
@@ -51,9 +51,10 @@ const engine = (g: Draw, T: number, lever = .2) => { const red = p('#d8382c'), d
     g.slab([[-7.9, -2.9], [-.9, -2.9], [-.9, 2.9], [-7.9, 2.9]], .01, dark); g.box([-4.4, 8.85, 0], [7.2, .34, 5.8], dark); g.box([-4.4, 2.35, 0], [5.4, .2, 4.4], 'wood');
     g.box([-1.95, 5.75, 0], [.1, .8, 2.9], 'brass'); g.card([-2.02, 5.75, 0], 2.7, .62, 'plate', (x, w, h) => { x.fillStyle = '#7a4a12'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffe6a0'; x.font = `bold ${h * .62}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('MEMORA LINE', w / 2, h / 2); }, { turn: ['y', -90] });
     g.group({ at: [-2.5, 2.4, .9], turn: ['z', lerp(34, 2, lever)] }, () => { g.rod([0, 0, 0], [0, 2.6, 0], .11, 'steel'); g.ball([0, 2.75, 0], .3, p('#f0b32e')); }); });
-  for (let i = 0; i < 12; i++) { const q = ((T * .9 + i / 12) % 1 + 1) % 1, back = q * 22; g.ball(add(ring(-back / L / DEG, L + .4, 8.6 + 4.4 * out3(q)), [5.1, 0, 0]), .5 + 1.9 * q ** .7, { ...c('#fbfaf5', .95), opacity: 1 - smooth(prog(q, .75, 1)) }); } };
+  for (let i = 0; i < (smoke ? 12 : 0); i++) { const q = ((T * .9 + i / 12) % 1 + 1) % 1, back = q * 22; g.ball(add(ring(-back / L / DEG, L + .4, 8.6 + 4.4 * out3(q)), [5.1, 0, 0]), .5 + 1.9 * q ** .7, { ...c('#fbfaf5', .95), opacity: 1 - smooth(prog(q, .75, 1)) }); } };
 const wagons = (g: Draw, T: number) => { for (const [i, col] of [[1, '#2f8f86'], [2, '#f0a92b'], [3, '#3f73c8']] as [number, string][]) { const a = -(i * 13.2 + .6) / L / DEG; g.group({ at: ring(a), turn: ['y', a] }, () => { for (const x of [-3.6, 3.6]) small(g, x, 1.05, T + i); g.box([0, 2.1, 0], [11.6, .6, 4.6], c('#2b3350')); g.box([0, 4.6, 0], [11, 4.6, 4.7], p(col)); g.box([0, 7.1, 0], [11.8, .5, 5.3], c('#fbf6ea')); for (const s of [1, -1]) for (let j = -2; j <= 2; j++) { g.box([j * 2, 5.1, 2.36 * s], [1.5, 1.9, .1], 'brass'); g.box([j * 2, 5.1, 2.42 * s], [1.25, 1.65, .1], p('#bfe4ff', .1)); } }); } };
-const world = (g: Draw, T: number, lever?: number) => { land(g, T); wagons(g, T); engine(g, T, lever); };
+/** smoke: false in the cab, where it would only hang over the roof as a grey lump */
+const world = (g: Draw, T: number, lever?: number, smoke = true) => { land(g, T); wagons(g, T); engine(g, T, lever, smoke); };
 /** the driver stands in the cab */
 const FEET: V3 = [-4.4, 2.45, .2];
 const START = orbit({ look: [2.2, 4.3, 0], size: 15, az: 22, el: 6, fov: 46 })({ k: 0 } as S);
@@ -61,7 +62,7 @@ const START = orbit({ look: [2.2, 4.3, 0], size: 15, az: 22, el: 6, fov: 46 })({
 export const scene: Scene = {
   train: { cam: s => blend(START, orbit({ look: [1, 4.8, .4], size: 10.5, az: 48, el: 3, fov: 46 })(s), io(s.k)), draw: (g, { step: s, T }) => { world(g, T); human(g, s.T, { at: FEET, size: .82, turn: ['y', -40] }, HERO, { mood: 'calm', right: 'head', left: 'head' }); } },
   // no hands on anything
-  hands: { cam: orbit({ look: [[-3.9, 5.8, 1], [-4.2, 5.9, 1]], size: [5.2, 4.3], az: [66, 78], el: [2, 0], fov: 40, ease: out3 }), draw: (g, { step: s, T }) => { world(g, T); human(g, s.T, { at: FEET, size: .82, turn: ['y', -74] }, HERO, { mood: ['calm', 'smug', s.on('train', .2)], right: ['head', 'shrug', out5(prog(s.said('steering'), .1, .35))], left: ['head', 'shrug', out5(prog(s.said('steering'), .1, .35))], tilt: 7, sway: 3 * Math.sin(s.T * 5) }); } },
+  hands: { cam: orbit({ look: [[-3.9, 5.8, 1], [-4.2, 5.9, 1]], size: [5.2, 4.3], az: [66, 78], el: [2, 0], fov: 40, ease: out3 }), draw: (g, { step: s, T }) => { world(g, T, undefined, false); human(g, s.T, { at: FEET, size: .82, turn: ['y', -74] }, HERO, { mood: ['calm', 'smug', s.on('train', .2)], right: ['head', 'shrug', out5(prog(s.said('steering'), .1, .35))], left: ['head', 'shrug', out5(prog(s.said('steering'), .1, .35))], tilt: 7, sway: 3 * Math.sin(s.T * 5) }); } },
   // one axle, two wheels
   axle: { cam: orbit({ look: [0, 2.45, 0], size: [8.2, 6.4], az: [38, 24], el: [14, 8], fov: 34, ease: out3 }), draw: (g, s) => bench(g, () => { const x = s.t * 3.2; straight(g, x); pair(g, x / R0 / DEG, 0, C, { axle: s.on('axle', .3) }); }) },
   together: { cam: orbit({ look: [0, 2.55, .4], size: [5.6, 5.0], az: [68, 52], el: 4, fov: 34 }), draw: (g, s) => bench(g, () => { const x = s.T * 3.2; straight(g, x); pair(g, x / R0 / DEG, 0, C, { axle: 1 }); }) },

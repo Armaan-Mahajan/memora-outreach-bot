@@ -81,11 +81,12 @@ def test_the_runbooks_own_selects_feed_the_picker(db, tmp_path):
     book = RUNBOOK.read_text(encoding='utf-8'); stage = book[book.index('### 3. Today'):book.index('### 4. ')]; selects = re.findall(r'```sql\n(.*?);\n```', stage, re.S); names = re.findall(r'as `~/reels-run/history/(\w+)\.json`', stage)
     assert len(selects) == 3 and names == ['reels', 'teaching', 'drafts']; sent(db, tmp_path); topics = json.loads((PLAN.parents[1] / 'topics.json').read_text())['topics']; reel = [t for t in topics if t.get('reel')]; first = reel[0]
     db.run(f"update public.outreach_reels set run_date = current_date, topic = '{first['slug']}' where reel_no = 1; insert into public.outreach_reels (run_date, reel_no, file_name, slug, reel_type, topic, vo_text, status, created_at) values (current_date - 200, 9, 'x.mp4', 'old', 'agent', 'old-one', 'An old script', 'rejected', now() - interval '200 days')")
+    told = 'A baker who trusts nobody weighs the same loaf in six places, and ' + 'every scale tells ' * 9 + 'a lie'; db.run(f"insert into public.outreach_reels (run_date, reel_no, file_name, slug, reel_type, topic, format_summary, vo_text, status) values (current_date, 8, 'y.mp4', 'loaf', 'overview', 'the-loaf', '[story] told: {told} | Orbit, 30 shots', 'A script', 'approved')")
     try:
         for q, n in zip(selects, names):
             rows = db.json(f'select coalesce(json_agg(t), \'[]\'::json) from ({q}) t'); (tmp_path / f'{n}.json').write_text(json.dumps(rows))
         got = {r['slug']: r for r in json.loads((tmp_path / 'reels.json').read_text())}; assert got['r1-x']['vo_text'] == SUMMARY['reels'][0]['script'] and got['r1-x']['track'] == 'Orbit' and got['old']['vo_text'] is None
         a = [sys.executable, str(PLAN / 'history.py'), 'assign', *(x for n in names for x in (f'--{n}', str(tmp_path / f'{n}.json'))), '--topics', str(PLAN.parents[1] / 'topics.json'), '--date', '2031-02-04']
         p = subprocess.run(a, capture_output=True, text=True); assert p.returncode == 0, p.stderr + p.stdout[-600:]; day = json.loads(p.stdout)
-        assert [(r['kind'], r['shape'] == 'story') for r in day['reels']] == [('line', True), ('app', False), ('line', True), ('music', False), ('music', False)] and len({r['topic']['slug'] for r in day['reels']}) == 5 and not day['problems']; assert day['recent']
+        assert [(r['kind'], len(r['choices'])) for r in day['reels']] == [('story', 3), ('education', 3)] and len({t['slug'] for r in day['reels'] for t in r['choices']}) == 6 and not day['problems']; assert told in [r.get('told') for r in day['recent']], 'how a reel was told comes back whole'
     finally: db.run('truncate public.outreach_reels')
