@@ -20,7 +20,7 @@ export const Title: React.FC<{ words: string[]; size: number; top?: number; room
   return <div style={{ ...(top === undefined ? {} : { position: 'absolute', left: 0, right: 0, top }), fontFamily: SERIF, fontWeight: 600, fontSize: s, lineHeight: .99, letterSpacing: track * r.k, whiteSpace: 'nowrap', textAlign: align, textShadow: SHADOW, color: '#fff' }}>
     {r.rows.map((row, n) => <div key={n}>{row.map((i, j) => { const k = lit(i), h = hot(i); return <span key={i} style={{ display: 'inline-block', marginLeft: j ? s * .22 : 0, opacity: lerp(.6, 1, k), color: h && k > 0 ? AMBER : '#fff', transform: `scale(${1 + (h ? .10 : .05) * k * (1 - k) * 4})` }}>{words[i]}</span>; })}</div>)}</div>; };
 
-export const Hook: React.FC<{ line: Line; until: number; t: number }> = ({ line, until, t }) => { const o = 1 - smooth(prog(t, until - .1, until + .02)); if (o <= 0) return null; const W = line.words;
+export const Hook: React.FC<{ line: Line; until: number; t: number }> = ({ line, until, t }) => { const o = 1 - smooth(prog(t, until - .12, until)); if (o <= 0) return null; const W = line.words;
   return <div style={{ opacity: o }}><Title words={W.map(w => w.w)} size={104} top={196} lit={i => out3(prog(t, W[i].s - .05, W[i].s + .12))} hot={i => !!W[i].key} /></div>; };
 
 export const Caption: React.FC<{ c: Chunk; t: number; top?: number }> = ({ c, t, top = 268 }) => { const k = out3(prog(t, c.s, c.s + .13)), text = c.words.map(w => w.w).join(' '), long = width(text, '800 78px Geist', -2), size = long <= 950 ? 78 : 74;

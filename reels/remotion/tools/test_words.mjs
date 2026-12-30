@@ -1,5 +1,5 @@
 // node --test tools/test_words.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import { PAGE, direct, played } from '../src/words/director.ts'; import { rate } from './rate.mjs'; import { YOU, captions, cut, isYou, marked, rows } from '../src/words/text.ts';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { PAGE, direct, played } from '../src/words/director.ts'; import { rate } from './rate.mjs'; import { YOU, captions, cut, isYou, marked, rows, titleEnd } from '../src/words/text.ts';
 const say = (text, s = 0) => text.split(' ').map((w, i) => ({ w, s: s + i * .35, e: s + i * .35 + .3 })), join = c => c.map(x => x.map(w => w.w).join(' '));
 test('captions: at most four words, broken at punctuation, never ending on "the", no word alone', () => {
   assert.deepEqual(join(cut(say('When the wind pushes the tower left, the ball stays behind.'))), ['When the wind pushes', 'the tower left,', 'the ball stays behind.']);
@@ -22,6 +22,10 @@ test('rows: even rows, as few as fit, letters at most a little smaller to save a
   assert.deepEqual(rows([200, 200], 20, 1000), { rows: [[0, 1]], k: 1 }); assert.deepEqual(rows([300, 300, 300, 300], 20, 1000).rows, [[0, 1], [2, 3]]);
   const r = rows(Array(13).fill(260), 20, 1000); assert.equal(r.rows.length, 3); assert.ok(r.k < 1 && r.k >= .74); assert.equal(r.rows.flat().join(), '0,1,2,3,4,5,6,7,8,9,10,11,12');
 });
+
+test('the title is gone before the first caption is there, however soon the voice goes on', () => {
+  for (const gap of [.1, .3, 1]) { const w = (w, s, e) => ({ w, s, e }), R = { kind: 'education', loop: true, lines: [{ id: 'a', at: 0, words: [w('One', .2, .5), w('corner.', .6, 1)] }, { id: 'b', at: 1 + gap, words: [w('Write', 1 + gap, 1.4 + gap), w('it.', 1.5 + gap, 1.7 + gap)] }] };
+    const end = titleEnd(R); assert.ok(end <= captions(R)[0].s + 1e-9, `${gap}`); assert.ok(end >= .9 && end <= 1.42); } });
 
 test('the marked words of a title light up, the marks are never shown', () => {
   assert.deepEqual(marked('Built to *sway*'), { words: ['Built', 'to', 'sway'], hot: [false, false, true] });

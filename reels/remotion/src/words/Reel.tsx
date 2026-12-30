@@ -7,7 +7,7 @@ import { type Resolved, type Scene, low } from '../scene/types.ts';
 import { type App, AppWindow, open } from './AppWindow.tsx';
 import { Caption, EndWords, Hook, Labels, Made, Say, Shout, YouKnow, endOf, loadFonts } from './parts.tsx';
 import { Cover } from './Cover.tsx';
-import { captions, isYou } from './text.ts';
+import { captions, isYou, titleEnd } from './text.ts';
 
 /** plain: no mark at the bottom */
 export type Timed = Resolved & { hook: string; app?: App; plain?: boolean };
@@ -18,7 +18,7 @@ export const useFonts = () => { const [wait] = useState(() => delayRender('fonts
 export const Words: React.FC<Props & { scene: Scene; R: Timed }> = ({ scene, R, bg, ts, pics }) => {
   const f = useCurrentFrame(), t = ts ? ts[f] : f / 30, ready = useFonts(), caps = useMemo(() => captions(R), [R]); if (!ready) return null;
   const E = R.end_card, story = low(R), music = R.kind === 'music', end = t >= E, first = R.lines[0], you = R.kind === 'line' ? R.lines.find(isYou) : undefined, app = open(R.app, t), k = out3(prog(t, E, E + .3)), k2 = out3(prog(t, E + .12, E + .45));
-  const i = caps.findIndex(c => t >= c.s && t < c.e), c = i >= 0 && !end ? caps[i] : null, hookEnd = music ? R.lines[1].words[0].s : Math.min(first.words[first.words.length - 1].e + .4, R.lines[1].words[0].s - .04), next = you && R.lines[R.lines.indexOf(you) + 1], youEnd = you ? Math.min(you.words[you.words.length - 1].e + .35, next!.words[0].s - .06, E) : 0;
+  const i = caps.findIndex(c => t >= c.s && t < c.e), c = i >= 0 && !end ? caps[i] : null, hookEnd = music ? R.lines[1].words[0].s : titleEnd(R), next = you && R.lines[R.lines.indexOf(you) + 1], youEnd = you ? Math.min(you.words[you.words.length - 1].e + .35, next!.words[0].s - .06, E) : 0;
   const soft = Math.max(app * 7, k * 11), light = 1 - .25 * app - .5 * k, pic: React.CSSProperties = { position: 'absolute', width: 1080, height: 1920, ...(soft > .1 ? { filter: `blur(${soft.toFixed(1)}px) brightness(${light.toFixed(3)})`, transform: `scale(${1 + soft * .0025})` } : {}) };
   return <AbsoluteFill style={{ background: '#223', overflow: 'hidden' }}>
     {ts ? pics?.[f] && <Img src={staticFile(pics[f])} style={pic} /> : bg && <OffthreadVideo src={staticFile(bg)} style={pic} muted />}

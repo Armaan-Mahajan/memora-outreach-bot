@@ -24,6 +24,9 @@ export const captions = (R: Pick<Resolved, 'lines' | 'kind' | 'shape' | 'loop'>)
   const story = low(R), all = R.lines.slice(story ? 0 : 1, R.loop ? undefined : -1).flatMap(l => cut(isYou(l) ? l.words.slice(YOU.split(' ').length) : l.words, story ? 3 : 4).map(words => ({ words, line: l.id, s: words[0].s - .06, e: words[words.length - 1].e + .3 })));
   return all.map((c, i) => ({ ...c, e: Math.min(c.e, all[i + 1]?.s ?? Infinity) })); };
 
+/** when line 1, the title, is gone: a moment after its last word, and before the first caption is there */
+export const titleEnd = (R: Pick<Resolved, 'lines' | 'kind' | 'shape' | 'loop'>): number => { const w = R.lines[0].words, next = captions(R)[0]; return Math.min(w[w.length - 1].e + .42, next ? next.s : Infinity); };
+
 /** splits words into at most `most` rows of even width; widths in px at full size. Returns the rows and the size that fits `room`. A row less is worth letters up to 14 % smaller */
 export const rows = (widths: number[], space: number, room: number, most = 3, min = .74, less = .86): { rows: number[][]; k: number } => { let best: { rows: number[][]; wide: number } | null = null;
   const sum = (a: number, b: number) => widths.slice(a, b).reduce((x, y) => x + y, 0) + space * (b - a - 1);
