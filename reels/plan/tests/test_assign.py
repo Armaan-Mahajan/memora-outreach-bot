@@ -24,7 +24,7 @@ def run(tmp, reels=(), teaching=(), drafts=(), topics=LIST, date=DAY, n=4, music
     for name, rows in (('reels', reels), ('teaching', teaching), ('drafts', drafts)): f[name] = tmp / f'{name}.json'; f[name].write_text(rows if isinstance(rows, str) else json.dumps(list(rows)))
     (tmp / 'topics.json').write_text(json.dumps({'topics': topics})); extra = []
     if steering: (tmp / 'steering.json').write_text(json.dumps({'weights': steering})); extra = ['--steering', str(tmp / 'steering.json')]
-    p = subprocess.run([sys.executable, str(TOOL), 'assign', '--reels', str(f['reels']), '--teaching', str(f['teaching']), '--drafts', str(f['drafts']), '--topics', str(tmp / 'topics.json'), '--date', date,
+    p = subprocess.run([sys.executable, str(TOOL), 'assign', '--reels', str(f['reels']), '--teaching', str(f['teaching']), '--drafts', str(f['drafts']), '--topics', str(tmp / 'topics.json'), '--date', date, '--kinds', '',
                         *[x for k, v in (('--n', n), ('--music', music), ('--people', people)) if v is not None for x in (k, str(v))], *extra], capture_output=True, text=True)
     assert p.returncode == code, p.stderr
     return json.loads(p.stdout)

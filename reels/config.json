@@ -17,6 +17,10 @@
   }
  ],
  "youtube": false,
+ "daily_reels": [
+  "story",
+  "education"
+ ],
  "daily_voiced_reels": [
   {
    "people": 1,

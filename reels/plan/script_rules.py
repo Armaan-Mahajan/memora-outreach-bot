@@ -23,6 +23,8 @@ from voice_lint import sentences, untag
 
 KINDS = ('app', 'line', 'music')                # a window with Memora at work, the line "If you used Memora, ...", or no voice at all
 FEATURES = ('course', 'quiz', 'flashcards')     # what the app makes in an app reel
+NEW = ('story', 'education')                    # the two reels of a day since 31 December 2026: rules in two_kinds.py. The kinds above are what came before
+EDUCATION = 'education'
 SHAPES = ['puzzle', 'build-up', 'wrong-guess', 'picture-first', 'backwards']
 STORY = 'story'                                 # a reel with people in it: a kind of its own among the line reels, so it is not in SHAPES and takes no turn there
 LINES, WORDS, CLAIM, LONGEST, AVERAGE = (9, 15), (102, 116), 13, 20, (7, 14)     # Jack John says 3.2 words a second, with 0.3 s between two lines

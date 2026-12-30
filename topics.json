@@ -22,7 +22,9 @@
       "visual": "3d, sim (motion worked out step by step) or 2d (only ever drawn flat so far, so it waits)",
       "twins": "other topics here that teach the same thing: one posted counts for all",
       "research": "the day memora-improvement-bot's weekly run added it from popular videos: made next",
-      "reel_only": "never for an image post"
+      "reel_only": "never for an image post",
+      "ask": "the question behind it that people wonder about and rarely know the answer to: only topics with one are given to an education reel (December 2026)",
+      "people": "somebody in it could want something, bet, argue or fail: a story reel takes these first"
     }
   },
   "topics": [
@@ -101,7 +103,8 @@
       "safe_for": "all",
       "notes": "Universal, and only about what breaks: boiling overcomes the forces between molecules, not the covalent bonds inside them -- steam is still water molecules. Names for intermolecular forces vary by board (London/dispersion, van der Waals, induced dipole-dipole), so say 'intermolecular forces' and don't commit to one scheme. Why the temperature holds steady is the latent-heat deck. The younger states-of-matter deck stops at particles moving further apart and never mentions bonds.",
       "reel": true,
-      "prefer": "app"
+      "prefer": "app",
+      "ask": "What is inside the bubbles of boiling water?"
     },
     {
       "subject": "Chemistry",
@@ -116,7 +119,8 @@
       "twins": [
         "iceberg-underwater"
       ],
-      "people": true
+      "people": true,
+      "ask": "Why does ice float when almost every other solid sinks?"
     },
     {
       "subject": "Chemistry",
@@ -139,7 +143,8 @@
       "notes": "Polarity-based solubility, universal at this level. Keep it qualitative (polar with polar, non-polar with non-polar); skip the thermodynamics of dissolving.",
       "reel": true,
       "prefer": "app",
-      "people": true
+      "people": true,
+      "ask": "Why won't oil and water mix?"
     },
     {
       "subject": "Chemistry",
@@ -207,7 +212,8 @@
       "notes": "Allotropes of carbon, universal. Explain hardness and conductivity from bonding in words (four bonds each vs. three plus delocalised electrons between layers). No structure diagrams.",
       "reel": true,
       "prefer": "app",
-      "people": true
+      "people": true,
+      "ask": "How can a diamond and a pencil be made of the same stuff?"
     },
     {
       "subject": "Biology",
@@ -450,7 +456,8 @@
       "safe_for": "all",
       "notes": "Universal, and only about the temperature plateau: while ice melts or water boils, the energy supplied goes into the change of state, so the temperature stays put until it's done. Stay qualitative; specific-latent-heat symbols vary by board. What does and doesn't break when water boils is the boiling deck -- don't restate it.",
       "reel": true,
-      "prefer": "app"
+      "prefer": "app",
+      "ask": "Why does melting ice stay at zero degrees, however hard you heat it?"
     },
     {
       "subject": "Physics",
@@ -623,7 +630,8 @@
       "reel": true,
       "research": "2026-12-27",
       "prefer": "app",
-      "people": true
+      "people": true,
+      "ask": "Why does metal feel colder than wood in the same room?"
     },
     {
       "subject": "Physics",
@@ -822,7 +830,8 @@
       "prefer": "app",
       "twins": [
         "completing-square-literal"
-      ]
+      ],
+      "ask": "Where does the quadratic formula come from?"
     },
     {
       "subject": "Math",
@@ -869,7 +878,8 @@
       "prefer": "app",
       "twins": [
         "radians-string"
-      ]
+      ],
+      "ask": "Why do mathematicians measure angles in radians?"
     },
     {
       "subject": "Math",
@@ -894,7 +904,8 @@
       "prefer": "app",
       "twins": [
         "point-nine-repeating"
-      ]
+      ],
+      "ask": "How can 0.999 and so on be exactly one?"
     },
     {
       "subject": "Math",
@@ -908,7 +919,8 @@
       "prefer": "app",
       "twins": [
         "times-i"
-      ]
+      ],
+      "ask": "How can a number that doesn't exist be useful?"
     },
     {
       "subject": "Math",
@@ -919,7 +931,8 @@
       "safe_for": "all",
       "notes": "Pure math identity, zero curriculum disagreement, and a genuinely common point of confusion -- good hook value.",
       "reel": true,
-      "prefer": "app"
+      "prefer": "app",
+      "ask": "What really goes wrong when you divide by zero?"
     },
     {
       "subject": "Math",
@@ -960,7 +973,8 @@
       "prefer": "app",
       "twins": [
         "neg-times-neg"
-      ]
+      ],
+      "ask": "Why does a negative times a negative make a positive?"
     },
     {
       "subject": "Math",
@@ -971,7 +985,8 @@
       "safe_for": "all",
       "notes": "Follows directly from the index law a^m / a^n = a^(m-n) with m = n. Universal. 0^0 is genuinely convention-dependent -- mention it only to say it's excluded, don't try to settle it.",
       "reel": true,
-      "prefer": "app"
+      "prefer": "app",
+      "ask": "Why is anything to the power of zero equal to one?"
     },
     {
       "subject": "Math",
@@ -1968,7 +1983,8 @@
       "prefer": "app",
       "twins": [
         "circle-area-unroll"
-      ]
+      ],
+      "ask": "Why is the area of a circle pi times the radius squared?"
     },
     {
       "subject": "Math",
@@ -2069,7 +2085,8 @@
       "twins": [
         "pyramid-third"
       ],
-      "people": true
+      "people": true,
+      "ask": "Why does a cone hold exactly a third of its cylinder?"
     },
     {
       "subject": "Math",
@@ -2116,7 +2133,8 @@
       "twins": [
         "door-handle-torque"
       ],
-      "people": true
+      "people": true,
+      "ask": "Why does a longer wrench make a stuck bolt easy?"
     },
     {
       "subject": "Physics",
@@ -2132,7 +2150,8 @@
       "twins": [
         "refraction-marching"
       ],
-      "people": true
+      "people": true,
+      "ask": "Why does a straw look broken in a glass of water?"
     },
     {
       "subject": "Physics",
@@ -2570,7 +2589,8 @@
       "visual": "2d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why do sunflower seeds sit in spirals?"
     },
     {
       "subject": "Math",
@@ -2798,7 +2818,8 @@
       "reel_only": true,
       "prefer": "line",
       "research": "2026-12-27",
-      "people": true
+      "people": true,
+      "ask": "Why do skaters spin faster when they pull in their arms?"
     },
     {
       "subject": "Physics",
@@ -2832,7 +2853,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why does a magnet fall slowly through a copper pipe?"
     },
     {
       "subject": "Math",
@@ -2843,7 +2865,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "How can a strip of paper have only one side?"
     },
     {
       "subject": "Math",
@@ -2922,7 +2945,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why is the skin of a ball exactly four circles?"
     },
     {
       "subject": "Math",
@@ -2970,7 +2994,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why are there only five perfect dice?"
     },
     {
       "subject": "Math",
@@ -3049,7 +3074,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why do planes fly in curves on the map?"
     },
     {
       "subject": "Math",
@@ -3062,7 +3088,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why does folding a slice of pizza stop it from flopping?"
     },
     {
       "subject": "Math",
@@ -3096,7 +3123,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "What is the best way to stack oranges?"
     },
     {
       "subject": "Math",
@@ -3165,7 +3193,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why doesn't a spinning wheel fall over?"
     },
     {
       "subject": "Physics",
@@ -3177,7 +3206,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How can you prove that Earth turns without leaving the room?"
     },
     {
       "subject": "Physics",
@@ -3232,7 +3262,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why are there two high tides a day and not one?"
     },
     {
       "subject": "Physics",
@@ -3244,7 +3275,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why is it cold in winter when Earth is closest to the Sun?"
     },
     {
       "subject": "Physics",
@@ -3280,7 +3312,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why does a phone always twist when you flip it?"
     },
     {
       "subject": "Physics",
@@ -3325,7 +3358,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why does a satellite dish never have to move?"
     },
     {
       "subject": "Physics",
@@ -3413,7 +3447,8 @@
       "twins": [
         "moments-long-spanner"
       ],
-      "people": true
+      "people": true,
+      "ask": "Why is the handle on the far side of the door?"
     },
     {
       "subject": "Physics",
@@ -3446,7 +3481,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "How does an electric motor keep turning the same way?"
     },
     {
       "subject": "Physics",
@@ -3468,7 +3504,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "What is inside a phone charger's plug?"
     },
     {
       "subject": "Physics",
@@ -3513,7 +3550,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Where does a compass really point?"
     },
     {
       "subject": "Physics",
@@ -3524,7 +3562,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "How can a third filter let light through two that block it?"
     },
     {
       "subject": "Physics",
@@ -3535,7 +3574,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why is a rainbow always a circle?"
     },
     {
       "subject": "Physics",
@@ -3547,7 +3587,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why does the pointer of a sundial lean?"
     },
     {
       "subject": "Physics",
@@ -3558,7 +3599,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why are summer days longer the farther north you go?"
     },
     {
       "subject": "Physics",
@@ -3570,7 +3612,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why isn't there an eclipse every month?"
     },
     {
       "subject": "Physics",
@@ -3581,7 +3624,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why do the Sun and the Moon look the same size?"
     },
     {
       "subject": "Physics",
@@ -3592,7 +3636,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why does Mars sometimes go backwards across the sky?"
     },
     {
       "subject": "Physics",
@@ -3604,7 +3649,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How do we know how far away a star is?"
     },
     {
       "subject": "Physics",
@@ -3619,7 +3665,8 @@
       "twins": [
         "buoyancy-steel-ship"
       ],
-      "people": true
+      "people": true,
+      "ask": "How can a ship made of steel float?"
     },
     {
       "subject": "Physics",
@@ -3631,7 +3678,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why are dams so much thicker at the bottom?"
     },
     {
       "subject": "Physics",
@@ -3643,7 +3691,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How can one hand lift a car?"
     },
     {
       "subject": "Physics",
@@ -3655,7 +3704,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why doesn't the weight of the air crush us?"
     },
     {
       "subject": "Physics",
@@ -3691,7 +3741,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why do race tracks lean in the bends?"
     },
     {
       "subject": "Physics",
@@ -3725,7 +3776,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Which part of a moving wheel stands still?"
     },
     {
       "subject": "Physics",
@@ -3759,7 +3811,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How far away is the horizon?"
     },
     {
       "subject": "Physics",
@@ -3793,7 +3846,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why don't we feel Earth racing through space?"
     },
     {
       "subject": "Physics",
@@ -3863,7 +3917,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why do small pushes make a swing go so high?"
     },
     {
       "subject": "Physics",
@@ -3923,7 +3978,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why is a rocket almost all fuel?"
     },
     {
       "subject": "Physics",
@@ -3973,7 +4029,8 @@
       "visual": "2d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "How can a hole take a picture?"
     },
     {
       "subject": "Physics",
@@ -3985,7 +4042,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How big does a mirror have to be to show all of you?"
     },
     {
       "subject": "Physics",
@@ -3997,7 +4055,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How can you tell how far away the lightning is?"
     },
     {
       "subject": "Physics",
@@ -4009,7 +4068,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Should the milk go into the tea now or later?"
     },
     {
       "subject": "Physics",
@@ -4047,7 +4107,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why can you never stir the milk back out of your coffee?"
     },
     {
       "subject": "Physics",
@@ -4108,7 +4169,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why do you feel heavier when a lift starts to go up?"
     },
     {
       "subject": "Physics",
@@ -4192,7 +4254,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why are bubbles always round?"
     },
     {
       "subject": "Math",
@@ -4282,7 +4345,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why does every classic football have twelve pentagons?"
     },
     {
       "subject": "Math",
@@ -4338,7 +4402,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why does Greenland look as big as Africa?"
     },
     {
       "subject": "Math",
@@ -4360,7 +4425,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why do random points on a globe crowd at the poles?"
     },
     {
       "subject": "Math",
@@ -4439,7 +4505,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why are satellite dishes shaped like that?"
     },
     {
       "subject": "Math",
@@ -4461,7 +4528,8 @@
       "visual": "3d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why do atoms leave exactly 109.5 degrees between their bonds?"
     },
     {
       "subject": "Math",
@@ -4495,7 +4563,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why do bees build hexagons?"
     },
     {
       "subject": "Math",
@@ -4507,7 +4576,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How many handshakes does a whole class need?"
     },
     {
       "subject": "Math",
@@ -4575,7 +4645,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How did anybody work out pi without a computer?"
     },
     {
       "subject": "Math",
@@ -4623,7 +4694,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How often can you fold a sheet of paper?"
     },
     {
       "subject": "Math",
@@ -4647,7 +4719,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Does a coin remember its last flip?"
     },
     {
       "subject": "Math",
@@ -4659,7 +4732,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "Why do so many numbers start with a one?"
     },
     {
       "subject": "Math",
@@ -4718,7 +4792,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How can a very accurate test be wrong half the time?"
     },
     {
       "subject": "Physics",
@@ -4753,7 +4828,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "people": true
+      "people": true,
+      "ask": "How many shuffles bring a deck back in order?"
     },
     {
       "subject": "Math",
@@ -4787,7 +4863,8 @@
       "visual": "2d",
       "reel": true,
       "reel_only": true,
-      "prefer": "line"
+      "prefer": "line",
+      "ask": "Why is a sheet of A4 such an odd size?"
     },
     {
       "subject": "Physics",
@@ -4834,7 +4911,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "research": "2026-12-25"
+      "research": "2026-12-25",
+      "ask": "Why should you shuffle away from a fallen power line?"
     },
     {
       "subject": "Math",
@@ -4847,7 +4925,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "research": "2026-12-25"
+      "research": "2026-12-25",
+      "ask": "Can a room of mirrors have a corner that never gets any light?"
     },
     {
       "subject": "Math",
@@ -4874,7 +4953,8 @@
       "reel_only": true,
       "prefer": "line",
       "research": "2026-12-27",
-      "people": true
+      "people": true,
+      "ask": "How can water pump itself uphill?"
     },
     {
       "subject": "Math",
@@ -4887,7 +4967,1099 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "research": "2026-12-27"
+      "research": "2026-12-27",
+      "ask": "What is pi doing in a collision of two blocks?"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Train wheels are cones, and that is how they steer",
+      "slug": "train-wheels-cones",
+      "level": "both",
+      "claim": "Train wheels are cones fixed to one axle: on a bend the axle slides outwards, the outer wheel rolls on a wider circle and goes farther per turn, which steers it. With a slope of 1 in 20, a shift of y changes each radius by y/20.",
+      "ask": "How does a train get round a corner without a steering wheel?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "A round cover cannot fall into its own hole",
+      "slug": "manhole-cover-round",
+      "level": "younger",
+      "claim": "A circle is equally wide in every direction, so it can't drop through a slightly smaller round hole. A square's diagonal is 1.41 times its side, so a square cover fits through its own hole.",
+      "ask": "Why are manhole covers round?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The bottom of a drink can is an arch",
+      "slug": "can-bottom-dome",
+      "level": "younger",
+      "claim": "A dome turns the push of the gas into squeezing along the metal, so thin metal holds a pressure that would bulge a flat bottom outwards.",
+      "ask": "Why does the bottom of a drink can curve inwards?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Forces crowd together at a sharp corner",
+      "slug": "plane-window-corners",
+      "level": "both",
+      "claim": "Stress flows around a hole and piles up at sharp corners, where cracks start. A rounded corner spreads it out: the wider the curve, the smaller the peak.",
+      "ask": "Why do plane windows have round corners?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "The tiny hole in every plane window",
+      "slug": "plane-window-hole",
+      "level": "both",
+      "claim": "The hole in the middle pane lets the air pressure even out across it, so the outer pane carries the load and the middle one is a spare. It also keeps the window from fogging.",
+      "ask": "Why is there a tiny hole in every plane window?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Math",
+      "topic": "A surface curved two ways is hard to bend",
+      "slug": "crisp-saddle-shape",
+      "level": "both",
+      "claim": "A sheet curved in two directions can't be bent flat without stretching, so a thin saddle is far stiffer than the same sheet flat. Twin idea of the pizza fold.",
+      "ask": "Why are some crisps shaped like a saddle?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A hollow mirror crosses the light over",
+      "slug": "spoon-upside-down",
+      "level": "younger",
+      "claim": "Rays from an object beyond the focal point of a concave mirror cross before they reach you, so top and bottom swap. The back of the spoon is convex and never does this.",
+      "ask": "Why are you upside down in a spoon?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A mirror swaps front and back, not left and right",
+      "slug": "mirror-front-back",
+      "level": "both",
+      "claim": "A mirror only reverses the direction that points into it. Left stays on the left side and up stays up: we turn the picture round in our heads.",
+      "ask": "Why does a mirror swap left and right, but not up and down?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Water leads light deeper into cloth",
+      "slug": "wet-cloth-darker",
+      "level": "both",
+      "claim": "Water between the fibers bends light less sharply back out, so more of it goes deeper and is absorbed before it can leave. Nothing about the dye changes.",
+      "ask": "Why do wet clothes look darker?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Soap has one end that likes water and one that likes grease",
+      "slug": "soap-two-ends",
+      "level": "younger",
+      "claim": "A soap molecule has one end that is drawn to water and one that avoids it and goes into grease. Many of them wrap a drop of grease in a ball that water can carry away.",
+      "ask": "How does soap actually get grease off?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Every popcorn kernel is a tiny pressure cooker",
+      "slug": "popcorn-pops",
+      "level": "younger",
+      "claim": "Water inside the kernel turns to steam it can't let out. At about 180 °C the pressure is around nine times that of the air outside, the shell breaks and the soft starch puffs up and sets.",
+      "ask": "What makes popcorn pop?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Superglue sets when it meets water",
+      "slug": "superglue-in-bottle",
+      "level": "both",
+      "claim": "Superglue hardens when traces of water start its molecules joining into long chains. The bottle is dry and holds little air; every surface outside has a thin film of water.",
+      "ask": "Why doesn't superglue stick to the inside of its own bottle?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Salt water freezes at a lower temperature",
+      "slug": "salt-melts-ice",
+      "level": "both",
+      "claim": "Molecules leave and join ice all the time. Dissolved salt gets in the way of those joining, so ice melts below 0 °C: water with 10 % salt freezes at about -6.5 °C.",
+      "ask": "How does salt melt ice without being warm?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "An onion only makes its tear gas when you cut it",
+      "slug": "onion-tears",
+      "level": "younger",
+      "claim": "Cutting mixes two things the onion's cells keep apart. They make a gas that turns into a weak acid on the wet eye, and tears wash it off. A whole onion makes none.",
+      "ask": "Why does cutting an onion make you cry?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Aluminum rusts too, but its rust protects it",
+      "slug": "aluminium-no-rust",
+      "level": "both",
+      "claim": "Aluminum reacts with air at once and gets a thin tight layer of oxide that seals it. Iron's rust is flaky and lets water and air through to the next layer.",
+      "ask": "Why does iron rust away, but aluminum doesn't?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "The Statue of Liberty used to be brown",
+      "slug": "copper-turns-green",
+      "level": "younger",
+      "claim": "It is made of thin copper. Air and rain slowly turned the surface into a green crust, over about 30 years, and that crust protects the metal under it.",
+      "ask": "Why is the Statue of Liberty green?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Every firework color is a metal",
+      "slug": "firework-colors",
+      "level": "both",
+      "claim": "Heated metal atoms give off light of their own colors: strontium red, barium green, copper blue, sodium yellow. No instructions of any kind.",
+      "ask": "What makes fireworks different colors?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "A candle burns its wax as a gas",
+      "slug": "candle-wax-gone",
+      "level": "younger",
+      "claim": "The heat melts the wax, the wick lifts it and it turns to gas, which burns to carbon dioxide and water. The wick alone would be gone in seconds.",
+      "ask": "Where does the wax of a candle go?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "The holes in bread are gas from living yeast",
+      "slug": "bread-holes",
+      "level": "younger",
+      "claim": "Yeast turns sugar into carbon dioxide, and stretchy gluten traps it in bubbles. The oven makes the bubbles grow and then sets the walls.",
+      "ask": "Where do the holes in bread come from?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Heat untangles egg proteins, and they tangle up again",
+      "slug": "egg-goes-hard",
+      "level": "both",
+      "claim": "Egg white is folded protein floating in water. Heat unfolds the chains and they link into a net that holds the water, which is why cooling doesn't undo it.",
+      "ask": "Why does an egg go hard when everything else goes soft?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Shaking adds bubbles, not pressure",
+      "slug": "shaken-soda",
+      "level": "younger",
+      "claim": "A closed bottle at rest already holds its full pressure. Shaking folds tiny bubbles into the drink, and when it is opened the gas comes out at all of them at once and pushes liquid out.",
+      "ask": "Why does a shaken soda spray everywhere?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A balloon floats because cold air is heavier",
+      "slug": "hot-air-balloon-lift",
+      "level": "both",
+      "claim": "Warm air is thinner, so a balloon full of it weighs less than the cold air it pushes away. Air at 100 °C has about 77 % of the density of air at 15 °C; 2,800 cubic meters lift about 780 kg.",
+      "ask": "What holds up a hot air balloon?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A low gear swaps force for distance",
+      "slug": "bike-low-gear",
+      "level": "younger",
+      "claim": "The work to the top is the same. In a low gear the wheel turns less for each turn of the pedals, so each push is lighter and you need more of them.",
+      "ask": "Why does a low gear make a hill easier?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A long bridge is longer in summer",
+      "slug": "bridge-gaps",
+      "level": "younger",
+      "claim": "Steel and concrete grow by about 12 millionths per degree. A 100 m stretch is about 4.8 cm longer at 40 °C more, and without a gap it would buckle.",
+      "ask": "Why do bridges have gaps in the road?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Current needs a difference between two feet",
+      "slug": "bird-on-wire",
+      "level": "both",
+      "claim": "Both feet touch the same wire at almost the same voltage, so almost nothing pushes current through the bird. Say that a person is never safe there: the ground is at another voltage.",
+      "ask": "Why can a bird sit on a power line?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "High voltage loses less on the way",
+      "slug": "high-voltage-lines",
+      "level": "upper",
+      "claim": "The heat lost in a wire grows with the current squared. A hundred times the voltage needs a hundredth of the current and loses a ten-thousandth.",
+      "ask": "Why do power lines use such dangerous voltages?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A hole smaller than the wave is a wall",
+      "slug": "microwave-door-holes",
+      "level": "both",
+      "claim": "A microwave oven's waves are 12.2 cm long and can't get through holes of a millimeter or two. Light waves are thousands of times shorter than the holes and go straight through.",
+      "ask": "How can you see into a microwave without the microwaves getting out?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Two sounds can add up to silence",
+      "slug": "noise-cancelling",
+      "level": "both",
+      "claim": "A microphone hears the noise and the speaker plays its mirror image: where one wave pushes, the other pulls, and the two add to almost nothing. It works best on steady low sounds.",
+      "ask": "How can headphones make noise disappear?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Your phone finds itself by listening to clocks",
+      "slug": "gps-four-satellites",
+      "level": "upper",
+      "claim": "Each satellite sends the time. The delay gives the distance, one sphere for each satellite. Three spheres meet in a place, and a fourth corrects the phone's own clock. The phone only listens.",
+      "ask": "How does your phone know where it is?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "A year is not a whole number of days",
+      "slug": "leap-year-quarter",
+      "level": "younger",
+      "claim": "Earth needs 365.2422 days for one round. A day every four years makes 365.25, slightly too much, so three times in 400 years the extra day is left out: 365.2425.",
+      "ask": "Why does February get an extra day every four years?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Math",
+      "topic": "360 can be shared out in 24 ways",
+      "slug": "degrees-360",
+      "level": "both",
+      "claim": "360 has 24 divisors, 100 has nine, so halves, thirds, quarters, fifths and sixths all come out whole. It goes back to Babylon and counting in sixties; nobody left a note saying why, so say so.",
+      "ask": "Why does a circle have 360 degrees?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Math",
+      "topic": "Twelve pure steps almost land on seven doublings",
+      "slug": "piano-twelve-notes",
+      "level": "both",
+      "claim": "Going up by the purest step (times 3/2) twelve times gives 129.7, and doubling seven times gives 128. That near miss makes twelve a good number, and each key is out of tune by a hair.",
+      "ask": "Why does a piano have twelve notes before they repeat?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Each fret is the same share of the string",
+      "slug": "guitar-frets-closer",
+      "level": "both",
+      "claim": "Every fret shortens the string by the same factor, 2^(1/12), about 5.6 %. The same share of a shorter string is a shorter step, and the twelfth fret is exactly halfway.",
+      "ask": "Why do guitar frets get closer together?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Math",
+      "topic": "Adding nine is adding ten and taking one away",
+      "slug": "nine-times-digits",
+      "level": "younger",
+      "claim": "Each step puts one more ten and takes away a one, so the sum of the digits stays the same (up to 90). It works because nine is one less than ten.",
+      "ask": "Why do the digits of the nine times table add up to nine?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Ten is nine and one more",
+      "slug": "divide-by-three-digits",
+      "level": "both",
+      "claim": "10, 100 and 1,000 are each one more than a multiple of nine. Take away the nines and only the digits are left, so a number and the sum of its digits leave the same remainder.",
+      "ask": "Why can you test for three by adding up the digits?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Math",
+      "topic": "Dividing by a half counts halves",
+      "slug": "divide-fraction-flip",
+      "level": "younger",
+      "claim": "Dividing asks how many fit. In every 1 there are 4/3 pieces of size 3/4, so the answer is that many times 4/3: the flip.",
+      "ask": "Why do you flip the second fraction when you divide?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Math",
+      "topic": "Taking away a debt makes you richer",
+      "slug": "subtract-a-negative",
+      "level": "younger",
+      "claim": "With 5 made of eight blocks and three holes, taking away the three holes leaves eight: 5 − (−3) = 8. No money worries: use balloons and weights, or blocks and holes.",
+      "ask": "Why does taking away a negative number add?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "All circles are the same shape",
+      "slug": "pi-every-circle",
+      "level": "younger",
+      "claim": "Every circle is a scaled copy of every other. Scaling multiplies the way round and the way across by the same number, so their ratio, 3.14159…, never changes.",
+      "ask": "Why is pi the same for every circle?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Any list of primes is missing one",
+      "slug": "primes-never-end",
+      "level": "both",
+      "claim": "Multiply all the primes on a list and add one: each of them leaves remainder one, so the result has a prime factor that was not on the list. 2 × 3 × 5 × 7 × 11 × 13 + 1 = 30,031 = 59 × 509.",
+      "ask": "How do we know the primes never run out?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "One is left out so that every number has one recipe",
+      "slug": "one-not-prime",
+      "level": "younger",
+      "claim": "Every whole number above 1 is a product of primes in exactly one way. If 1 counted, 6 would be 2 × 3, 1 × 2 × 3, 1 × 1 × 2 × 3 and so on, and the rule would break.",
+      "ask": "Why isn't one a prime number?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A bubble's colors measure its thickness",
+      "slug": "bubble-colors",
+      "level": "both",
+      "claim": "Light bounces off the front and the back of the film. Where the two waves line up a color is strong, where they don't it is gone, and the thickness decides which.",
+      "ask": "Why are soap bubbles colorful when soap isn't?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A star is a point, a planet is a tiny disc",
+      "slug": "stars-twinkle",
+      "level": "both",
+      "claim": "Moving air bends the thin beam of a star here and there. A planet is close enough to be a disc of many points, and their flickers average out.",
+      "ask": "Why do stars twinkle but planets don't?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The dark sky says the universe had a beginning",
+      "slug": "night-is-dark",
+      "level": "upper",
+      "claim": "In an endless, everlasting universe every line of sight would end on a star. Light from beyond a certain distance hasn't had time to reach us, and the expansion weakens the rest.",
+      "ask": "If space is full of stars, why is the night dark?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The Moon turns exactly once per trip",
+      "slug": "moon-one-side",
+      "level": "both",
+      "claim": "The Moon does spin: once in 27.3 days, the same time as one trip around Earth. Earth's pull on its slightly stretched shape slowed it until the two matched.",
+      "ask": "Why do we only ever see one side of the Moon?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The Moon is up for half of every day",
+      "slug": "moon-by-day",
+      "level": "younger",
+      "claim": "The Moon is above the horizon about 12 hours in 24 and rises about 50 minutes later each day, so most days part of that is daylight. It is bright enough to show through the blue.",
+      "ask": "Why can you sometimes see the Moon in the daytime?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Snow is clear ice with too many sides",
+      "slug": "snow-is-white",
+      "level": "younger",
+      "claim": "Every face of a crystal sends back a little light of all colors. Snow has millions of tiny faces in all directions, and all colors together are white.",
+      "ask": "Why is snow white if ice is see-through?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A cloud is falling, very slowly",
+      "slug": "cloud-weighs-tonnes",
+      "level": "both",
+      "claim": "A cubic kilometer of cloud holds about 500 tonnes of water, in droplets so small that they sink about a centimeter a second. Slightly rising air is enough to keep them there.",
+      "ask": "How does a cloud that weighs 500 tonnes stay up?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Air stops a raindrop from speeding up",
+      "slug": "raindrop-speed",
+      "level": "both",
+      "claim": "A drop from 2 km up would arrive at about 200 m/s (over 700 km/h) without air. Air pushes back until it falls at a steady 9 m/s at most for a big drop.",
+      "ask": "Why doesn't rain hurt?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The water in the bend is a door",
+      "slug": "sink-bend-smell",
+      "level": "younger",
+      "claim": "Some water always stays in the bend and closes the pipe, so water gets out but air from the drains can't get in.",
+      "ask": "Why is there a bend in the pipe under every sink?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A flask only slows heat down",
+      "slug": "flask-hot-or-cold",
+      "level": "younger",
+      "claim": "It doesn't. Two walls with nothing in between and a mirror coat stop heat from moving either way, so hot stays hot and cold stays cold.",
+      "ask": "How does a flask know whether to keep a drink hot or cold?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A fridge moves heat, and adds some",
+      "slug": "open-fridge-room",
+      "level": "both",
+      "claim": "The fridge takes heat out at the front and lets it out at the back, plus the energy its motor uses. With the door open the room gets warmer.",
+      "ask": "Would leaving the fridge open cool the room?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A fan cools people, not rooms",
+      "slug": "fan-warms-room",
+      "level": "younger",
+      "claim": "The motor's energy ends up as heat, so the room warms a little. You feel cooler because moving air takes away the warm damp layer on the skin.",
+      "ask": "Does a fan make a room colder?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A touchscreen feels electricity, not pressure",
+      "slug": "touchscreen-glove",
+      "level": "both",
+      "claim": "The screen has a weak electric field. A finger conducts and draws a little charge from the nearest crossing of its grid; a glove keeps the finger too far away. A sausage works.",
+      "ask": "Why does a touchscreen ignore your glove?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "The last digit checks all the others",
+      "slug": "barcode-last-digit",
+      "level": "both",
+      "claim": "Digits are multiplied by 1 and 3 in turn and the last digit brings the total to a multiple of ten. One wrong digit always breaks that, because 1 and 3 share no factor with 10.",
+      "ask": "How does a till know that it misread a barcode?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "A QR code carries its own spare parts",
+      "slug": "qr-code-torn",
+      "level": "upper",
+      "claim": "Extra numbers are worked out from the message, like extra points on a curve. If some are lost, the rest still fix the curve. The strongest setting survives losing about 30 %.",
+      "ask": "Why does a QR code still work when part of it is torn off?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A lift is half of a seesaw",
+      "slug": "lift-counterweight",
+      "level": "both",
+      "claim": "The block weighs as much as the empty car and about half its load, so the motor only lifts the difference. Four people on board and the block almost balances them.",
+      "ask": "Why does every lift have a heavy block that goes the other way?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The short arm carries the heavy blocks",
+      "slug": "crane-doesnt-tip",
+      "level": "younger",
+      "claim": "Turning force is weight times distance. Concrete blocks on the short arm turn it one way, the load on the long arm the other: 10 tonnes at 12 m balance 2 tonnes at 60 m.",
+      "ask": "Why doesn't a tower crane fall over?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The first hill pays for the whole ride",
+      "slug": "coaster-first-hill",
+      "level": "younger",
+      "claim": "After the lift nothing pushes the train. All its energy comes from the height of the first hill, and friction takes a little all the time, so each hill after it has to be lower.",
+      "ask": "Why is the first hill of a roller coaster always the highest?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A round loop would crush its riders",
+      "slug": "coaster-loop-teardrop",
+      "level": "upper",
+      "claim": "In a round loop at the lowest safe speed you feel 6 times your weight at the bottom. A teardrop is wide at the bottom and tight at the top, which takes that down a lot.",
+      "ask": "Why are roller coaster loops never round?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Stone is weak when pulled and strong when squeezed",
+      "slug": "arch-squeezes",
+      "level": "younger",
+      "claim": "In an arch each stone's weight pushes it against its neighbors, so everything is squeezed and nothing is pulled. Take one stone out before it is finished and it falls.",
+      "ask": "How does a stone bridge stay up without any glue?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Stiffness comes from the space in the middle",
+      "slug": "cardboard-wavy",
+      "level": "younger",
+      "claim": "Bending stretches one face and squeezes the other. Holding the two faces twice as far apart makes a sheet about four times as stiff for almost no extra weight.",
+      "ask": "Why is cardboard wavy inside?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true,
+      "twins": [
+        "steel-beam-i-shape"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "The middle of a beam hardly works",
+      "slug": "steel-beam-i-shape",
+      "level": "both",
+      "claim": "When a beam bends, the top is squeezed and the bottom stretched, and the middle does almost nothing. So the steel goes to the top and the bottom.",
+      "ask": "Why are steel beams shaped like the letter I?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true,
+      "twins": [
+        "cardboard-wavy"
+      ]
+    },
+    {
+      "subject": "Physics",
+      "topic": "Grooves are drains",
+      "slug": "tyre-grooves",
+      "level": "younger",
+      "claim": "On a dry road a smooth tire has more rubber on the ground. On a wet one the water has to go somewhere, or the tire floats on it: the grooves carry liters of water away every second.",
+      "ask": "What are the grooves in a tire for?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A spinning ball throws air to one side",
+      "slug": "ball-bends-in-air",
+      "level": "both",
+      "claim": "The spin drags air round one side and flings it off sideways. The ball pushes the air one way, so the air pushes the ball the other way.",
+      "ask": "How does a football bend in the air?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A plane stays up by pushing air down",
+      "slug": "plane-pushes-air",
+      "level": "both",
+      "claim": "A wing meets the air at a slant and sends it downwards. Pushing tonnes of air down every second pushes the plane up. Leave out the myth that air above has to catch up.",
+      "ask": "How does a plane as heavy as a house stay in the air?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Burning fuel makes water",
+      "slug": "plane-white-trails",
+      "level": "both",
+      "claim": "Burning a kilogram of jet fuel makes about 1.25 kg of water. High up it is below -40 °C, so the water freezes into a thin cloud. In dry air it vanishes at once.",
+      "ask": "Why do some planes leave white lines in the sky?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Drying takes heat",
+      "slug": "pool-cold-exit",
+      "level": "younger",
+      "claim": "The fastest water molecules leave first and take energy with them. Turning one gram of water into gas takes about 2,400 joules, most of it from the skin.",
+      "ask": "Why do you freeze when you get out of a warm pool?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "A battery is a slow chemical reaction",
+      "slug": "phone-dies-in-cold",
+      "level": "both",
+      "claim": "The current comes from a reaction, and cold slows it down until the battery can't keep its voltage up. Warm it up again and much of the charge is back.",
+      "ask": "Why does a phone die faster in the cold?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "A battery doesn't run out of electricity",
+      "slug": "battery-runs-out",
+      "level": "both",
+      "claim": "The electrons go round and come back. What is used up is the chemicals: the reaction that pushes them has turned one material into another.",
+      "ask": "What actually runs out in a battery?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "The crust in a kettle used to be rock",
+      "slug": "kettle-white-crust",
+      "level": "younger",
+      "claim": "Rain dissolves a little limestone on its way through the ground. Heating turns the dissolved part back into solid calcium carbonate, the same stuff, and it stays behind.",
+      "ask": "What is the white stuff in a kettle?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "Gold hardly reacts with anything",
+      "slug": "gold-stays-shiny",
+      "level": "younger",
+      "claim": "Metals go dull because they react with air. Gold holds on to its electrons so well that oxygen can't take them, so gold from ancient tombs looks new.",
+      "ask": "Why does gold still shine after three thousand years?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Chemistry",
+      "topic": "A glow stick is two liquids kept apart",
+      "slug": "glow-stick-bend",
+      "level": "both",
+      "claim": "The bend breaks a thin glass tube inside. Two liquids mix, and their reaction gives its energy to a dye as light, with almost no heat. Cold slows it down. Never say to open one.",
+      "ask": "Why does bending a glow stick turn it on?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "You don't pull a drink up, the air pushes it",
+      "slug": "straw-air-pushes",
+      "level": "both",
+      "claim": "You only take the air out of the straw. The air outside pushes the drink up, and it can't push water higher than 10.3 m, however hard anybody tries.",
+      "ask": "What pulls a drink up through a straw?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "You can hear how full a bottle is",
+      "slug": "filling-bottle-pitch",
+      "level": "younger",
+      "claim": "The air above the water hums like a pipe. The less air is left, the shorter the pipe and the higher the note: half the length, twice the pitch.",
+      "ask": "Why does a bottle sound higher as it fills up?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A shell plays back the room",
+      "slug": "seashell-sound",
+      "level": "younger",
+      "claim": "Not the sea and not your blood: the noise that is around you anyway. The hollow makes some of its notes louder, so a cup does it too and a silent room doesn't.",
+      "ask": "What do you really hear inside a seashell?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "The tip of a whip breaks the sound barrier",
+      "slug": "whip-crack",
+      "level": "both",
+      "claim": "The loop runs down a whip that gets thinner and thinner, so the same energy moves less and less of it, faster and faster. The end passes 343 m/s and makes a small sonic boom.",
+      "ask": "What makes a whip crack?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "One flash, kilometers long",
+      "slug": "thunder-rumbles",
+      "level": "both",
+      "claim": "A bolt is several kilometers long and sound needs about three seconds for each. The near end arrives first and the far end seconds later, so one crack is spread into a rumble.",
+      "ask": "Why does thunder rumble when lightning is over in a flash?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Four colors are enough for any map",
+      "slug": "map-four-colors",
+      "level": "both",
+      "claim": "Four are always enough so that neighbors differ, whatever the map. It was guessed in 1852 and proved in 1976, with a computer that went through more than a thousand cases.",
+      "ask": "How many colors do you need for a map?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Count the corners with an odd number of lines",
+      "slug": "one-line-drawing",
+      "level": "both",
+      "claim": "Every time the pen passes a corner it uses two lines. So only the start and the end may have an odd number: 0 or 2 odd corners works, more never does (Euler, seven bridges, 1736).",
+      "ask": "How can you tell if a shape can be drawn without lifting the pen?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "A shorter ruler makes a longer coast",
+      "slug": "coast-has-no-length",
+      "level": "both",
+      "claim": "A shorter ruler follows more bays, and the total keeps growing. Britain's coast is about 2,800 km with 100 km steps and about 3,400 km with 50 km steps.",
+      "ask": "How long is a coastline?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "You are more likely to turn up in a long gap",
+      "slug": "bus-waiting-paradox",
+      "level": "upper",
+      "claim": "If buses come every 10 minutes on average but unevenly, you mostly arrive in the long gaps. With completely random buses the average wait is 10 minutes, not 5.",
+      "ask": "Why do you always wait longer for the bus than you should?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Math",
+      "topic": "Every lane out is longer by the same amount",
+      "slug": "running-track-stagger",
+      "level": "younger",
+      "claim": "Each lane is 1.22 m farther out, so one lap in it is 2 × π × 1.22 = 7.67 m longer. The straights don't matter, and neither does the size of the bend.",
+      "ask": "Why do runners in a race start in different places?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "Water lifts its own floor",
+      "slug": "pool-looks-shallow",
+      "level": "both",
+      "claim": "Light from the bottom bends as it leaves the water, and the eye follows it back in a straight line. Seen from above, the floor seems at three quarters of its depth.",
+      "ask": "Why does a pool look shallower than it is?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
+    },
+    {
+      "subject": "Physics",
+      "topic": "A bulging mirror shows more, but smaller",
+      "slug": "car-mirror-closer",
+      "level": "both",
+      "claim": "The mirror bulges outwards, so it shows a wider piece of the road and everything in it smaller. The brain reads smaller as farther away.",
+      "ask": "Why does a car mirror say objects are closer than they look?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "A sunset is what is left after other people's blue sky",
+      "slug": "sunset-red",
+      "level": "both",
+      "claim": "Air scatters blue light about four times as much as red. In the evening the light crosses up to about 38 times as much air as at noon, and the blue is gone on the way.",
+      "ask": "Why is a sunset red if the sky is blue?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d"
+    },
+    {
+      "subject": "Physics",
+      "topic": "Water itself is very slightly blue",
+      "slug": "sea-is-blue",
+      "level": "both",
+      "claim": "Water absorbs red light a little. A glass is far too thin to show it, but after some meters most of the red is gone. The reflected sky is only part of it.",
+      "ask": "Why is the sea blue when a glass of water isn't?",
+      "reel": true,
+      "reel_only": true,
+      "prefer": "line",
+      "visual": "3d",
+      "people": true
     }
   ]
 }
