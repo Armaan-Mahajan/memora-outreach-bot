@@ -24,7 +24,8 @@
       "research": "the day memora-improvement-bot's weekly run added it from popular videos: made next",
       "reel_only": "never for an image post",
       "ask": "the question behind it that people wonder about and rarely know the answer to: only topics with one are given to an education reel (December 2026)",
-      "people": "somebody in it could want something, bet, argue or fail: a story reel takes these first"
+      "people": "somebody in it could want something, bet, argue or fail: a story reel takes these first",
+      "lesson": "its question comes out of a lesson: an education reel takes those people wonder about in everyday life first (December 2026)"
     }
   },
   "topics": [
@@ -104,7 +105,8 @@
       "notes": "Universal, and only about what breaks: boiling overcomes the forces between molecules, not the covalent bonds inside them -- steam is still water molecules. Names for intermolecular forces vary by board (London/dispersion, van der Waals, induced dipole-dipole), so say 'intermolecular forces' and don't commit to one scheme. Why the temperature holds steady is the latent-heat deck. The younger states-of-matter deck stops at particles moving further apart and never mentions bonds.",
       "reel": true,
       "prefer": "app",
-      "ask": "What is inside the bubbles of boiling water?"
+      "ask": "What is inside the bubbles of boiling water?",
+      "lesson": true
     },
     {
       "subject": "Chemistry",
@@ -144,7 +146,8 @@
       "reel": true,
       "prefer": "app",
       "people": true,
-      "ask": "Why won't oil and water mix?"
+      "ask": "Why won't oil and water mix?",
+      "lesson": true
     },
     {
       "subject": "Chemistry",
@@ -457,7 +460,8 @@
       "notes": "Universal, and only about the temperature plateau: while ice melts or water boils, the energy supplied goes into the change of state, so the temperature stays put until it's done. Stay qualitative; specific-latent-heat symbols vary by board. What does and doesn't break when water boils is the boiling deck -- don't restate it.",
       "reel": true,
       "prefer": "app",
-      "ask": "Why does melting ice stay at zero degrees, however hard you heat it?"
+      "ask": "Why does melting ice stay at zero degrees, however hard you heat it?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -879,7 +883,8 @@
       "twins": [
         "radians-string"
       ],
-      "ask": "Why do mathematicians measure angles in radians?"
+      "ask": "Why do mathematicians measure angles in radians?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -905,7 +910,8 @@
       "twins": [
         "point-nine-repeating"
       ],
-      "ask": "How can 0.999 and so on be exactly one?"
+      "ask": "How can 0.999 and so on be exactly one?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -920,7 +926,8 @@
       "twins": [
         "times-i"
       ],
-      "ask": "How can a number that doesn't exist be useful?"
+      "ask": "How can a number that doesn't exist be useful?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -986,7 +993,8 @@
       "notes": "Follows directly from the index law a^m / a^n = a^(m-n) with m = n. Universal. 0^0 is genuinely convention-dependent -- mention it only to say it's excluded, don't try to settle it.",
       "reel": true,
       "prefer": "app",
-      "ask": "Why is anything to the power of zero equal to one?"
+      "ask": "Why is anything to the power of zero equal to one?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -1984,7 +1992,8 @@
       "twins": [
         "circle-area-unroll"
       ],
-      "ask": "Why is the area of a circle pi times the radius squared?"
+      "ask": "Why is the area of a circle pi times the radius squared?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -2086,7 +2095,8 @@
         "pyramid-third"
       ],
       "people": true,
-      "ask": "Why does a cone hold exactly a third of its cylinder?"
+      "ask": "Why does a cone hold exactly a third of its cylinder?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -2134,7 +2144,8 @@
         "door-handle-torque"
       ],
       "people": true,
-      "ask": "Why does a longer wrench make a stuck bolt easy?"
+      "ask": "Why does a longer wrench make a stuck bolt easy?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -2151,7 +2162,8 @@
         "refraction-marching"
       ],
       "people": true,
-      "ask": "Why does a straw look broken in a glass of water?"
+      "ask": "Why does a straw look broken in a glass of water?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -2819,7 +2831,8 @@
       "prefer": "line",
       "research": "2026-12-27",
       "people": true,
-      "ask": "Why do skaters spin faster when they pull in their arms?"
+      "ask": "Why do skaters spin faster when they pull in their arms?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -2866,7 +2879,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "How can a strip of paper have only one side?"
+      "ask": "How can a strip of paper have only one side?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -2946,7 +2960,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "Why is the skin of a ball exactly four circles?"
+      "ask": "Why is the skin of a ball exactly four circles?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -2995,7 +3010,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "Why are there only five perfect dice?"
+      "ask": "Why are there only five perfect dice?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -3482,7 +3498,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "How does an electric motor keep turning the same way?"
+      "ask": "How does an electric motor keep turning the same way?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -3505,7 +3522,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "What is inside a phone charger's plug?"
+      "ask": "What is inside a phone charger's plug?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -3563,7 +3581,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "How can a third filter let light through two that block it?"
+      "ask": "How can a third filter let light through two that block it?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -3600,7 +3619,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "Why are summer days longer the farther north you go?"
+      "ask": "Why are summer days longer the farther north you go?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -3650,7 +3670,8 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
-      "ask": "How do we know how far away a star is?"
+      "ask": "How do we know how far away a star is?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -4426,7 +4447,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "Why do random points on a globe crowd at the poles?"
+      "ask": "Why do random points on a globe crowd at the poles?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -4506,7 +4528,8 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
-      "ask": "Why are satellite dishes shaped like that?"
+      "ask": "Why are satellite dishes shaped like that?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -4529,7 +4552,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "ask": "Why do atoms leave exactly 109.5 degrees between their bonds?"
+      "ask": "Why do atoms leave exactly 109.5 degrees between their bonds?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -4577,7 +4601,8 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
-      "ask": "How many handshakes does a whole class need?"
+      "ask": "How many handshakes does a whole class need?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -4646,7 +4671,8 @@
       "reel_only": true,
       "prefer": "line",
       "people": true,
-      "ask": "How did anybody work out pi without a computer?"
+      "ask": "How did anybody work out pi without a computer?",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -4968,7 +4994,8 @@
       "reel_only": true,
       "prefer": "line",
       "research": "2026-12-27",
-      "ask": "What is pi doing in a collision of two blocks?"
+      "ask": "What is pi doing in a collision of two blocks?",
+      "lesson": true
     },
     {
       "subject": "Physics",
@@ -5390,7 +5417,8 @@
       "reel_only": true,
       "prefer": "line",
       "visual": "3d",
-      "people": true
+      "people": true,
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -5402,7 +5430,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "visual": "3d"
+      "visual": "3d",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -5414,7 +5443,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "visual": "3d"
+      "visual": "3d",
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -5427,7 +5457,8 @@
       "reel_only": true,
       "prefer": "line",
       "visual": "3d",
-      "people": true
+      "people": true,
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -5453,7 +5484,8 @@
       "reel_only": true,
       "prefer": "line",
       "visual": "3d",
-      "people": true
+      "people": true,
+      "lesson": true
     },
     {
       "subject": "Math",
@@ -5465,7 +5497,8 @@
       "reel": true,
       "reel_only": true,
       "prefer": "line",
-      "visual": "3d"
+      "visual": "3d",
+      "lesson": true
     },
     {
       "subject": "Physics",

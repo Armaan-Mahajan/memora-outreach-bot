@@ -85,3 +85,14 @@ def test_the_real_list_lasts(tmp_path):
         a = run(tmp_path, reels=rows, topics=L, date=str(day)); assert all(len(r['choices']) == 3 for r in a['reels']), day
         rows += [USED(r['choices'][i % 3]['slug'], str(day), reel_no=r['reel_no'], track=r['track']) for r in a['reels']]; day += dt.timedelta(1)
     assert len({r['topic'] for r in rows}) == 120
+
+
+def test_questions_from_a_lesson_come_after_those_people_wonder_about(tmp_path):
+    """'questions which no one really knows the answer to but maybe thought to question' (Armaan, 30 December 2026)"""
+    topics = [T(f'lesson{i}', s, lesson=True, **ASK) for i, s in enumerate(('Physics', 'Math', 'Chemistry'))] + [T(f'wonder{i}', 'Physics', **ASK) for i in range(2)] + [t for t in LIST if not t.get('ask')]
+    got = names(run(tmp_path, topics=topics)['reels'][1]); assert set(got[:2]) == {'wonder0', 'wonder1'} and got[2].startswith('lesson')
+
+
+def test_what_the_examples_show_is_not_made_again(tmp_path):
+    offered = lambda slug: slug in {s for r in run(tmp_path, topics=LIST + [T(slug, people=True, research='2027-01-09', **ASK)])['reels'] for s in names(r)}
+    assert offered('some-other-train') and not offered('train-wheels-cones')

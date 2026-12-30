@@ -36,7 +36,7 @@ Rules:
   - A plan fails if its hook is an earlier reel's, or if its script shares too many words with one. Posted reels count for a year,
     the others for 30 days.
 """
-import argparse, datetime as dt, itertools, json, os, re, sys
+import argparse, glob, datetime as dt, itertools, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from script_rules import EDUCATION, FEATURES, HERO, NEW, SHAPES, SPEECH, STORY
 TRACKS = list(json.load(open(os.path.join(HERE, '..', 'sound', 'tracks', 'tracks.json'))))
@@ -186,13 +186,14 @@ told_of = lambda r: m[1].strip() if (m := TOLD_RE.search(r.get('format_summary')
 def two(a, today, first, pool, tracks, up_next, used, twins, turn, place, level):
     """a story and an education reel, each with three topics to choose from → (reels, problems, post order)"""
     out, problems, room = [], [], max(0, LAST_NO - first); kinds = a.kinds.split(',')
+    shown = {x['topic']['slug'] for f in glob.glob(os.path.join(HERE, '..', 'examples', '*', 'plan.json')) for x in [json.load(open(f))] if x['kind'] in NEW}; pool = [t for t in pool if t['slug'] not in shown]      # the worked examples: read before every reel, so nobody makes them again
     if not room: problems.append(f'{a.date} already has {first} posts, and a day has numbers for at most {LAST_NO}: no more reels today')
     for i, kind in enumerate(kinds[:room], 1):
         mark = 'people' if kind == STORY else 'ask'; mine = [t for t in pool if kind == STORY or t.get('ask')]; choices = []; shift = turn[i - 1:] + turn[:i - 1]
         while mine and len(choices) < CHOICES:
             seen = [t['subject'] for t in choices]
-            # a question nobody would fight over is left to the education reel; then the newest from popular videos, other subjects, what fits the kind, what was never used
-            def key(t): new, u = up_next(t), used(t); return (kind == STORY and bool(t.get('ask')) and not t.get('people'), not new, -new.toordinal() if new else 0, seen.count(t['subject']), not t.get(mark), u.toordinal() if u else 0, shift.index(t['subject']), t.get('level') not in (level, 'both'), t.get('visual') == '2d', place[t['slug']])
+            # a question nobody would fight over is left to the education reel; then the newest from popular videos, what people wonder about before what only a lesson asks, other subjects, what fits the kind, what was never used
+            def key(t): new, u = up_next(t), used(t); return (kind == STORY and bool(t.get('ask')) and not t.get('people'), not new, -new.toordinal() if new else 0, kind == EDUCATION and bool(t.get('lesson')), seen.count(t['subject']), not t.get(mark), u.toordinal() if u else 0, shift.index(t['subject']), t.get('level') not in (level, 'both'), t.get('visual') == '2d', place[t['slug']])
             t = min(mine, key=key); choices.append(t); mine, pool = ([x for x in p if not twins(x) & twins(t)] for p in (mine, pool))
         if len(choices) < CHOICES: problems.append(f'reel {first + i} ({kind}): {len(choices)} topics to choose from, {CHOICES} are usual: topics.json has no others free' + (' with a question ("ask")' if kind == EDUCATION else ''))
         out.append({'reel_no': first + i, 'kind': kind, 'slug_prefix': f'r{first + i}-', 'track': tracks[(i - 1) % len(tracks)],
