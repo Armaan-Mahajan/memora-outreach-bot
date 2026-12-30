@@ -222,6 +222,9 @@ Each is a real setting with its own light. Take the one where the thing really h
 | `city` | a cobbled quay among modern buildings: cars, crowds, houses, money, maps |
 | `space` | space with the real Milky Way: planets, orbits, gravity |
 | `deep` | under water, or inside a living thing: cells, molecules, pressure |
+| `day` | a bright morning with a painted sky and nothing else: for sets a scene builds itself, such as a harbour or a street |
+| `inside` | soft lamp light and nothing else: for a room a scene builds itself |
+| `cut` | a plain pale wall: side views and models cut open |
 
 ## What makes a picture work
 The whole look depends on this list. Go through it for every shot.

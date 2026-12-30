@@ -99,7 +99,7 @@ def test_the_numbers_are_worked_out(tmp_path):
     d = folder(tmp_path, p); (d / 'scene.ts').unlink(); assert said(plan_problems(p, str(d), CFG), 'scene.ts')
 
 
-def test_place_names_are_read_from_the_kit(): assert {'desk', 'lab', 'space', 'deep', 'city'} <= set(PLACES) and len(PLACES) == 13
+def test_place_names_are_read_from_the_kit(): assert {'desk', 'lab', 'space', 'deep', 'city', 'day', 'inside', 'cut'} <= set(PLACES) and len(PLACES) == 16
 
 
 def test_the_command(tmp_path):
