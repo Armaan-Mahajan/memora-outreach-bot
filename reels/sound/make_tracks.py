@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How tracks/*.mp3 were made (run by hand, not nightly; needs scipy). python3 make_tracks.py DIR_WITH_THE_FIVE_WAVS
+"""How tracks/*.mp3 were made (run by hand, not nightly; needs scipy). python3 make_tracks.py DIR_WITH_THE_FOUR_WAVS
 Every track is brought to 120 BPM in its own key (Armaan, 28 December 2026). Each file is 16 bars that start on the first sample, a second of nothing, then the closing hit: the first beat of bar 9 (the
 track's own drums and home chord) ringing out in a large room, with a low boom and two bells in the track's key under it."""
 import json, subprocess, sys
@@ -11,7 +11,7 @@ SR = 48000; HERE = Path(__file__).resolve().parent; S = lambda t: int(round(t * 
 BPM = 120
 # the tempo it was recorded at; notes: the home chord from the middle upwards, for bells; low: the boom's note
 SET = {'Orbit': (110, [60, 63, 67, 72, 75, 79, 84], 36), 'Eclipse': (116, [60, 63, 67, 72, 75, 79, 84], 36), 'Monolith': (105, [62, 65, 69, 74, 77, 81, 86], 38),
-       'Rockets': (120, [66, 70, 73, 78, 82, 85, 90], 42), 'Daybreak': (115, [61, 64, 68, 73, 76, 80, 85], 37)}
+       'Daybreak': (115, [61, 64, 68, 73, 76, 80, 85], 37)}
 hz = lambda n: 440 * 2 ** ((n - 69) / 12); T = lambda d: np.arange(S(d)) / SR
 flt = lambda x, kind, f, o=2: sosfilt(butter(o, f, kind, fs=SR, output='sos'), x, axis=0)
 

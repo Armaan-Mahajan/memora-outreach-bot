@@ -2,6 +2,5 @@
   "Orbit": {"file": "orbit.mp3", "bpm": 120, "bars": 16, "out": 33.0, "notes": [60, 63, 67, 72, 75, 79, 84], "root": 36},
   "Eclipse": {"file": "eclipse.mp3", "bpm": 120, "bars": 16, "out": 33.0, "notes": [60, 63, 67, 72, 75, 79, 84], "root": 36},
   "Monolith": {"file": "monolith.mp3", "bpm": 120, "bars": 16, "out": 33.0, "notes": [62, 65, 69, 74, 77, 81, 86], "root": 38},
-  "Rockets": {"file": "rockets.mp3", "bpm": 120, "bars": 16, "out": 33.0, "notes": [66, 70, 73, 78, 82, 85, 90], "root": 42},
   "Daybreak": {"file": "daybreak.mp3", "bpm": 120, "bars": 16, "out": 33.0, "notes": [61, 64, 68, 73, 76, 80, 85], "root": 37}
 }

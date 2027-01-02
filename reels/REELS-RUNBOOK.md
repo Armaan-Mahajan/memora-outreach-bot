@@ -21,7 +21,7 @@ wrong.
 | `story` | **1 story reel** | 55 to 80 s. Clay people in a world built for this story, something at stake, jokes, and inside it a real explanation that people can tell on |
 | `education` | **1 education reel** | 20 to 38 s, short and crisp. A question people may have wondered about but hardly anybody can answer, built in front of our eyes out of solid blocks and glowing equations, **in the look of the quadratic formula reel and with no people** (KIT.md "The look of an education reel") |
 
-Both have Jack John's voice (ElevenLabs, male, American; no other voice), one take each, one of the five Memora tracks as named in the assignment, captions, and an end that runs into the beginning.
+Both have Jack John's voice (ElevenLabs, male, American; no other voice), one take each, one of the four Memora tracks as named in the assignment, captions, and an end that runs into the beginning.
 There is no logo, no line about Memora, no sign-up card and no end card: the name stands on one thing in the picture, and the link is in the description.
 
 There are no app reels and no reels without a voice any more (Armaan, 30 December 2026), no single images and no carousels. If the run is short of time, make one reel, and make it well.

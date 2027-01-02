@@ -53,7 +53,7 @@ useful the app is. When it flags a line, say the whole thing another way. A syno
 ```json
 {
  "slug": "r1-twisted-tower",                 // the folder's name: the assignment's slug_prefix and a short name
- "kind": "line", "shape": "build-up", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Rockets, Daybreak)
+ "kind": "line", "shape": "build-up", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Daybreak)
  "topic": {"slug": "hyperboloid-tower", "topic": "A curved tower made of straight sticks", "subject": "Math", "level": "high school"},
  "hook": "Curved tower, *straight* sticks",  // the cover's title: 42 letters at most, three to five words, no question, the key word in *stars*
  "payoff": "name",                           // the line that gives the answer

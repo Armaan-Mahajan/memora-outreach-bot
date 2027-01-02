@@ -196,7 +196,7 @@ def test_a_mark_that_is_not_a_date_changes_nothing(tmp_path):
 def test_features_shapes_and_music_take_turns(tmp_path):
     a = run(tmp_path)['reels']; rows = [USED(r['topic']['slug'], DAY, reel_type=r['feature'] or 'line', format_summary=f'[{r["shape"]}] {r["kind"]}', track=r['track']) for r in a]
     b = run(tmp_path, reels=rows, date='2027-01-11')['reels']
-    assert set(FEATURES) - {r['feature'] for r in a} <= {r['feature'] for r in b} and set(SHAPES) - {r['shape'] for r in a} == {b[0]['shape']} and set(TRACKS) - {r['track'] for r in a} == {b[0]['track']}
+    assert set(FEATURES) - {r['feature'] for r in a} <= {r['feature'] for r in b} and set(SHAPES) - {r['shape'] for r in a} == {b[0]['shape']} and {r['track'] for r in a} == {r['track'] for r in b} == set(TRACKS)
 
 
 def test_an_old_agent_reel_was_a_course_and_a_line_reel_is_no_feature(tmp_path):

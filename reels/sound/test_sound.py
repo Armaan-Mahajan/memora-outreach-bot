@@ -54,12 +54,19 @@ def voice(dur, seed):
     return .2 * x * np.clip(np.sin(2 * np.pi * 2 * t) ** 2 + .15, 0, 1) + .002 * r.standard_normal(len(t))
 
 
+def test_the_songs_a_reel_can_have():
+    """Rockets went out on 2 January 2027 (Armaan). The list, the files and what the kit says are the same four."""
+    assert list(TRACKS) == ['Orbit', 'Eclipse', 'Monolith', 'Daybreak'] and {p.name for p in (HERE / 'tracks').glob('*.mp3')} == {t['file'] for t in TRACKS.values()}
+    for kit in ('KIT.md', 'KIT-BEFORE.md'): assert f"(tracks: {', '.join(TRACKS)})" in (HERE.parent / kit).read_text(), kit
+    for p in (HERE.parent / 'examples').glob('*/plan.json'): assert json.loads(p.read_text())['track'] in TRACKS, p
+
+
 @pytest.fixture(scope='module')
 def reel(tmp_path_factory):
-    d = tmp_path_factory.mktemp('reel'); (d / 'vo').mkdir(); T = TRACKS['Rockets']; end = 34.0; at = [0.15, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34.15]; lines = []
+    d = tmp_path_factory.mktemp('reel'); (d / 'vo').mkdir(); T = TRACKS['Daybreak']; end = 34.0; at = [0.15, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34.15]; lines = []
     for i, a in enumerate(at):
         L = 1.75 if i == 9 else 2.9; S.save(d / f'vo/line-{i + 1}.wav', np.stack([voice(L, i)] * 2, 1) * (.4 if i % 2 else 1)); lines.append({'id': f'l{i + 1}', 'at': a, 'dur': L, 'file': f'line-{i + 1}.wav'})
-    R = {'track': 'Rockets', 'bpm': T['bpm'], 'beat': 60 / T['bpm'], 'dur': 37.0, 'end_card': end, 'payoff': 24.5, 'lines': lines, 'shots': [{'id': f's{i}', 'place': 'desk' if i in (3, 4, 7) else 'lab', 'at': a, 'end': b} for i, (a, b) in enumerate(zip([0, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28], [3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34]))],
+    R = {'track': 'Daybreak', 'bpm': T['bpm'], 'beat': 60 / T['bpm'], 'dur': 37.0, 'end_card': end, 'payoff': 24.5, 'lines': lines, 'shots': [{'id': f's{i}', 'place': 'desk' if i in (3, 4, 7) else 'lab', 'at': a, 'end': b} for i, (a, b) in enumerate(zip([0, 3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28], [3.5, 7, 10.25, 14, 17.5, 21, 24.5, 28, 34]))],
          'sounds': [{'play': 'tick', 'at': 8.0, 'times': 12, 'over': 1.2, 'climb': 12}, {'play': 'clank', 'at': 15.2, 'gain': -2}, {'play': 'bell', 'at': 22, 'note': 2}, {'play': 'rise', 'at': 24.5}]}
     (d / 'resolved.json').write_text(json.dumps(R)); return d, R
 

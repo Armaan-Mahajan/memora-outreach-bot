@@ -80,7 +80,7 @@ stand inside a line. The explanation is calm.
 ```json
 {
  "slug": "r2-missing-corner",                // the folder's name: the assignment's slug_prefix and a short name
- "kind": "education", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Rockets, Daybreak)
+ "kind": "education", "track": "Orbit",      // from the assignment, as given (tracks: Orbit, Eclipse, Monolith, Daybreak)
  "topic": {"slug": "quadratic-formula-derivation", "topic": "Where the quadratic formula comes from", "subject": "Math", "level": "high school"},     // one of the assignment's three choices
  "hook": "One missing *corner*",             // the cover's title: 42 letters at most, three to five words, the key word in *stars*
  "told": "The finished blocks with a hole in them come first, then the equation turns into those blocks step by step until one piece fills the hole.",     // how this reel is told: the next ones have to be told another way

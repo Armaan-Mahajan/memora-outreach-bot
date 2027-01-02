@@ -26,6 +26,18 @@ def test_a_day_is_a_story_and_an_education_reel(tmp_path):
     assert len({r['track'] for r in a['reels']}) == 2
 
 
+
+def test_both_kinds_get_every_song(tmp_path):
+    """four songs and two reels a day: taken in a fixed order, a story would only ever have the same two"""
+    import datetime as dt; rows, day, had = [], dt.date(2027, 1, 10), {'story': [], 'education': []}
+    for _ in range(12):
+        a = run(tmp_path, reels=rows, date=str(day))['reels']; assert a[0]['track'] != a[1]['track']
+        for r in a: had[r['kind']].append(r['track']); rows.append(USED(f'{r["kind"]}-{day}', str(day), 'sent', reel_no=r['reel_no'], track=r['track']))
+        day += dt.timedelta(1)
+    songs = set(json.loads((REPO / 'reels/sound/tracks/tracks.json').read_text())); both = list(zip(*had.values()))
+    assert all(set(h[i:i + 4]) == songs for h in had.values() for i in range(0, 12, 4)) and not any(set(a) & set(b) for a, b in zip(both, both[1:])), had
+
+
 def test_three_topics_to_choose_from(tmp_path):
     story, edu = run(tmp_path)['reels']; assert len(story['choices']) == len(edu['choices']) == 3
     assert {t['subject'] for t in story['choices']} == {t['subject'] for t in edu['choices']} == {'Math', 'Physics', 'Chemistry'}

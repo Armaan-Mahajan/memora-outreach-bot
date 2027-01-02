@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The sound of a reel: the voice, one of the five tracks cut so that it ends on the end card, and the effects.
+"""The sound of a reel: the voice, one of the four tracks cut so that it ends on the end card, and the effects.
 
   python3 sound.py resolved.json VOICE_DIR out.wav     prints the levels; exit 1 with one line per mistake
 

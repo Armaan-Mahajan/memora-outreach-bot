@@ -61,7 +61,7 @@ def test_cuts_come_with_the_words_never_after_them(tmp_path):
     assert R['payoff'] == next(s['at'] for s in S if s['id'] == 's_name') and S[1]['place'] == 'city'
 
 
-@pytest.mark.parametrize('track', ['Orbit', 'Eclipse', 'Monolith', 'Rockets', 'Daybreak'])
+@pytest.mark.parametrize('track', ['Orbit', 'Eclipse', 'Monolith', 'Daybreak'])
 def test_the_voice_goes_on_after_a_short_breath(tmp_path, track):
     for i, sp in enumerate((2.3, 2.4, 2.5, 2.6)):
         (tmp_path / str(i)).mkdir(); R, _ = go(tmp_path / str(i), speed=sp, track=track); L = R['lines']; g = [first(b) - last(a) for a, b in zip(L, L[1:-1])]; k = [l['id'] for l in L].index('name') - 1; rest = g[:k] + g[k + 1:]
